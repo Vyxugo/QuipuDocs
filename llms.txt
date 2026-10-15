@@ -1,0 +1,214 @@
+# chasqui
+
+The **chasqui** package is an open-source R package that creates one
+document (Word, PDF or image) for each row of a spreadsheet. It uses
+Word templates with `{{field}}` placeholders, or a background image with
+text and QR codes placed by the user. The *chasquis* were the messengers
+of the Inca: they carried every message to its recipient. This package
+does the same with your **letters, official documents and
+certificates**.
+
+## Installation
+
+To install the development version directly from GitHub, it is
+recommended to use pak:
+
+``` r
+
+if (!requireNamespace("pak", quietly = TRUE)) {
+  install.packages("pak")
+}
+
+pak::pkg_install("Vyxugo/chasqui")
+```
+
+After installation, load the package:
+
+``` r
+
+library(chasqui)
+```
+
+LibreOffice (free) is only needed for the exact preview and for PDF
+output from Word.
+
+## Quick start
+
+``` r
+
+chasqui_app()   # opens the Shiny app in your browser
+```
+
+Or from code:
+
+``` r
+
+ej    <- chasqui_ejemplos()
+datos <- leer_datos(file.path(ej, "datos_ejemplo.xlsx"), hoja = "oficios")
+plant <- file.path(ej, "oficio_invitacion.docx")
+
+cp    <- campos_plantilla(plant)
+m     <- lapply(setNames(cp, cp), function(x) list(origen = "columna", valor = x))
+tabla <- mapear_datos(datos, cp, m)
+
+generar_lote(tabla, plant, "salida", formatos = c("docx", "pdf"),
+             patron_nombre = "Oficio_{{numero}}_{{nombre}}", comprimir = TRUE)
+```
+
+## QR codes from your database
+
+Put a field that starts with `qr` (for example `{{qr_enlace}}`) in your
+Word template, even inside a box or a table. Chasqui replaces it with a
+QR image built from the link in each row. If a template has no QR field,
+nothing changes.
+
+``` r
+
+generar_qr("https://vyxugo.github.io/chasqui/", "qr.png")   # a single QR image
+generar_lote(tabla, plant, "salida", qr_tam_cm = 3)         # {{qr_enlace}} -> 3 cm QR
+```
+
+## Functions
+
+| Function | Purpose |
+|----|----|
+| [`chasqui_app()`](https://vyxugo.github.io/chasqui/reference/chasqui_app.md) | open the app |
+| [`leer_datos()`](https://vyxugo.github.io/chasqui/reference/leer_datos.md), [`datos_desde_texto()`](https://vyxugo.github.io/chasqui/reference/datos_desde_texto.md) | read Excel / CSV / Google Sheets / pasted text |
+| [`campos_plantilla()`](https://vyxugo.github.io/chasqui/reference/campos_plantilla.md), [`validar_datos()`](https://vyxugo.github.io/chasqui/reference/validar_datos.md) | template fields and missing columns |
+| [`mapeo_automatico()`](https://vyxugo.github.io/chasqui/reference/mapeo_automatico.md), [`mapear_datos()`](https://vyxugo.github.io/chasqui/reference/mapear_datos.md) | choose a column or a typed value for each field |
+| [`guardar_config()`](https://vyxugo.github.io/chasqui/reference/guardar_config.md), [`leer_config()`](https://vyxugo.github.io/chasqui/reference/leer_config.md) | save / load that mapping |
+| [`editar_campos_docx()`](https://vyxugo.github.io/chasqui/reference/editar_campos_docx.md) | rename, remove or add fields in a Word file |
+| [`generar_qr()`](https://vyxugo.github.io/chasqui/reference/generar_qr.md), [`es_campo_qr()`](https://vyxugo.github.io/chasqui/reference/es_campo_qr.md) | QR codes from links |
+| [`vista_previa_docx()`](https://vyxugo.github.io/chasqui/reference/vista_previa_docx.md), [`vista_html_docx()`](https://vyxugo.github.io/chasqui/reference/vista_html_docx.md), [`parrafos_docx()`](https://vyxugo.github.io/chasqui/reference/parrafos_docx.md) | preview a Word file before generating |
+| [`generar_lote()`](https://vyxugo.github.io/chasqui/reference/generar_lote.md), [`generar_uno()`](https://vyxugo.github.io/chasqui/reference/generar_uno.md) | create the documents |
+| [`rellenar_docx()`](https://vyxugo.github.io/chasqui/reference/rellenar_docx.md), [`docx_a_pdf()`](https://vyxugo.github.io/chasqui/reference/docx_a_pdf.md), [`docx_a_png()`](https://vyxugo.github.io/chasqui/reference/docx_a_png.md), [`buscar_soffice()`](https://vyxugo.github.io/chasqui/reference/buscar_soffice.md) | Word engine |
+| [`diseno_imagen()`](https://vyxugo.github.io/chasqui/reference/diseno_imagen.md), [`renderizar_imagen()`](https://vyxugo.github.io/chasqui/reference/renderizar_imagen.md), [`guardar_diseno()`](https://vyxugo.github.io/chasqui/reference/guardar_diseno.md), [`leer_diseno()`](https://vyxugo.github.io/chasqui/reference/leer_diseno.md), [`imagen_a_pdf()`](https://vyxugo.github.io/chasqui/reference/imagen_a_pdf.md) | image certificates |
+
+Automatic fields: `{{hoy}}` (today’s date in Spanish) and `{{n}}` (row
+number).
+
+## Authors
+
+- **Victor-Hugo Baldera-Chapoñan**, author, maintainer
+  ([ORCID](https://orcid.org/0009-0003-4321-7103))
+- **Flavio Lozano-Isla**, author
+  ([ORCID](https://orcid.org/0000-0002-0714-669X)), creator of
+  [huito](https://huito.inkaverse.com/)
+- **Yoel Diaz-Saucedo**, author
+  ([ORCID](https://orcid.org/0009-0003-9765-136X))
+
+# Package index
+
+## Open the app
+
+- [`chasqui_app()`](https://vyxugo.github.io/chasqui/reference/chasqui_app.md)
+  : Abre la aplicacion web de Chasqui
+- [`chasqui_ejemplos()`](https://vyxugo.github.io/chasqui/reference/chasqui_ejemplos.md)
+  : Copia los archivos de ejemplo (oficio Word, certificado, Excel) a
+  una carpeta
+
+## Data
+
+- [`leer_datos()`](https://vyxugo.github.io/chasqui/reference/leer_datos.md)
+  : Lee los destinatarios desde Excel, CSV o Google Sheets
+- [`datos_desde_texto()`](https://vyxugo.github.io/chasqui/reference/datos_desde_texto.md)
+  : Convierte una tabla pegada desde Excel o Google Sheets en data.frame
+- [`validar_datos()`](https://vyxugo.github.io/chasqui/reference/validar_datos.md)
+  : Revisa que los datos tengan las columnas que pide la plantilla
+- [`valores_fila()`](https://vyxugo.github.io/chasqui/reference/valores_fila.md)
+  : Valores de una fila, listos para insertar en la plantilla
+- [`excel_modelo()`](https://vyxugo.github.io/chasqui/reference/excel_modelo.md)
+  : Crea un Excel modelo con las columnas que necesita una plantilla
+
+## Fields and mapping
+
+- [`campos_plantilla()`](https://vyxugo.github.io/chasqui/reference/campos_plantilla.md)
+  : Campos ... que contiene una plantilla Word
+
+- [`mapeo_automatico()`](https://vyxugo.github.io/chasqui/reference/mapeo_automatico.md)
+  : Propone de que columna sale cada campo
+
+- [`mapear_datos()`](https://vyxugo.github.io/chasqui/reference/mapear_datos.md)
+  : Aplica el mapeo y devuelve la tabla lista para generar
+
+- [`guardar_config()`](https://vyxugo.github.io/chasqui/reference/guardar_config.md)
+  : Guarda el mapeo (y el diseno de textos) para no repetirlo la proxima
+  vez
+
+- [`leer_config()`](https://vyxugo.github.io/chasqui/reference/leer_config.md)
+  :
+
+  Lee una configuracion guardada con
+  [`guardar_config()`](https://vyxugo.github.io/chasqui/reference/guardar_config.md)
+
+- [`editar_campos_docx()`](https://vyxugo.github.io/chasqui/reference/editar_campos_docx.md)
+  : Cambia los campos de una plantilla Word: renombrar, quitar o agregar
+
+## QR codes
+
+- [`generar_qr()`](https://vyxugo.github.io/chasqui/reference/generar_qr.md)
+  : Genera un codigo QR
+- [`es_campo_qr()`](https://vyxugo.github.io/chasqui/reference/es_campo_qr.md)
+  : Indica que campos son codigos QR
+
+## Word templates
+
+- [`rellenar_docx()`](https://vyxugo.github.io/chasqui/reference/rellenar_docx.md)
+  : Rellena una plantilla Word con los valores de una fila
+- [`parrafos_docx()`](https://vyxugo.github.io/chasqui/reference/parrafos_docx.md)
+  : Texto de cada parrafo de un Word (cuerpo y tablas, en orden)
+- [`vista_html_docx()`](https://vyxugo.github.io/chasqui/reference/vista_html_docx.md)
+  : Vista previa rapida (HTML) de un Word ya rellenado
+- [`vista_previa_docx()`](https://vyxugo.github.io/chasqui/reference/vista_previa_docx.md)
+  : Vista previa exacta de un Word rellenado (imagen de la primera
+  pagina)
+- [`docx_a_pdf()`](https://vyxugo.github.io/chasqui/reference/docx_a_pdf.md)
+  : Convierte archivos Word a PDF con LibreOffice
+- [`docx_a_png()`](https://vyxugo.github.io/chasqui/reference/docx_a_png.md)
+  : Convierte la primera pagina de un Word a imagen PNG con LibreOffice
+- [`buscar_soffice()`](https://vyxugo.github.io/chasqui/reference/buscar_soffice.md)
+  : Busca LibreOffice (necesario solo para convertir Word a PDF)
+
+## Image certificates
+
+- [`diseno_imagen()`](https://vyxugo.github.io/chasqui/reference/diseno_imagen.md)
+  : Crea un elemento de texto para el diseno de una imagen
+- [`guardar_diseno()`](https://vyxugo.github.io/chasqui/reference/guardar_diseno.md)
+  : Guarda un diseno (lista de elementos) en un archivo .json
+- [`leer_diseno()`](https://vyxugo.github.io/chasqui/reference/leer_diseno.md)
+  : Lee un diseno guardado
+- [`renderizar_imagen()`](https://vyxugo.github.io/chasqui/reference/renderizar_imagen.md)
+  : Dibuja el diseno sobre la imagen de fondo
+- [`imagen_a_pdf()`](https://vyxugo.github.io/chasqui/reference/imagen_a_pdf.md)
+  : Guarda una imagen magick como PDF de una pagina (sin necesitar
+  Ghostscript)
+
+## Generate documents
+
+- [`generar_lote()`](https://vyxugo.github.io/chasqui/reference/generar_lote.md)
+  : Genera un documento por cada fila de la tabla
+- [`generar_uno()`](https://vyxugo.github.io/chasqui/reference/generar_uno.md)
+  : Genera un solo documento a partir de un formulario (lista de
+  valores)
+
+## Utilities
+
+- [`fecha_es()`](https://vyxugo.github.io/chasqui/reference/fecha_es.md)
+  : Fecha en espanol
+- [`normalizar_nombre()`](https://vyxugo.github.io/chasqui/reference/normalizar_nombre.md)
+  : Normaliza un nombre de campo o de columna
+- [`campos_en_texto()`](https://vyxugo.github.io/chasqui/reference/campos_en_texto.md)
+  : Campos ... presentes en un texto
+- [`rellenar_texto()`](https://vyxugo.github.io/chasqui/reference/rellenar_texto.md)
+  : Reemplaza los campos ... de un texto
+
+# Articles
+
+### Guides
+
+- [Package](https://vyxugo.github.io/chasqui/articles/package.md):
+- [Word templates](https://vyxugo.github.io/chasqui/articles/word.md):
+- [Image
+  certificates](https://vyxugo.github.io/chasqui/articles/certificates.md):
+- [QR codes](https://vyxugo.github.io/chasqui/articles/qr.md):
+- [Shiny app](https://vyxugo.github.io/chasqui/articles/app.md):
