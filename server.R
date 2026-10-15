@@ -30,7 +30,7 @@ server <- function(input, output, session) {
     h <- trimws(input$hoja %||% "1")
     if (!nzchar(h)) 1 else if (grepl("^[0-9]+$", h)) as.integer(h) else h
   }
-  ruta_ej <- function(f) system.file("plantillas", f, package = "chasqui")
+  ruta_ej <- function(f) file.path("plantillas", f)
   etiquetas <- function(els) {
     if (!length(els)) return(character())
     stats::setNames(as.character(seq_along(els)),

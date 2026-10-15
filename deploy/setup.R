@@ -6,22 +6,45 @@
 #> date .: 2026-10-15
 # -------------------------------------------------------------------------
 # -------------------------------------------------------------------------
-# global.R --------------------------------------------------------------
+# setup.R ---------------------------------------------------------------
 # -------------------------------------------------------------------------
 
+cran <- c(
+  "devtools",
+  "shiny",
+  "bslib",
+  "DT",
+  "magick",
+  "jsonlite",
+  "readxl",
+  "writexl",
+  "googlesheets4",
+  "qrcode",
+  "xml2",
+  "zip"
+)
+
+git <- c("Vyxugo/chasqui")
+
 suppressPackageStartupMessages({
-  library(shiny)
-  library(chasqui)
+  
+  for (pkg in cran) { 
+    if( !require(pkg, character.only = TRUE) ) {
+      install.packages(pkg)
+      library(pkg, character.only = TRUE)
+    } 
+  }
+  
+  for (pkg in git) { 
+    if( !require(sub(".*/", "", pkg), character.only = TRUE) ) {
+      devtools::install_github(pkg, upgrade = TRUE)
+      library(sub(".*/", "", pkg), character.only = TRUE)
+    } 
+  }
+  
+  remove(cran, git, pkg)
+  
 })
-
-.oculto <- c("hoy", "n")
-MANUAL <- "__manual__"
-HOY <- "__hoy__"
-FECHA <- "__fecha__"
-
-`%||%` <- function(a, b) if (is.null(a) || length(a) == 0 || (length(a) == 1 && is.na(a))) b else a
-
-es_qr <- function(x) grepl("^qr($|_)", tolower(as.character(x)))
 
 # -------------------------------------------------------------------------
 # Chasqui end code---------------------------------------------------------

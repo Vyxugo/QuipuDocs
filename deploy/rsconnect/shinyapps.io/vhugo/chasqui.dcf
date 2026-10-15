@@ -1,12 +1,10 @@
 name: chasqui
-title: chasqui
+title:
 username: vhugo
 account: vhugo
 server: shinyapps.io
 hostUrl: https://api.shinyapps.io/v1
 appId: 18193098
-bundleId:
+bundleId: 12696457
 url: https://vyxugo.shinyapps.io/chasqui/
 version: 1
-asMultiple: FALSE
-asStatic: FALSE

@@ -227,7 +227,7 @@ ui <- bslib::page_navbar(
   bslib::nav_spacer(),
   bslib::nav_item(tags$a(href = "https://github.com/Vyxugo/chasqui/issues", target = "_blank", class = "nav-link", icon("heart"), " SUPPORT")),
   bslib::nav_item(tags$a(href = "https://github.com/Vyxugo/chasqui", target = "_blank", class = "nav-link", icon("github"),
-                         paste(" chasqui", as.character(utils::packageVersion("chasqui")))))
+                         paste(" chasqui", "0.3.0")))
 )
 
 ui
