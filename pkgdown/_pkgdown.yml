@@ -1,0 +1,100 @@
+url: https://vyxugo.github.io/chasqui/
+
+development:
+  mode: auto
+
+authors:
+  Victor-Hugo Baldera-Chapoñan:
+    href: https://vyxugo.github.io/web/
+  Flavio Lozano-Isla:
+    href: https://lozanoisla.com/
+  Yoel Diaz-Saucedo:
+    href: https://orcid.org/0009-0003-9765-136X
+  footer:
+    roles: [cre]
+    text: "Developed by"
+  sidebar:
+    roles: [aut, ctb, cph]
+
+template:
+  bootstrap: 5
+  bootswatch: sandstone
+  math-rendering: mathjax
+  light-switch: true
+  opengraph:
+    image:
+      src: man/figures/logo.png
+
+home:
+  title: Chasqui
+  description: Batch Letters, Official Documents and Certificates from Templates
+  links:
+  - text: Report a bug
+    href: https://github.com/Vyxugo/chasqui/issues
+  - text: Author's website
+    href: https://vyxugo.github.io/web/
+
+navbar:
+  bg: dark
+  type: light
+  structure:
+    left: [home, intro, templates, qr, app, reference, news]
+    right: [search, github]
+  components:
+    home:
+      icon: fa-home fa-lg
+      href: index.html
+    intro:
+      text: "Intro"
+      icon: fa-seedling fa-lg
+      href: articles/package.html
+    templates:
+      text: "Templates"
+      icon: fa-file-alt fa-lg
+      menu:
+      - text: "Word templates"
+        href: articles/word.html
+      - text: "Image certificates"
+        href: articles/certificates.html
+    qr:
+      text: "QR codes"
+      icon: fa-qrcode fa-lg
+      href: articles/qr.html
+    app:
+      text: "App"
+      icon: fa-desktop fa-lg
+      href: articles/app.html
+    github:
+      icon: fab fa-github fa-lg
+      href: https://github.com/Vyxugo/chasqui/
+    reference:
+      text: "Functions"
+      icon: fa-file-code fa-lg
+      href: reference/index.html
+    news:
+      text: "News"
+      icon: fa-file-alt fa-lg
+      href: news/index.html
+
+reference:
+  - title: "Open the app"
+    contents: [chasqui_app, chasqui_ejemplos]
+  - title: "Data"
+    contents: [leer_datos, datos_desde_texto, validar_datos, valores_fila, excel_modelo]
+  - title: "Fields and mapping"
+    contents: [campos_plantilla, mapeo_automatico, mapear_datos, guardar_config, leer_config, editar_campos_docx]
+  - title: "QR codes"
+    contents: [generar_qr, es_campo_qr]
+  - title: "Word templates"
+    contents: [rellenar_docx, parrafos_docx, vista_html_docx, vista_previa_docx, docx_a_pdf, docx_a_png, buscar_soffice]
+  - title: "Image certificates"
+    contents: [diseno_imagen, guardar_diseno, leer_diseno, renderizar_imagen, imagen_a_pdf]
+  - title: "Generate documents"
+    contents: [generar_lote, generar_uno]
+  - title: "Utilities"
+    contents: [fecha_es, normalizar_nombre, campos_en_texto, rellenar_texto]
+
+articles:
+  - title: "Guides"
+    navbar: ~
+    contents: [package, word, certificates, qr, app]

@@ -1,0 +1,12 @@
+^.*\.Rproj$
+^\.Rproj\.user$
+^\.github$
+^_pkgdown\.yml$
+^docs$
+^pkgdown$
+^scripts$
+^README\.Rmd$
+^LEEME\.md$
+^\.Rhistory$
+^\.RData$
+^chasqui_.*\.tar\.gz$
