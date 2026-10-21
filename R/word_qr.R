@@ -15,12 +15,13 @@
 .marca_qr <- "@@CHQR([0-9]+)@@"
 
 # The media name must not overwrite an existing template image.
-.preparar_imagenes_qr <- function(dir, valores, fondo = "white", color = "#000000") {
+.preparar_imagenes_qr <- function(dir, valores, fondo = "white", color = "#000000",
+                                  campos_qr = names(valores)[es_campo_qr(names(valores))]) {
   media <- file.path(dir, "word", "media")
   dir.create(media, showWarnings = FALSE, recursive = TRUE)
   usados <- tolower(list.files(media))
   qr <- list()
-  for (campo in names(valores)[es_campo_qr(names(valores))]) {
+  for (campo in intersect(names(valores), campos_qr)) {
     v <- valores[[campo]]
     if (is.null(v) || length(v) != 1L || is.na(v) ||
         !nzchar(trimws(as.character(v)))) next
@@ -377,7 +378,7 @@
 # Inspect the SOURCE template (before replacement). This is a presentation
 # hint for Shiny, not a replacement for the OOXML insertion logic.
 # Markers within mc:Choice and mc:Fallback both count as a single shape use.
-.ubicaciones_qr_plantilla <- function(plantilla) {
+.ubicaciones_qr_plantilla <- function(plantilla, campos_qr = NULL) {
   tipos <- list(en_forma = FALSE, fuera_forma = FALSE)
   if (!is.character(plantilla) || length(plantilla) != 1L ||
       is.na(plantilla) || !file.exists(plantilla)) return(tipos)
@@ -391,7 +392,8 @@
     matches <- regmatches(txt, gregexpr(.patron_campo, txt, perl = TRUE))[[1L]]
     if (!length(matches)) return(FALSE)
     nombres <- sub(.patron_campo, "\\1", matches, perl = TRUE)
-    any(es_campo_qr(nombres))
+    if (is.null(campos_qr)) any(es_campo_qr(nombres))
+    else any(normalizar_nombre(nombres) %in% normalizar_nombre(campos_qr))
   }
   for (f in .partes_texto(dir)) {
     xml <- xml2::read_xml(f)

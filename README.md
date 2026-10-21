@@ -65,6 +65,15 @@ generar_lote(tabla, plant, "salida", formatos = c("docx", "pdf"),
              patron_nombre = "Oficio_{{numero}}_{{nombre}}", comprimir = TRUE)
 ```
 
+## Word field rendering (development 0.3.0)
+
+Word template placeholders now have separate **Source** and **Render as** selectors.
+Choose **Text** or **QR code** independently for every field, even when two
+fields use the same dataset column. Existing `{{qr_enlace}}` templates still
+default to QR. **Image** is visible as a future content type; inserting dynamic
+Word images requires the phase 6 engine and is not yet available. Saved settings
+preserve the selected type, while older settings without `render_as` remain valid.
+
 ## QR codes from your database
 
 Put a field that starts with `qr` (for example `{{qr_enlace}}`) in your Word template, even inside a box or a

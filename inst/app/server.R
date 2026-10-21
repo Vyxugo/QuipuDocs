@@ -18,7 +18,8 @@
 server <- function(input, output, session) {
   rv <- reactiveValues(datos = NULL, plantilla = NULL, tipo = NULL, campos_word = character(),
                        elementos = list(), resultado = NULL, plantilla_orig = NULL,
-                       heredar = list(), manual = NULL, man_ver = 0)
+                       heredar = list(), manual = NULL, man_ver = 0,
+                       render_import = list(), fuente_render = list())
   S <- req
   hay_lo <- nzchar(buscar_soffice())
 
@@ -80,6 +81,8 @@ server <- function(input, output, session) {
       if (is.null(cp)) return(invisible())
       rv$campos_word <- cp
     }
+    rv$render_import <- list()
+    rv$fuente_render <- list()
     rv$plantilla <- ruta; rv$plantilla_orig <- ruta; rv$tipo <- tipo
     updateRadioButtons(session, "tipo", selected = tipo)
     if (tipo == "word") refrescar_edicion()
@@ -226,6 +229,9 @@ server <- function(input, output, session) {
     if (!nzchar(nuevo)) return(aviso("Type the new name of the field."))
     if (nuevo %in% rv$campos_word) return(aviso("There is already a field with that name."))
     rv$heredar <- stats::setNames(list(list(sel = input[[paste0("map_", viejo)]], man = input[[paste0("man_", viejo)]])), nuevo)
+    rv$render_import[[nuevo]] <- list(tipo = input[[paste0("render_", viejo)]] %||%
+      tipo_inicial_campo(viejo, input[[paste0("map_", viejo)]]),
+      fuente = input[[paste0("map_", viejo)]])
     if (!is.na(editar(renombrar = stats::setNames(nuevo, viejo)))) updateTextInput(session, "ed_nuevo", value = "")
   })
   observeEvent(input$ed_quitar, {
@@ -256,6 +262,31 @@ server <- function(input, output, session) {
   # -----------------------------------------------------------------------
   # FIELDS MAPPING
   # -----------------------------------------------------------------------
+  tipo_inicial_campo <- function(campo, fuente, cols = names(rv$datos)) {
+    # Preserve legacy qr_* templates as the initial choice, without forcing it.
+    if (es_qr(campo)) return("qr")
+    if (!is.null(fuente) && length(fuente) == 1L && fuente %in% cols &&
+        !is.null(rv$datos)) {
+      contenido <- chasqui:::.detectar_contenido_columna(rv$datos[[fuente]])
+      return(chasqui:::render_as_inicial(contenido))
+    }
+    if (identical(fuente, MANUAL)) {
+      valor <- input[[paste0("man_", campo)]] %||% ""
+      return(chasqui:::render_as_inicial(chasqui:::.detectar_contenido_columna(valor)))
+    }
+    "text"
+  }
+  render_as_campos <- reactive({
+    cp <- if (identical(rv$tipo, "word")) campos() else character()
+    stats::setNames(vapply(cp, function(x) {
+      elegido <- input[[paste0("render_", x)]]
+      if (is.null(elegido)) {
+        fuente <- input[[paste0("map_", x)]] %||% MANUAL
+        elegido <- rv$render_import[[x]]$tipo %||% tipo_inicial_campo(x, fuente)
+      }
+      chasqui:::normalizar_render_as(elegido)
+    }, character(1L)), cp)
+  })
   output$mapeo <- renderUI({
     if (is.null(rv$plantilla)) return(p(class = "text-muted", "Choose a template."))
     cp <- campos()
@@ -271,16 +302,25 @@ server <- function(input, output, session) {
         man <- isolate(input[[paste0("man_", x)]]) %||% h$man %||% ""
         fec <- isolate(input[[paste0("fec_", x)]]) %||% Sys.Date()
         largo <- x %in% c("cuerpo", "detalle", "asunto", "descripcion", "texto", "body", "detail", "subject", "description", "text")
-        qr <- es_qr(x)
-        div(class = paste("campo-fila", if (qr) "campo-qr"),
-          div(class = "campo-nombre", paste0("{{", x, "}}"), if (qr) span(class = "badge-qr", "QR")),
+        tip <- isolate(input[[paste0("render_", x)]]) %||%
+          rv$render_import[[x]]$tipo %||% tipo_inicial_campo(x, sel, cols)
+        div(class = "campo-fila",
+          div(class = "campo-nombre", paste0("{{", x, "}}")),
           div(
-            selectInput(paste0("map_", x), NULL, choices = ch, selected = sel, width = "100%"),
-            if (qr) p(class = "text-muted small mb-1", "This field becomes a QR code. Choose the column with the links."),
+            selectInput(paste0("map_", x), "Source", choices = ch,
+                        selected = sel, width = "100%"),
+            if (identical(rv$tipo, "word")) tagList(
+              selectInput(paste0("render_", x), "Render as",
+                choices = c("Text" = "text", "QR code" = "qr",
+                            "Image" = "image"),
+                selected = tip, width = "100%"),
+              conditionalPanel(sprintf("input.render_%s == 'image'", x),
+                p(class = "text-muted small mb-1",
+                  "Image insertion in Word will be available in phase 6."))),
             conditionalPanel(sprintf("input.map_%s == '%s'", x, MANUAL),
               if (largo) textAreaInput(paste0("man_", x), NULL, value = man, rows = 2, width = "100%", placeholder = "Type the value...")
               else textInput(paste0("man_", x), NULL, value = man, width = "100%",
-                             placeholder = if (qr) "https://..." else "Type the value...")),
+                             placeholder = "Type a value or URL...")),
             conditionalPanel(sprintf("input.map_%s == '%s'", x, FECHA),
               dateInput(paste0("fec_", x), NULL, value = fec, format = "dd/mm/yyyy", language = "en", width = "100%"))
           ))
@@ -300,14 +340,35 @@ server <- function(input, output, session) {
     }, error = function(e) NULL)
   }, ignoreNULL = FALSE)
 
+  # On source changes, refresh the initial suggestion without opening popups.
+  # A manually selected type remains unchanged while the source is unchanged.
+  observe({
+    if (!identical(rv$tipo, "word") || is.null(rv$plantilla)) return()
+    cp <- campos()
+    for (x in cp) {
+      sel <- input[[paste0("map_", x)]]
+      if (is.null(sel) || identical(rv$fuente_render[[x]], sel)) next
+      rv$fuente_render[[x]] <- sel
+      importado <- rv$render_import[[x]]
+      tip <- if (!is.null(importado) && identical(importado$fuente, sel))
+        importado$tipo else tipo_inicial_campo(x, sel)
+      updateSelectInput(session, paste0("render_", x), selected = tip)
+    }
+  })
+
   mapeo <- reactive({
     cp <- campos()
     stats::setNames(lapply(cp, function(x) {
       o <- input[[paste0("map_", x)]] %||% MANUAL
-      if (identical(o, MANUAL)) list(origen = "manual", valor = input[[paste0("man_", x)]] %||% "")
+      m <- if (identical(o, MANUAL)) list(origen = "manual", valor = input[[paste0("man_", x)]] %||% "")
       else if (identical(o, HOY)) list(origen = "hoy", valor = "")
       else if (identical(o, FECHA)) list(origen = "manual", valor = fecha_es(input[[paste0("fec_", x)]] %||% Sys.Date()))
       else list(origen = "columna", valor = o)
+      if (identical(rv$tipo, "word")) {
+        m$render_as <- input[[paste0("render_", x)]] %||%
+          tipo_inicial_campo(x, o)
+      }
+      m
     }), cp)
   })
 
@@ -325,10 +386,17 @@ server <- function(input, output, session) {
     if (is.null(cfg)) return()
     if (length(cfg$elementos) && identical(rv$tipo, "imagen")) rv$elementos <- cfg$elementos
     cols <- names(rv$datos)
+    rv$render_import <- list()
     for (x in intersect(names(cfg$mapeo), campos())) {
       m <- cfg$mapeo[[x]]
-      es_col <- identical(m$origen, "columna") && m$valor %in% cols
-      updateSelectInput(session, paste0("map_", x), selected = if (es_col) m$valor else if (identical(m$origen, "hoy")) HOY else MANUAL)
+      es_col <- identical(m$origen, "columna") && isTRUE(m$valor %in% cols)
+      fuente <- if (es_col) m$valor else if (identical(m$origen, "hoy")) HOY else MANUAL
+      # An old settings file without render_as retains the qr_* convention.
+      tipo <- tryCatch(if (!is.null(m$render_as)) chasqui:::normalizar_render_as(m$render_as)
+        else tipo_inicial_campo(x, fuente), error = function(e) "text")
+      rv$render_import[[x]] <- list(tipo = tipo, fuente = fuente)
+      updateSelectInput(session, paste0("map_", x), selected = fuente)
+      updateSelectInput(session, paste0("render_", x), selected = tipo)
       if (identical(m$origen, "manual")) updateTextInput(session, paste0("man_", x), value = m$valor %||% "")
     }
     aviso("Settings loaded.", "message")
@@ -446,6 +514,9 @@ server <- function(input, output, session) {
     if (identical(rv$tipo, "imagen"))
       return(div(p(class = "text-muted small", "Click on the image to move the selected element."),
                  imageOutput("vista", height = "auto")))
+    if (any(render_as_campos() == "image"))
+      return(p(class = "text-muted",
+        "Image insertion in Word will be available in phase 6. Select Text or QR code to preview this document."))
     if (identical(input$modo_vista %||% (if (hay_lo) "exacta" else "rapida"), "exacta")) imageOutput("vista_word", height = "auto")
     else htmlOutput("vista_html")
   })
@@ -460,7 +531,8 @@ server <- function(input, output, session) {
   # -----------------------------------------------------------------------
   output$vista_html <- renderUI({
     S(identical(rv$tipo, "word"), rv$plantilla)
-    tryCatch(HTML(vista_html_docx(rv$plantilla, valores_vista())),
+    tryCatch(HTML(vista_html_docx(rv$plantilla, valores_vista(),
+                                   render_as = render_as_campos())),
              error = function(e) p(class = "text-danger", "Could not draw the quick view: ", conditionMessage(e)))
   })
   # -----------------------------------------------------------------------
@@ -469,7 +541,8 @@ server <- function(input, output, session) {
   vista_args <- debounce(reactive(list(tpl = rv$plantilla, v = valores_vista(), qr = input$qr_cm %||% 3,
                                          fondo = input$qr_fondo %||% "white",
                                          color = input$qr_color %||% "#000000",
-                                         borde = input$qr_borde %||% "match")), 1000)
+                                         borde = input$qr_borde %||% "match",
+                                         render_as = render_as_campos())), 1000)
   output$vista_word <- renderImage({
     S(identical(rv$tipo, "word"), rv$plantilla)
     a <- vista_args()
@@ -477,7 +550,8 @@ server <- function(input, output, session) {
     withProgress(message = "Drawing the preview...", value = 0.4, {
       r <- tryCatch(vista_previa_docx(a$tpl, a$v, qr_tam_cm = a$qr,
                                            qr_fondo = a$fondo, qr_color = a$color,
-                                           qr_borde = a$borde), error = function(e) NULL)
+                                           qr_borde = a$borde, render_as = a$render_as),
+                    error = function(e) NULL)
     })
     if (is.null(r) || !length(r)) {
       aviso("LibreOffice could not draw the exact preview; using the quick view.", "warning")
@@ -518,14 +592,16 @@ server <- function(input, output, session) {
   })
   qr_ubicaciones <- reactive({
     req(rv$plantilla, identical(rv$tipo, "word"))
-    tryCatch(.ubicaciones_qr_plantilla(rv$plantilla), error = function(e) {
+    tryCatch(chasqui:::.ubicaciones_qr_plantilla(rv$plantilla,
+                                     campos_qr = names(render_as_campos())[render_as_campos() == "qr"]),
+             error = function(e) {
       # An unsupported/corrupt file must not silently hide the legacy size
       # control. Actual generation still validates the document separately.
       list(en_forma = FALSE, fuera_forma = TRUE)
     })
   })
   output$qr_cm_ui <- renderUI({
-    if (!identical(rv$tipo, "word") || !any(es_qr(rv$campos_word))) return(NULL)
+    if (!identical(rv$tipo, "word") || !any(render_as_campos() == "qr")) return(NULL)
     ubicaciones <- qr_ubicaciones()
     tagList(
       if (isTRUE(ubicaciones$fuera_forma)) numericInput(
@@ -561,7 +637,7 @@ server <- function(input, output, session) {
   # Keep the old file on disk until session cleanup, but do not offer it for
   # download after an edit (the previous data may no longer be current).
   observeEvent(list(rv$datos, rv$plantilla, rv$campos_word, rv$elementos,
-                    mapeo(), input$formatos, input$patron, input$prueba,
+                    mapeo(), render_as_campos(), input$formatos, input$patron, input$prueba,
                     input$qr_cm, input$qr_fondo, input$qr_color,
                     input$qr_borde), {
     rv$resultado <- NULL
@@ -569,6 +645,9 @@ server <- function(input, output, session) {
 
   observeEvent(input$generar, {
     if (is.null(rv$plantilla)) return(aviso("Choose a template first."))
+    if (identical(rv$tipo, "word") && any(render_as_campos() == "image")) {
+      return(aviso("Image insertion in Word will be available in phase 6. Select Text or QR code for now."))
+    }
     if (!length(input$formatos)) return(aviso("Choose at least one format."))
     datos <- tryCatch(datos_map(if (isTRUE(input$prueba)) 1 else NULL), error = function(e) e)
     if (inherits(datos, "error")) return(aviso(conditionMessage(datos)))
@@ -583,7 +662,8 @@ server <- function(input, output, session) {
                      qr_tam_cm = input$qr_cm %||% 3,
                      qr_fondo = input$qr_fondo %||% "white",
                      qr_color = input$qr_color %||% "#000000",
-                     qr_borde = input$qr_borde %||% "match"),
+                     qr_borde = input$qr_borde %||% "match",
+                     render_as = render_as_campos()),
         error = function(e) e)
     })
     if (inherits(res, "error")) return(aviso(conditionMessage(res)))
@@ -625,7 +705,8 @@ server <- function(input, output, session) {
                          indices = fila_sel(), qr_tam_cm = input$qr_cm %||% 3,
                          qr_fondo = input$qr_fondo %||% "white",
                          qr_color = input$qr_color %||% "#000000",
-                         qr_borde = input$qr_borde %||% "match")
+                         qr_borde = input$qr_borde %||% "match",
+                         render_as = render_as_campos())
       on.exit(unlink(res$dir, recursive = TRUE, force = TRUE), add = TRUE)
       if (length(res$archivos)) {
         if (!file.copy(res$archivos[1], file, overwrite = TRUE)) {

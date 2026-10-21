@@ -4,12 +4,14 @@
 \alias{vista_html_docx}
 \title{Quick HTML preview of a filled Word file}
 \usage{
-vista_html_docx(plantilla, valores)
+vista_html_docx(plantilla, valores, render_as = NULL)
 }
 \arguments{
 \item{plantilla}{Path to a .docx.}
 
 \item{valores}{Named list (for example \code{valores_fila(datos, 1)}).}
+
+\item{render_as}{Optional named Text/QR/Image field types.}
 }
 \value{
 HTML text.

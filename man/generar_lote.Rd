@@ -7,7 +7,7 @@
 generar_lote(datos, plantilla, dir_salida = "salida",
   formatos = NULL, patron_nombre = NULL, elementos = NULL, progreso = NULL,
   comprimir = FALSE, qr_tam_cm = 3, indices = NULL, qr_fondo = "white",
-  qr_color = "#000000", qr_borde = "match")
+  qr_color = "#000000", qr_borde = "match", render_as = NULL)
 }
 \arguments{
 \item{datos}{data.frame (see \code{leer_datos()}), one row per document.}
@@ -36,6 +36,8 @@ generar_lote(datos, plantilla, dir_salida = "salida",
 
 \item{indices}{Optional source row numbers (useful when generating only a
 selected row, keeping \code{{{n}}} equal to its original position).}
+
+\item{render_as}{Optional named field types: \code{"text"}, \code{"qr"}, or \code{"image"}. Image insertion is planned for phase 6.}
 }
 \value{
 List with \code{archivos}, \code{errores}, \code{avisos}, \code{dir} and \code{zip}.
