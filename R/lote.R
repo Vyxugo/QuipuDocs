@@ -14,6 +14,8 @@
 #' @param qr_fondo QR background: `"white"` or `"transparent"`.
 #' @param qr_color QR module color, e.g. `"#000000"`.
 #' @param qr_borde QR shape border: `"match"`, `"template"`, or `"none"`.
+#' @param render_as Optional named field types: `"text"`, `"qr"` or
+#'   `"image"`. Image rendering is planned for phase 6.
 #' @param indices Optional source row numbers (useful when generating only a
 #'   selected row, keeping `{{n}}` equal to its original position).
 #' @return List with `archivos`, `errores`, `avisos`, `dir` and `zip`.
@@ -22,7 +24,7 @@
 #' @usage generar_lote(datos, plantilla, dir_salida = "salida",
 #'   formatos = NULL, patron_nombre = NULL, elementos = NULL, progreso = NULL,
 #'   comprimir = FALSE, qr_tam_cm = 3, indices = NULL, qr_fondo = "white",
-#'   qr_color = "#000000", qr_borde = "match")
+#'   qr_color = "#000000", qr_borde = "match", render_as = NULL)
 #' @export
 #'
 #' @examples
@@ -71,7 +73,7 @@ generar_lote <- function(datos, plantilla, dir_salida = "salida", formatos = NUL
                          patron_nombre = NULL, elementos = NULL, progreso = NULL,
                          comprimir = FALSE, qr_tam_cm = 3, indices = NULL,
                          qr_fondo = "white", qr_color = "#000000",
-                         qr_borde = "match") {
+                         qr_borde = "match", render_as = NULL) {
   qr_fondo <- match.arg(qr_fondo, c("white", "transparent"))
   qr_borde <- match.arg(qr_borde, c("match", "template", "none"))
   tipo <- .tipo_plantilla(plantilla)
@@ -140,7 +142,7 @@ generar_lote <- function(datos, plantilla, dir_salida = "salida", formatos = NUL
         f <- file.path(tmp_docx, paste0(nombres[i], ".docx"))
         rellenar_docx(plantilla, v, f, qr_tam_cm = qr_tam_cm,
                       qr_fondo = qr_fondo, qr_color = qr_color,
-                      qr_borde = qr_borde)
+                      qr_borde = qr_borde, render_as = render_as)
         docx_ok <- c(docx_ok, f)
         filas_docx <- c(filas_docx, indices[i])
         if ("docx" %in% formatos) archivos <- c(archivos, f)

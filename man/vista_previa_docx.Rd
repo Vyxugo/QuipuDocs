@@ -6,7 +6,7 @@
 \usage{
 vista_previa_docx(plantilla, valores,
   qr_tam_cm = 3, qr_fondo = "white",
-  qr_color = "#000000", qr_borde = "match")
+  qr_color = "#000000", qr_borde = "match", render_as = NULL)
 }
 \arguments{
 \item{plantilla}{Path to a .docx.}
@@ -20,6 +20,8 @@ vista_previa_docx(plantilla, valores,
 \item{qr_color}{Foreground QR modules, e.g. \code{"#000000"}.}
 
 \item{qr_borde}{QR shape outline: \code{"match"}, \code{"template"}, or \code{"none"}.}
+
+\item{render_as}{Optional named field types: \code{"text"}, \code{"qr"}, or \code{"image"}. Image insertion is planned for phase 6.}
 }
 \value{
 Path of a temporary PNG (\code{character(0)} if LibreOffice failed).

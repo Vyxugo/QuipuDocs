@@ -6,7 +6,7 @@
 \usage{
 rellenar_docx(plantilla, valores, salida,
   qr_tam_cm = 3, qr_fondo = "white",
-  qr_color = "#000000", qr_borde = "match")
+  qr_color = "#000000", qr_borde = "match", render_as = NULL)
 }
 \arguments{
 \item{plantilla}{Path to the .docx template.}
@@ -25,14 +25,17 @@ Transparent QR requires a light, uniform background for scanning.}
 
 \item{qr_borde}{QR shape outline: \code{"match"} (default: match background),
 \code{"template"} (keep existing shape styling), or \code{"none"}.}
+
+\item{render_as}{Optional named field types: \code{"text"}, \code{"qr"}, or \code{"image"}. Image insertion is planned for phase 6.}
 }
 \value{
 The path \code{salida}, invisibly.
 }
 \description{
 Replaces every \code{{{field}}} in body, headers and footers, keeping the template
-format. Fields named \code{qr} or \verb{qr_*} become a QR image made from their value;
-QR codes are supported in the body, headers and footers.
+format. Fields named \code{qr} or \verb{qr_*} default to QR images. Use
+\code{render_as} to represent any field as Text or QR independently of its name.
+Dynamic Image fields are reserved for phase 6.
 }
 \examples{
 

@@ -1,4 +1,5 @@
 # chasqui 0.3.0.9003 (development)
+* Phase 2 (development): per-field Word `Source` and `Render as` selectors (Text / QR code / Image); Text/QR override independent of names, bounded source inference and JSON persistence. Image insertion follows in phase 6.
 
 * `chasqui::chasqui()` is the sole public Shiny app launcher. The previous
   launcher name was removed from the exported API; argument behavior
@@ -30,3 +31,5 @@
 * New package structure (`pkgdown/_pkgdown.yml`, `NEWS.md`, `vignettes/`, `scripts/`, `.github/`).
 * New authors in `DESCRIPTION`.
 * First version: Word official documents, image certificates and a Shiny app with live preview.
+
+- Phase 3: on-demand public HTTPS image retrieval (PNG/JPEG/WebP), checked DNS, size and MIME limits, validated redirects, and private temporary cache. Word and certificate image insertion remain future phases.

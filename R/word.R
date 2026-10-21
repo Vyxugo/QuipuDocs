@@ -97,8 +97,9 @@ NULL
 #' Fill a Word template with the values of one row
 #'
 #' Replaces every `{{field}}` in body, headers and footers, keeping the template
-#' format. Fields named `qr` or `qr_*` become a QR image made from their value;
-#' QR codes are supported in the body, headers and footers.
+#' format. Fields named `qr` or `qr_*` default to QR images. Use `render_as`
+#' to represent any named field as Text or QR independently of its name.
+#' Dynamic Image fields are reserved for phase 6.
 #'
 #' @param plantilla Path to the .docx template.
 #' @param valores Named list: `list(nombre = "Ana", cargo = "Gerente")`.
@@ -110,12 +111,14 @@ NULL
 #' @param qr_color Foreground QR modules, e.g. `"#000000"`.
 #' @param qr_borde QR shape outline: `"match"` (default: match background),
 #'   `"template"` (keep existing shape styling), or `"none"`.
+#' @param render_as Optional named field types: `"text"`, `"qr"`, or
+#'   `"image"`. Without it, old `qr_*` naming behavior is preserved.
 #' @return The path `salida`, invisibly.
 #'
 #' @name rellenar_docx
 #' @usage rellenar_docx(plantilla, valores, salida,
 #'   qr_tam_cm = 3, qr_fondo = "white",
-#'   qr_color = "#000000", qr_borde = "match")
+#'   qr_color = "#000000", qr_borde = "match", render_as = NULL)
 #' @export
 #'
 #' @examples
@@ -224,10 +227,11 @@ NULL
 #'
 #' @param plantilla Path to a .docx.
 #' @param valores Named list (for example `valores_fila(datos, 1)`).
+#' @param render_as Optional named Text/QR/Image field types.
 #' @return HTML text.
 #'
 #' @name vista_html_docx
-#' @usage vista_html_docx(plantilla, valores)
+#' @usage vista_html_docx(plantilla, valores, render_as = NULL)
 #' @export
 #'
 #' @examples
@@ -252,10 +256,12 @@ NULL
 #' @param qr_borde QR shape outline: `"match"`, `"template"`, or `"none"`.
 #' @return Path of a temporary PNG (`character(0)` if LibreOffice failed).
 #'
+#' @param render_as Optional named Text/QR/Image field types.
+#'
 #' @name vista_previa_docx
 #' @usage vista_previa_docx(plantilla, valores,
 #'   qr_tam_cm = 3, qr_fondo = "white",
-#'   qr_color = "#000000", qr_borde = "match")
+#'   qr_color = "#000000", qr_borde = "match", render_as = NULL)
 #' @export
 #'
 #' @examples
@@ -390,7 +396,7 @@ editar_campos_docx <- function(plantilla, salida, renombrar = NULL, quitar = NUL
 
 rellenar_docx <- function(plantilla, valores, salida, qr_tam_cm = 3,
                           qr_fondo = "white", qr_color = "#000000",
-                          qr_borde = "match") {
+                          qr_borde = "match", render_as = NULL) {
   qr_fondo <- match.arg(qr_fondo, c("white", "transparent"))
   qr_borde <- match.arg(qr_borde, c("match", "template", "none"))
   if (length(qr_color) != 1L || is.na(qr_color) ||
@@ -412,16 +418,23 @@ rellenar_docx <- function(plantilla, valores, salida, qr_tam_cm = 3,
   if (!file.exists(plantilla)) stop("Template not found: ", plantilla, call. = FALSE)
   valores <- as.list(valores)
   names(valores) <- normalizar_nombre(names(valores))
+  tipos <- .tipos_render_campos(names(valores), render_as)
+  if (any(tipos == "image")) {
+    stop("Image rendering in Word will be available in phase 6. Select Text or QR code for now.",
+         call. = FALSE)
+  }
+  campos_qr <- names(tipos)[tipos == "qr"]
   tmp <- tempfile("chasqui_")
   dir.create(tmp)
   on.exit(unlink(tmp, recursive = TRUE), add = TRUE)
   zip::unzip(plantilla, exdir = tmp)
 
   # Generate each distinct QR field only once for this document.
-  qr <- .preparar_imagenes_qr(tmp, valores, fondo = qr_fondo, color = qr_color)
+  qr <- .preparar_imagenes_qr(tmp, valores, fondo = qr_fondo, color = qr_color,
+                             campos_qr = campos_qr)
   usados <- integer()
   valores_proceso <- valores
-  valores_proceso[es_campo_qr(names(valores))] <- ""
+  valores_proceso[campos_qr] <- ""
   partes <- .partes_texto(tmp)
 
   for (f in partes) {
@@ -509,8 +522,9 @@ parrafos_docx <- function(plantilla) {
   .texto_parrafos(xml2::read_xml(file.path(tmp, "word", "document.xml")))
 }
 
-vista_html_docx <- function(plantilla, valores) {
+vista_html_docx <- function(plantilla, valores, render_as = NULL) {
   valores <- as.list(valores); names(valores) <- normalizar_nombre(names(valores))
+  tipos <- .tipos_render_campos(names(valores), render_as)
   esc <- function(x) { x <- gsub("&", "&amp;", x, fixed = TRUE); x <- gsub("<", "&lt;", x, fixed = TRUE); gsub(">", "&gt;", x, fixed = TRUE) }
   una <- function(p) {
     m <- gregexpr(.patron_campo, p, perl = TRUE)[[1]]
@@ -521,7 +535,7 @@ vista_html_docx <- function(plantilla, valores) {
       campo <- substr(p, m[k], m[k] + largos[k] - 1)
       clave <- normalizar_nombre(sub(.patron_campo, "\\1", campo, perl = TRUE))
       val <- valores[[clave]]; val <- if (is.null(val) || is.na(val)) "" else as.character(val)
-      out <- c(out, if (nzchar(val) && es_campo_qr(clave)) sprintf("<mark class=\"qr\">&#9638; QR: %s</mark>", esc(val))
+      out <- c(out, if (nzchar(val) && identical(tipos[[clave]], "qr")) sprintf("<mark class=\"qr\">&#9638; QR: %s</mark>", esc(val))
                else if (nzchar(val)) sprintf("<mark>%s</mark>", gsub("\n", "<br>", esc(val), fixed = TRUE))
                else sprintf("<mark class=\"vacio\">[%s]</mark>", esc(clave)))
       pos <- m[k] + largos[k]
@@ -536,9 +550,10 @@ vista_html_docx <- function(plantilla, valores) {
 
 vista_previa_docx <- function(plantilla, valores, qr_tam_cm = 3,
                               qr_fondo = "white", qr_color = "#000000",
-                              qr_borde = "match") {
+                              qr_borde = "match", render_as = NULL) {
   d <- tempfile("chasqui_vista_"); dir.create(d)
   f <- rellenar_docx(plantilla, valores, file.path(d, "vista.docx"), qr_tam_cm = qr_tam_cm,
-                     qr_fondo = qr_fondo, qr_color = qr_color, qr_borde = qr_borde)
+                     qr_fondo = qr_fondo, qr_color = qr_color, qr_borde = qr_borde,
+                     render_as = render_as)
   docx_a_png(f, d)
 }
