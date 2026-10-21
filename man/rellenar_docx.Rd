@@ -2,30 +2,43 @@
 % Please edit documentation in R/word.R
 \name{rellenar_docx}
 \alias{rellenar_docx}
-\title{Rellena una plantilla Word con los valores de una fila}
+\title{Fill a Word template with the values of one row}
 \usage{
-rellenar_docx(plantilla, valores, salida, qr_tam_cm = 3)
+rellenar_docx(plantilla, valores, salida,
+  qr_tam_cm = 3, qr_fondo = "white",
+  qr_color = "#000000", qr_borde = "match")
 }
 \arguments{
-\item{plantilla}{ruta a la plantilla .docx}
+\item{plantilla}{Path to the .docx template.}
 
-\item{valores}{lista con nombre: \code{list(nombre = "Ana", cargo = "Gerente")}}
+\item{valores}{Named list: \code{list(nombre = "Ana", cargo = "Gerente")}.}
 
-\item{salida}{ruta del .docx a crear}
+\item{salida}{Path of the .docx to create.}
 
-\item{qr_tam_cm}{lado de los codigos QR, en centimetros}
+\item{qr_tam_cm}{Side of inline QR codes, in centimeters; QR codes in
+supported Word shapes use the figure size.}
+
+\item{qr_fondo}{QR background: \code{"white"} (default) or \code{"transparent"}.
+Transparent QR requires a light, uniform background for scanning.}
+
+\item{qr_color}{Foreground QR modules, e.g. \code{"#000000"}.}
+
+\item{qr_borde}{QR shape outline: \code{"match"} (default: match background),
+\code{"template"} (keep existing shape styling), or \code{"none"}.}
 }
 \value{
-la ruta \code{salida} (invisible)
+The path \code{salida}, invisibly.
 }
 \description{
-Cambia cada {{campo}} del cuerpo, encabezado y pie de pagina, conservando el
-formato (negrita, tamano, tipo de letra) de la plantilla.
+Replaces every \code{{{field}}} in body, headers and footers, keeping the template
+format. Fields named \code{qr} or \verb{qr_*} become a QR image made from their value;
+QR codes are supported in the body, headers and footers.
 }
-\details{
-Los campos cuyo nombre empieza con \code{qr} (\code{{{qr_enlace}}}) se cambian por la
-imagen de un codigo QR hecho con el valor del campo (un enlace, por ejemplo).
-Puedes poner el campo dentro de un cuadro, una tabla o un cuadro de texto del
-Word: la imagen aparece en ese lugar. Los QR se colocan en el cuerpo del
-documento (en encabezado y pie el campo \code{qr} queda vacio).
+\examples{
+
+library(chasqui)
+
+plantilla <- list.files(chasqui_ejemplos(), pattern = "docx$", full.names = TRUE)[1]
+
+rellenar_docx(plantilla, list(nombre = "Ana"), tempfile(fileext = ".docx"))
 }

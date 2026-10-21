@@ -2,45 +2,41 @@
 % Please edit documentation in R/imagen.R
 \name{diseno_imagen}
 \alias{diseno_imagen}
-\title{Crea un elemento de texto para el diseno de una imagen}
+\title{Create a design element for an image template}
 \usage{
-diseno_imagen(
-  texto,
-  x = 50,
-  y = 50,
-  tam = 24,
-  color = "#000000",
-  alineacion = c("centro", "izquierda", "derecha"),
-  fuente = "serif",
-  negrita = FALSE,
-  cursiva = FALSE,
-  ancho = 0,
-  tipo = c("texto", "qr")
-)
+diseno_imagen(texto, x = 50, y = 50, tam = 24, color = "#000000",
+  alineacion = c("centro", "izquierda", "derecha"), fuente = "serif",
+  negrita = FALSE, cursiva = FALSE, ancho = 0, tipo = c("texto", "qr"))
 }
 \arguments{
-\item{texto}{texto fijo y/o con campos {{...}}}
+\item{texto}{Fixed text and/or text with fields \code{{{...}}}.}
 
-\item{x, y}{posicion en porcentaje}
+\item{x, y}{Position in percent.}
 
-\item{tam}{tamano de letra (relativo: 40 = grande, 20 = normal sobre 1000 px de ancho)}
+\item{tam}{Size, relative to a 1000 px wide image (40 = large, 20 = normal).}
 
-\item{color}{color en hexadecimal}
+\item{color}{Hexadecimal color.}
 
-\item{alineacion}{"centro", "izquierda" o "derecha"}
+\item{alineacion}{"centro", "izquierda" or "derecha".}
 
-\item{fuente}{"serif", "sans" o "mono" (o el nombre de una fuente instalada)}
+\item{fuente}{"serif", "sans", "mono" or an installed font name.}
 
-\item{negrita, cursiva}{TRUE/FALSE}
+\item{negrita, cursiva}{\code{TRUE} or \code{FALSE}.}
 
-\item{ancho}{ancho maximo del bloque en \% (0 = sin ajuste de linea)}
+\item{ancho}{Maximum block width in percent (0 = no wrapping).}
 
-\item{tipo}{\code{"texto"} (por defecto) o \code{"qr"}. Un elemento QR dibuja un codigo QR con el
-contenido de \code{texto} (normalmente un campo con enlaces: \code{"{{enlace}}"}); \code{x} e \code{y} son su
-centro, \code{tam} su lado (misma escala que el texto: 100 = 10\% del ancho) y \code{color} el de los cuadritos.}
+\item{tipo}{\code{"texto"} (default) or \code{"qr"}: draws a QR code of \code{texto}.}
+}
+\value{
+List describing the element.
 }
 \description{
-Las posiciones \code{x} e \code{y} son porcentajes del ancho y del alto (0-100) y marcan
-el centro del texto (o su borde izquierdo/derecho segun \code{alineacion}).
-El texto puede llevar campos: \code{"Se otorga a {{participante}}"}.
+Positions are percentages of the image (0-100) and mark the element center.
+Text can contain fields, e.g. \code{"Se otorga a {{participante}}"}.
+}
+\examples{
+
+library(chasqui)
+
+diseno_imagen("Se otorga a {{participante}}", x = 50, y = 40, tam = 30)
 }

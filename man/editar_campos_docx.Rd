@@ -2,31 +2,38 @@
 % Please edit documentation in R/word.R
 \name{editar_campos_docx}
 \alias{editar_campos_docx}
-\title{Cambia los campos de una plantilla Word: renombrar, quitar o agregar}
+\title{Change the fields of a Word template: rename, remove or add}
 \usage{
-editar_campos_docx(
-  plantilla,
-  salida,
-  renombrar = NULL,
-  quitar = NULL,
-  agregar = NULL
-)
+editar_campos_docx(plantilla, salida, renombrar = NULL,
+  quitar = NULL, agregar = NULL)
 }
 \arguments{
-\item{plantilla}{ruta al .docx de partida}
+\item{plantilla}{Path to the starting .docx.}
 
-\item{salida}{ruta del .docx nuevo}
+\item{salida}{Path of the new .docx.}
 
-\item{renombrar}{vector con nombre: \code{c(fecha = "lugar")} cambia \code{{{fecha}}} por \code{{{lugar}}}}
+\item{renombrar}{Named vector: \code{c(fecha = "lugar")} changes \code{{{fecha}}} into
+\code{{{lugar}}}.}
 
-\item{quitar}{campos que se borran del documento (\code{c("expediente")})}
+\item{quitar}{Fields to delete from the document, e.g. \code{c("expediente")}.}
 
-\item{agregar}{lista \code{list(buscar = "Chachapoyas,", campo = "ciudad")}: cada vez que
-aparece ese texto en el Word se cambia por \code{{{ciudad}}}}
+\item{agregar}{List \code{list(buscar = "Chachapoyas,", campo = "ciudad")}: every
+time that text appears in the Word it is replaced by \code{{{ciudad}}}.}
 }
 \value{
-lista con \code{salida} y \code{cambios} (cuantas veces se modifico algo)
+List with \code{salida} and \code{cambios} (how many times something was
+changed).
 }
 \description{
-Crea una copia del Word con los cambios y deja la original intacta.
+Creates a copy of the Word file with the changes and leaves the original
+untouched.
+}
+\examples{
+
+library(chasqui)
+
+plantilla <- list.files(chasqui_ejemplos(), pattern = "docx$", full.names = TRUE)[1]
+
+editar_campos_docx(plantilla, tempfile(fileext = ".docx"),
+                   agregar = list(buscar = "Chachapoyas,", campo = "ciudad"))
 }

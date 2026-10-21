@@ -2,22 +2,35 @@
 % Please edit documentation in R/imagen.R
 \name{renderizar_imagen}
 \alias{renderizar_imagen}
-\title{Dibuja el diseno sobre la imagen de fondo}
+\title{Draw a design on the background image}
 \usage{
-renderizar_imagen(fondo, elementos, valores = list(), ancho_salida = NULL)
+renderizar_imagen(fondo, elementos, valores = list(),
+  ancho_salida = NULL)
 }
 \arguments{
-\item{fondo}{ruta a la imagen (PNG/JPG)}
+\item{fondo}{Path to the background image (PNG or JPG).}
 
-\item{elementos}{lista de elementos (ver \code{diseno_imagen()})}
+\item{elementos}{List of elements (see \code{diseno_imagen()}).}
 
-\item{valores}{lista con nombre con los datos de una fila}
+\item{valores}{Named list with the data of one row.}
 
-\item{ancho_salida}{si se indica, reduce la imagen a ese ancho en pixeles (vista previa)}
+\item{ancho_salida}{If given, shrinks the image to this width in pixels
+(preview).}
 }
 \value{
-objeto \code{magick-image}
+A \code{magick-image} object.
 }
 \description{
-Dibuja el diseno sobre la imagen de fondo
+Writes every element (text or QR code) on top of the background, replacing the
+fields \code{{{...}}} with \code{valores}.
+}
+\examples{
+
+library(chasqui)
+
+fondo <- tempfile(fileext = ".png")
+magick::image_write(magick::image_blank(1000, 700, "white"), fondo)
+elementos <- list(diseno_imagen("Se otorga a {{participante}}", y = 40))
+
+renderizar_imagen(fondo, elementos, list(participante = "Ana"))
 }

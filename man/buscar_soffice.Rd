@@ -2,14 +2,20 @@
 % Please edit documentation in R/word.R
 \name{buscar_soffice}
 \alias{buscar_soffice}
-\title{Busca LibreOffice (necesario solo para convertir Word a PDF)}
+\title{Find LibreOffice}
 \usage{
 buscar_soffice()
 }
 \value{
-ruta al ejecutable o "" si no esta instalado. Se puede forzar con
-\code{options(chasqui.soffice = "ruta/a/soffice")}.
+Path to the executable, or \code{""} if it is not installed.
 }
 \description{
-Busca LibreOffice (necesario solo para convertir Word a PDF)
+LibreOffice is only needed to convert Word files to PDF or PNG. The path can
+be forced with \code{options(chasqui.soffice = "path/to/soffice")}.
+}
+\examples{
+
+library(chasqui)
+
+buscar_soffice()
 }

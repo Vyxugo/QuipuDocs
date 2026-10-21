@@ -1,6 +1,6 @@
 Package: chasqui
 Type: Package
-Version: 0.3.0
+Version: 0.3.0.9003
 Title: Batch Letters, Official Documents and Certificates from Templates
 Authors@R: c(
     person("Victor-Hugo", "Baldera-Chapoñan", email = "victorhugobalderachaponan@gmail.com",

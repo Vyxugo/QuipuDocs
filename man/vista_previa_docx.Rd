@@ -2,21 +2,37 @@
 % Please edit documentation in R/word.R
 \name{vista_previa_docx}
 \alias{vista_previa_docx}
-\title{Vista previa exacta de un Word rellenado (imagen de la primera pagina)}
+\title{Exact preview of a filled Word file}
 \usage{
-vista_previa_docx(plantilla, valores, qr_tam_cm = 3)
+vista_previa_docx(plantilla, valores,
+  qr_tam_cm = 3, qr_fondo = "white",
+  qr_color = "#000000", qr_borde = "match")
 }
 \arguments{
-\item{plantilla}{ruta a un .docx}
+\item{plantilla}{Path to a .docx.}
 
-\item{valores}{lista con nombre}
+\item{valores}{Named list.}
 
-\item{qr_tam_cm}{lado de los codigos QR en centimetros}
+\item{qr_tam_cm}{Side of the QR codes in centimeters.}
+
+\item{qr_fondo}{QR background: \code{"white"} or \code{"transparent"}.}
+
+\item{qr_color}{Foreground QR modules, e.g. \code{"#000000"}.}
+
+\item{qr_borde}{QR shape outline: \code{"match"}, \code{"template"}, or \code{"none"}.}
 }
 \value{
-ruta de un PNG temporal (character(0) si LibreOffice no pudo)
+Path of a temporary PNG (\code{character(0)} if LibreOffice failed).
 }
 \description{
-Rellena la plantilla con \code{valores} y la dibuja con LibreOffice, tal como
-saldra el documento.
+Fills the template with \code{valores} and draws the first page with LibreOffice,
+exactly as the document will look.
+}
+\examples{
+
+library(chasqui)
+
+plantilla <- list.files(chasqui_ejemplos(), pattern = "docx$", full.names = TRUE)[1]
+
+if (nzchar(buscar_soffice())) vista_previa_docx(plantilla, list(nombre = "Ana"))
 }

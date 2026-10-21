@@ -30,15 +30,16 @@ NULL
 #'   returned.
 #' @param tam Side of the image in pixels.
 #' @param color Color of the squares (hexadecimal).
-#' @param fondo Background color (hexadecimal).
-#' @param margen Blank squares around the code (quiet zone; use 2 or more so
-#'   phones can read it).
+#' @param fondo Background color (hexadecimal, e.g. `#FFFFFF`). Use
+#'   `#FFFFFF00` for a fully transparent quiet zone and light modules.
+#' @param margen Blank modules around the QR code. The default of 4
+#'   provides the standard quiet zone for QR scanning.
 #' @param correccion Error correction level: `"L"`, `"M"`, `"Q"` or `"H"`.
 #' @return A `magick-image` object (invisible if saved to `archivo`).
 #'
 #' @name generar_qr
 #' @usage generar_qr(texto, archivo = NULL, tam = 400, color = "#000000",
-#'   fondo = "#FFFFFF", margen = 2, correccion = c("M", "L", "Q", "H"))
+#'   fondo = "#FFFFFF", margen = 4, correccion = c("M", "L", "Q", "H"))
 #' @export
 #'
 #' @examples
@@ -53,7 +54,7 @@ es_campo_qr <- function(campos) {
 }
 
 generar_qr <- function(texto, archivo = NULL, tam = 400, color = "#000000", fondo = "#FFFFFF",
-                       margen = 2, correccion = c("M", "L", "Q", "H")) {
+                       margen = 4, correccion = c("M", "L", "Q", "H")) {
   correccion <- match.arg(correccion)
   texto <- trimws(as.character(texto)[1])
   if (is.na(texto) || !nzchar(texto)) stop("The QR code needs a link or a text.", call. = FALSE)
@@ -62,7 +63,11 @@ generar_qr <- function(texto, archivo = NULL, tam = 400, color = "#000000", fond
   m <- qrcode::qr_code(texto, ecl = correccion)
   n <- nrow(m)
   oscuro <- matrix(as.logical(m), nrow = n)
-  k <- max(0L, as.integer(margen))
+  if (length(margen) != 1L || is.na(margen) || !is.finite(margen) ||
+      margen < 0 || margen != floor(margen)) {
+    stop("QR margin must be a non-negative whole number.", call. = FALSE)
+  }
+  k <- as.integer(margen)
   lienzo <- matrix(FALSE, n + 2L * k, n + 2L * k)
   lienzo[k + seq_len(n), k + seq_len(n)] <- oscuro
   colores <- matrix(ifelse(lienzo, color, fondo), nrow = nrow(lienzo))

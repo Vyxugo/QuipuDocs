@@ -2,18 +2,26 @@
 % Please edit documentation in R/word.R
 \name{docx_a_png}
 \alias{docx_a_png}
-\title{Convierte la primera pagina de un Word a imagen PNG con LibreOffice}
+\title{Convert the first page of a Word file to a PNG image with LibreOffice}
 \usage{
 docx_a_png(archivo, dir_salida = dirname(archivo))
 }
 \arguments{
-\item{archivo}{ruta de un .docx}
+\item{archivo}{Path of a .docx.}
 
-\item{dir_salida}{carpeta donde queda el PNG}
+\item{dir_salida}{Folder where the PNG is saved.}
 }
 \value{
-ruta del PNG (o character(0) si fallo)
+Path of the PNG (\code{character(0)} if it failed).
 }
 \description{
-Convierte la primera pagina de un Word a imagen PNG con LibreOffice
+Needs LibreOffice (see \code{buscar_soffice()}).
+}
+\examples{
+
+library(chasqui)
+
+plantilla <- list.files(chasqui_ejemplos(), pattern = "docx$", full.names = TRUE)[1]
+
+if (nzchar(buscar_soffice())) docx_a_png(plantilla, tempdir())
 }

@@ -111,6 +111,7 @@ mapeo_automatico <- function(campos, columnas = NULL) {
 }
 
 mapear_datos <- function(datos, campos, mapeo) {
+  if (!is.null(datos)) .comprobar_columnas(datos)
   campos <- setdiff(normalizar_nombre(campos), c("hoy", "n"))
   names(mapeo) <- normalizar_nombre(names(mapeo))
   tiene <- !is.null(datos) && nrow(datos) > 0

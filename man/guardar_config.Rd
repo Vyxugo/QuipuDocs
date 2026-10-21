@@ -2,17 +2,29 @@
 % Please edit documentation in R/mapeo.R
 \name{guardar_config}
 \alias{guardar_config}
-\title{Guarda el mapeo (y el diseno de textos) para no repetirlo la proxima vez}
+\title{Save the mapping and the text design}
 \usage{
 guardar_config(mapeo, elementos = list(), archivo)
 }
 \arguments{
-\item{mapeo}{lista con nombre, ver \code{mapear_datos()}}
+\item{mapeo}{Named list, see \code{mapear_datos()}.}
 
-\item{elementos}{diseno de textos de una plantilla de imagen (puede ser \code{list()})}
+\item{elementos}{Text design of an image template (can be \code{list()}).}
 
-\item{archivo}{ruta del .json}
+\item{archivo}{Path of the .json file.}
+}
+\value{
+The path \code{archivo}, invisibly.
 }
 \description{
-Guarda el mapeo (y el diseno de textos) para no repetirlo la proxima vez
+Writes the mapping and the design elements to a .json file so they do not have
+to be repeated next time.
+}
+\examples{
+
+library(chasqui)
+
+mapeo <- list(nombre = list(origen = "columna", valor = "nombre"))
+
+guardar_config(mapeo, archivo = tempfile(fileext = ".json"))
 }

@@ -1,3 +1,20 @@
+# chasqui 0.3.0.9003 (development)
+
+* `chasqui::chasqui()` is the sole public Shiny app launcher. The previous
+  launcher name was removed from the exported API; argument behavior
+  (`ejecutar`, `...`) remains unchanged.
+
+* Word QR fields now work in document headers and footers, using separate media
+  relationships for each OOXML part.
+* Supported DrawingML text-box shapes automatically use their configured
+  dimensions and retain their anchored placement. Legacy VML square shapes are
+  also recognized; rectangular VML shapes report a clear unsupported-case error.
+* Existing QR media names and relationship IDs are preserved without collisions.
+* The QR quiet zone defaults to four modules.
+* Image-to-PDF output is an actual A4 page with the image scaled proportionally.
+* Partial Word-to-PDF batch failures are reported per document.
+* The existing Word template and its QR fields remain compatible.
+
 # chasqui 0.3.0
 
 * **QR codes**: new function `generar_qr()`. In Word templates, fields named `{{qr}}` or `{{qr_...}}` are

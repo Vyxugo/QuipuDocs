@@ -13,7 +13,7 @@ knitr::opts_chunk$set(eval = FALSE, collapse = TRUE, comment = "#>")
 
 ```{r}
 library(chasqui)
-chasqui_app()
+chasqui()
 ```
 
 The app has two steps and a help tab. Its look follows the Tocapu app of the huito package.

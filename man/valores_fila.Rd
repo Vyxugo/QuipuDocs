@@ -2,15 +2,28 @@
 % Please edit documentation in R/datos.R
 \name{valores_fila}
 \alias{valores_fila}
-\title{Valores de una fila, listos para insertar en la plantilla}
+\title{Values of one row, ready to fill a template}
 \usage{
 valores_fila(datos, i)
 }
 \arguments{
-\item{datos}{data.frame}
+\item{datos}{data.frame.}
 
-\item{i}{numero de fila}
+\item{i}{Row number.}
+}
+\value{
+Named list of character values.
 }
 \description{
-Valores de una fila, listos para insertar en la plantilla
+Returns the row as a named list with normalized names. Dates become Spanish
+long dates and missing values become empty strings. The fields \code{hoy} (today's
+date) and \code{n} (row number) are added.
+}
+\examples{
+
+library(chasqui)
+
+datos <- data.frame(nombre = c("Ana", "Luis"), cargo = c("Gerente", "Jefe"))
+
+valores_fila(datos, 1)
 }

@@ -2,18 +2,28 @@
 % Please edit documentation in R/datos.R
 \name{validar_datos}
 \alias{validar_datos}
-\title{Revisa que los datos tengan las columnas que pide la plantilla}
+\title{Check that the data has the columns a template needs}
 \usage{
 validar_datos(datos, campos)
 }
 \arguments{
-\item{datos}{data.frame}
+\item{datos}{data.frame.}
 
-\item{campos}{campos de la plantilla (ver \code{campos_plantilla()})}
+\item{campos}{Template fields (see \code{campos_plantilla()}).}
 }
 \value{
-lista con \code{ok}, \code{faltan} (campos sin columna) y \code{sobran} (columnas sin uso)
+List with \code{ok}, \code{faltan} (fields without a column) and \code{sobran}
+(unused columns).
 }
 \description{
-Revisa que los datos tengan las columnas que pide la plantilla
+Compares the template fields with the table columns (names are normalized with
+\code{normalizar_nombre()}). The automatic fields \code{hoy} and \code{n} are ignored.
+}
+\examples{
+
+library(chasqui)
+
+datos <- data.frame(nombre = c("Ana", "Luis"), cargo = c("Gerente", "Jefe"))
+
+validar_datos(datos, c("nombre", "cargo", "ciudad"))
 }

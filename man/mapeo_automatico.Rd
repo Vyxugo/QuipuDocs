@@ -2,20 +2,27 @@
 % Please edit documentation in R/mapeo.R
 \name{mapeo_automatico}
 \alias{mapeo_automatico}
-\title{Propone de que columna sale cada campo}
+\title{Propose which column feeds each field}
 \usage{
 mapeo_automatico(campos, columnas = NULL)
 }
 \arguments{
-\item{campos}{campos de la plantilla}
+\item{campos}{Template fields.}
 
-\item{columnas}{nombres de las columnas de la tabla (puede ser NULL)}
+\item{columnas}{Column names of the table (can be \code{NULL}).}
 }
 \value{
-vector con nombre: por campo, el nombre de la columna o \code{"__manual__"}
+Named vector: for each field, the column name or \code{"__manual__"}.
 }
 \description{
-Si hay una columna con el mismo nombre (sin importar mayusculas ni tildes)
-se usa; si no, el campo queda para escribirlo a mano. Un campo QR (\code{{{qr_...}}})
-sin columna propia toma la columna \code{enlace}, \code{link} o \code{url} si existe.
+If a column has the same name as the field (ignoring case and accents) it is
+used; otherwise the field is left to be typed by hand. A QR field
+(\code{{{qr_...}}}) without its own column takes the column \code{enlace}, \code{link} or
+\code{url} if it exists.
+}
+\examples{
+
+library(chasqui)
+
+mapeo_automatico(c("nombre", "cargo", "qr_enlace"), c("Nombre", "Cargo", "Enlace"))
 }

@@ -2,44 +2,53 @@
 % Please edit documentation in R/lote.R
 \name{generar_lote}
 \alias{generar_lote}
-\title{Genera un documento por cada fila de la tabla}
+\title{Generate one document per table row}
 \usage{
-generar_lote(
-  datos,
-  plantilla,
-  dir_salida = "salida",
-  formatos = NULL,
-  patron_nombre = NULL,
-  elementos = NULL,
-  progreso = NULL,
-  comprimir = FALSE,
-  qr_tam_cm = 3
-)
+generar_lote(datos, plantilla, dir_salida = "salida",
+  formatos = NULL, patron_nombre = NULL, elementos = NULL, progreso = NULL,
+  comprimir = FALSE, qr_tam_cm = 3, indices = NULL, qr_fondo = "white",
+  qr_color = "#000000", qr_borde = "match")
 }
 \arguments{
-\item{datos}{data.frame (ver \code{leer_datos()}), una fila por documento}
+\item{datos}{data.frame (see \code{leer_datos()}), one row per document.}
 
-\item{plantilla}{ruta a un .docx con campos {{...}} o a una imagen PNG/JPG}
+\item{plantilla}{Path to a .docx with fields \code{{{...}}}, or to a PNG/JPG.}
 
-\item{dir_salida}{carpeta donde se guardan los resultados}
+\item{dir_salida}{Output folder.}
 
-\item{formatos}{para Word: "docx" y/o "pdf". Para imagen: "png" y/o "pdf"}
+\item{formatos}{Word: "docx" and/or "pdf". Image: "png" and/or "pdf".}
 
-\item{patron_nombre}{nombre de cada archivo, con campos: \code{"{{n}}_{{nombre}}"}.
-Por defecto usa la columna \code{archivo} si existe, o el primer campo de nombre.}
+\item{patron_nombre}{File name pattern, e.g. \code{"{{n}}_{{nombre}}"}.}
 
-\item{elementos}{diseno de textos (solo plantillas de imagen; ver \code{diseno_imagen()})}
+\item{elementos}{Text design (images only; see \code{diseno_imagen()}).}
 
-\item{progreso}{funcion opcional \verb{function(i, n)} para barras de progreso}
+\item{progreso}{Optional \verb{function(i, n)} to report progress.}
 
-\item{comprimir}{si es TRUE tambien crea un .zip con todo}
+\item{comprimir}{If \code{TRUE}, also creates a .zip.}
 
-\item{qr_tam_cm}{lado de los codigos QR en plantillas Word, en centimetros (campos \code{{{qr_...}}})}
+\item{qr_tam_cm}{Side of QR codes in Word templates, in cm.}
+
+\item{qr_fondo}{QR background: \code{"white"} or \code{"transparent"}.}
+
+\item{qr_color}{QR module color, e.g. \code{"#000000"}.}
+
+\item{qr_borde}{QR shape border: \code{"match"}, \code{"template"}, or \code{"none"}.}
+
+\item{indices}{Optional source row numbers (useful when generating only a
+selected row, keeping \code{{{n}}} equal to its original position).}
 }
 \value{
-lista con \code{archivos}, \code{errores}, \code{avisos}, \code{dir} y \code{zip}
+List with \code{archivos}, \code{errores}, \code{avisos}, \code{dir} and \code{zip}.
 }
 \description{
-Es la funcion principal del paquete. Con una plantilla Word crea archivos
-.docx y/o PDF; con una imagen de fondo y un diseno de textos crea PNG y/o PDF.
+Creates one Word or image document per row, in the formats requested.
+}
+\examples{
+
+library(chasqui)
+
+plantilla <- list.files(chasqui_ejemplos(), pattern = "docx$", full.names = TRUE)[1]
+datos <- data.frame(nombre = c("Ana", "Luis"), cargo = c("Gerente", "Jefe"))
+
+generar_lote(datos, plantilla, dir_salida = tempfile(), formatos = "docx")
 }

@@ -2,16 +2,26 @@
 % Please edit documentation in R/mapeo.R
 \name{leer_config}
 \alias{leer_config}
-\title{Lee una configuracion guardada con \code{guardar_config()}}
+\title{Read a configuration saved with \code{guardar_config()}}
 \usage{
 leer_config(archivo)
 }
 \arguments{
-\item{archivo}{ruta del .json}
+\item{archivo}{Path of the .json file.}
 }
 \value{
-lista con \code{mapeo} y \code{elementos}
+List with \code{mapeo} and \code{elementos}.
 }
 \description{
-Lee una configuracion guardada con \code{guardar_config()}
+Reads the .json file and rebuilds the design elements with \code{diseno_imagen()}.
+}
+\examples{
+
+library(chasqui)
+
+mapeo <- list(nombre = list(origen = "columna", valor = "nombre"))
+archivo <- tempfile(fileext = ".json")
+guardar_config(mapeo, archivo = archivo)
+
+leer_config(archivo)
 }

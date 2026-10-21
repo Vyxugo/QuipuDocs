@@ -78,7 +78,7 @@ navbar:
 
 reference:
   - title: "Open the app"
-    contents: [chasqui_app, chasqui_ejemplos]
+    contents: [chasqui, chasqui_ejemplos]
   - title: "Data"
     contents: [leer_datos, datos_desde_texto, validar_datos, valores_fila, excel_modelo]
   - title: "Fields and mapping"
