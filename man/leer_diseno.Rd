@@ -2,16 +2,27 @@
 % Please edit documentation in R/imagen.R
 \name{leer_diseno}
 \alias{leer_diseno}
-\title{Lee un diseno guardado}
+\title{Read a saved design}
 \usage{
 leer_diseno(archivo)
 }
 \arguments{
-\item{archivo}{ruta del .json}
+\item{archivo}{Path of the .json file.}
 }
 \value{
-lista de elementos
+List of elements.
 }
 \description{
-Lee un diseno guardado
+Reads a .json file written by \code{guardar_diseno()} and rebuilds each element
+with \code{diseno_imagen()}.
+}
+\examples{
+
+library(chasqui)
+
+elementos <- list(diseno_imagen("Se otorga a {{participante}}", y = 40))
+archivo <- tempfile(fileext = ".json")
+guardar_diseno(elementos, archivo)
+
+leer_diseno(archivo)
 }

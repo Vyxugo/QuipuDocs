@@ -2,21 +2,34 @@
 % Please edit documentation in R/datos.R
 \name{leer_datos}
 \alias{leer_datos}
-\title{Lee los destinatarios desde Excel, CSV o Google Sheets}
+\title{Read recipients from Excel, CSV or Google Sheets}
 \usage{
-leer_datos(fuente, hoja = 1, privada = FALSE)
+leer_datos(fuente, hoja = 1, privada = FALSE, nombre_archivo = NULL)
 }
 \arguments{
-\item{fuente}{ruta a .xlsx/.xls/.csv o URL de Google Sheets}
+\item{fuente}{Path to a .xlsx, .xls or .csv file, or URL of a Google Sheet.}
 
-\item{hoja}{nombre o numero de hoja}
+\item{hoja}{Sheet name or number.}
 
-\item{privada}{si es TRUE, abre el inicio de sesion de Google (hojas privadas)}
+\item{privada}{If \code{TRUE}, opens the Google sign-in (private sheets).}
+
+\item{nombre_archivo}{Optional original filename for temporary uploads from Shiny.}
 }
 \value{
-data.frame con una fila por documento
+data.frame with one row per document.
 }
 \description{
-Todo se lee como texto para no perder ceros ("0190") ni formatos. Las fechas
-reales de Excel se convierten a "13 de octubre de 2026".
+Reads a table with one row per document. Everything is read as text to keep
+leading zeros ("0190") and formats. Real Excel dates are converted to Spanish
+long dates ("13 de octubre de 2026"). Empty rows and columns are dropped.
+}
+\examples{
+
+library(chasqui)
+
+datos <- data.frame(nombre = c("Ana", "Luis"), cargo = c("Gerente", "Jefe"))
+csv <- tempfile(fileext = ".csv")
+utils::write.csv(datos, csv, row.names = FALSE)
+
+leer_datos(csv)
 }

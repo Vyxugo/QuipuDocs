@@ -2,17 +2,29 @@
 % Please edit documentation in R/imagen.R
 \name{guardar_diseno}
 \alias{guardar_diseno}
-\title{Guarda un diseno (lista de elementos) en un archivo .json}
+\title{Save a design to a .json file}
 \usage{
 guardar_diseno(elementos, archivo, imagen = "")
 }
 \arguments{
-\item{elementos}{lista de elementos creados con \code{diseno_imagen()}}
+\item{elementos}{List of elements created with \code{diseno_imagen()}.}
 
-\item{archivo}{ruta del .json}
+\item{archivo}{Path of the .json file.}
 
-\item{imagen}{nombre de la imagen de fondo (solo informativo)}
+\item{imagen}{Name of the background image (informative only).}
+}
+\value{
+The path \code{archivo}, invisibly.
 }
 \description{
-Guarda un diseno (lista de elementos) en un archivo .json
+Writes the list of elements, together with the background image name, to a
+.json file.
+}
+\examples{
+
+library(chasqui)
+
+elementos <- list(diseno_imagen("Se otorga a {{participante}}", y = 40))
+
+guardar_diseno(elementos, tempfile(fileext = ".json"))
 }

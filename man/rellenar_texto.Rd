@@ -2,15 +2,25 @@
 % Please edit documentation in R/utils.R
 \name{rellenar_texto}
 \alias{rellenar_texto}
-\title{Reemplaza los campos {{...}} de un texto}
+\title{Replace the fields \code{{{...}}} of a text}
 \usage{
 rellenar_texto(texto, valores)
 }
 \arguments{
-\item{texto}{texto con campos}
+\item{texto}{Text with fields.}
 
-\item{valores}{lista o vector con nombre}
+\item{valores}{Named list or vector.}
+}
+\value{
+Character vector with the fields replaced.
 }
 \description{
-Reemplaza los campos {{...}} de un texto
+Each field is replaced by the value with the same normalized name. Fields
+without a value become empty strings.
+}
+\examples{
+
+library(chasqui)
+
+rellenar_texto("Estimado {{nombre}}", list(nombre = "Ana"))
 }

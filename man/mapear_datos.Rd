@@ -2,24 +2,34 @@
 % Please edit documentation in R/mapeo.R
 \name{mapear_datos}
 \alias{mapear_datos}
-\title{Aplica el mapeo y devuelve la tabla lista para generar}
+\title{Apply the mapping and return the table ready to generate}
 \usage{
 mapear_datos(datos, campos, mapeo)
 }
 \arguments{
-\item{datos}{data.frame leido con \code{leer_datos()} (o NULL si todo se escribe a mano)}
+\item{datos}{data.frame read with \code{leer_datos()} (or \code{NULL} if everything is
+typed by hand).}
 
-\item{campos}{campos de la plantilla}
+\item{campos}{Template fields.}
 
-\item{mapeo}{lista con nombre (un elemento por campo). Cada elemento es
-\code{list(origen = "columna", valor = "NombreColumna")} o
-\code{list(origen = "manual", valor = "texto fijo")} o \code{list(origen = "hoy")}
-(fecha de hoy en espanol).}
+\item{mapeo}{Named list, one element per field. Each element is \code{list(origen = "columna", valor = "ColumnName")}, \code{list(origen = "manual", valor = "fixed text")} or \code{list(origen = "hoy")} (today's date in Spanish).}
 }
 \value{
-data.frame con una columna por campo. Si ningun campo usa columnas,
-devuelve una sola fila (documento unico).
+data.frame with one column per field. If no field uses columns, it has
+a single row (one document).
 }
 \description{
-Aplica el mapeo y devuelve la tabla lista para generar
+Builds one column per field, taking values from table columns, fixed text or
+today's date. Other columns of \code{datos} are kept (they can be used for file
+names).
+}
+\examples{
+
+library(chasqui)
+
+datos <- data.frame(nombre = c("Ana", "Luis"), cargo = c("Gerente", "Jefe"))
+mapeo <- list(nombre = list(origen = "columna", valor = "nombre"),
+              fecha = list(origen = "hoy"))
+
+mapear_datos(datos, c("nombre", "fecha"), mapeo)
 }

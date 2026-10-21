@@ -2,19 +2,32 @@
 % Please edit documentation in R/lote.R
 \name{generar_uno}
 \alias{generar_uno}
-\title{Genera un solo documento a partir de un formulario (lista de valores)}
+\title{Generate a single document from a form}
 \usage{
-generar_uno(plantilla, valores, dir_salida = tempfile("chasqui_uno_"), ...)
+generar_uno(plantilla, valores,
+  dir_salida = tempfile("chasqui_uno_"), ...)
 }
 \arguments{
-\item{plantilla}{ruta a .docx o imagen}
+\item{plantilla}{Path to a .docx or an image.}
 
-\item{valores}{lista con nombre: \code{list(nombre = "Ana", cargo = "Gerente")}}
+\item{valores}{Named list: \code{list(nombre = "Ana", cargo = "Gerente")}.}
 
-\item{dir_salida}{carpeta de salida}
+\item{dir_salida}{Output folder.}
 
-\item{...}{otros argumentos de \code{generar_lote()} (formatos, elementos, ...)}
+\item{...}{Further arguments passed to \code{generar_lote()} (formatos, elementos,
+...).}
+}
+\value{
+The result of \code{generar_lote()}.
 }
 \description{
-Genera un solo documento a partir de un formulario (lista de valores)
+Builds a one-row table from \code{valores} and calls \code{generar_lote()}.
+}
+\examples{
+
+library(chasqui)
+
+plantilla <- list.files(chasqui_ejemplos(), pattern = "docx$", full.names = TRUE)[1]
+
+generar_uno(plantilla, list(nombre = "Ana", cargo = "Gerente"), formatos = "docx")
 }

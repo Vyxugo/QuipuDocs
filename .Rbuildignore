@@ -10,3 +10,9 @@
 ^\.Rhistory$
 ^\.RData$
 ^chasqui_.*\.tar\.gz$
+^deploy$
+^dev$
+^global[.]R$
+^ui[.]R$
+^server[.]R$
+^Chasqui_.*[.]patch$

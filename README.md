@@ -25,10 +25,29 @@ library(chasqui)
 
 LibreOffice (free) is only needed for the exact preview and for PDF output from Word.
 
+## Aplicación local (fase 1 de desarrollo)
+
+Instala el paquete desde R y abre la aplicación sin utilizar un servidor de pago:
+
+```r
+pak::pkg_install("Vyxugo/chasqui@develop")  # después de publicar develop
+chasqui::chasqui()
+```
+
+Para probar la carpeta corregida **antes de publicarla**:
+
+```r
+pak::local_install(".", dependencies = NA)
+chasqui::chasqui()
+```
+
+Los ejemplos se empaquetan y están disponibles mediante `chasqui::chasqui_ejemplos()`.
+LibreOffice solo se necesita para convertir DOCX a PDF y previsualizar Word de forma exacta.
+
 ## Quick start
 
 ```r
-chasqui_app()   # opens the Shiny app in your browser
+chasqui()   # opens the Shiny app in your browser
 ```
 
 Or from code:
@@ -61,7 +80,7 @@ generar_lote(tabla, plant, "salida", qr_tam_cm = 3)         # {{qr_enlace}} -> 3
 
 | Function | Purpose |
 |---|---|
-| `chasqui_app()` | open the app |
+| `chasqui()` | open the app |
 | `leer_datos()`, `datos_desde_texto()` | read Excel / CSV / Google Sheets / pasted text |
 | `campos_plantilla()`, `validar_datos()` | template fields and missing columns |
 | `mapeo_automatico()`, `mapear_datos()` | choose a column or a typed value for each field |

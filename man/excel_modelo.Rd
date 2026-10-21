@@ -2,17 +2,27 @@
 % Please edit documentation in R/datos.R
 \name{excel_modelo}
 \alias{excel_modelo}
-\title{Crea un Excel modelo con las columnas que necesita una plantilla}
+\title{Create a model Excel file for a template}
 \usage{
 excel_modelo(campos, archivo, filas = 3)
 }
 \arguments{
-\item{campos}{nombres de columnas}
+\item{campos}{Column names.}
 
-\item{archivo}{ruta del .xlsx a crear}
+\item{archivo}{Path of the .xlsx to create.}
 
-\item{filas}{numero de filas de ejemplo vacias}
+\item{filas}{Number of empty example rows.}
+}
+\value{
+The path \code{archivo}, invisibly.
 }
 \description{
-Crea un Excel modelo con las columnas que necesita una plantilla
+Writes an .xlsx with one empty column per field and empty example rows. The
+fields \code{hoy} and \code{n} are not included.
+}
+\examples{
+
+library(chasqui)
+
+excel_modelo(c("nombre", "cargo"), tempfile(fileext = ".xlsx"))
 }

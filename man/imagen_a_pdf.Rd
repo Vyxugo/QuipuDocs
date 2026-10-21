@@ -2,15 +2,30 @@
 % Please edit documentation in R/imagen.R
 \name{imagen_a_pdf}
 \alias{imagen_a_pdf}
-\title{Guarda una imagen magick como PDF de una pagina (sin necesitar Ghostscript)}
+\title{Save a magick image as a one-page PDF}
 \usage{
 imagen_a_pdf(img, archivo)
 }
 \arguments{
-\item{img}{objeto \code{magick-image}}
+\item{img}{A \code{magick-image} object.}
 
-\item{archivo}{ruta del PDF}
+\item{archivo}{Path of the PDF.}
+}
+\value{
+The path \code{archivo}, invisibly.
 }
 \description{
-Guarda una imagen magick como PDF de una pagina (sin necesitar Ghostscript)
+Does not need Ghostscript. Produces an exact A4 page with the
+image centered and scaled proportionally (no stretching).
+}
+\examples{
+
+library(chasqui)
+
+fondo <- tempfile(fileext = ".png")
+magick::image_write(magick::image_blank(1000, 700, "white"), fondo)
+elementos <- list(diseno_imagen("Se otorga a {{participante}}", y = 40))
+img <- renderizar_imagen(fondo, elementos, list(participante = "Ana"))
+
+imagen_a_pdf(img, tempfile(fileext = ".pdf"))
 }

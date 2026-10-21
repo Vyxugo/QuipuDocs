@@ -112,8 +112,8 @@ NULL
 
 #' Save a magick image as a one-page PDF
 #'
-#' Does not need Ghostscript. The page is A4 (landscape or portrait, following
-#' the image).
+#' Does not need Ghostscript. Produces an exact A4 page with the
+#' image centered and scaled proportionally (no stretching).
 #'
 #' @param img A `magick-image` object.
 #' @param archivo Path of the PDF.
@@ -178,7 +178,13 @@ renderizar_imagen <- function(fondo, elementos, valores = list(), ancho_salida =
     if (!nzchar(trimws(txt))) next
     if (identical(el$tipo %||% "texto", "qr")) {
       lado <- max(24, round((el$tam %||% 100) * W / 1000))
-      qr <- tryCatch(generar_qr(txt, tam = lado, color = el$color %||% "#000000"), error = function(e) NULL)
+      qr <- tryCatch(
+        generar_qr(txt, tam = lado, color = el$color %||% "#000000"),
+        error = function(e) {
+          warning("Could not draw image QR: ", conditionMessage(e), call. = FALSE)
+          NULL
+        }
+      )
       if (is.null(qr)) next
       img <- magick::image_composite(img, qr, offset = .off(el$x / 100 * W - lado / 2, el$y / 100 * H - lado / 2))
       next
@@ -208,12 +214,17 @@ renderizar_imagen <- function(fondo, elementos, valores = list(), ancho_salida =
 
 imagen_a_pdf <- function(img, archivo) {
   info <- magick::image_info(img)
-  ancho_in <- if (info$width >= info$height) 11.69 else 8.27
-  alto_in <- ancho_in * info$height / info$width
+  # ISO A4 (mm / 25.4), preserving aspect ratio without stretching.
+  horizontal <- info$width >= info$height
+  ancho_in <- if (horizontal) 297 / 25.4 else 210 / 25.4
+  alto_in <- if (horizontal) 210 / 25.4 else 297 / 25.4
+  escala <- min(ancho_in / info$width, alto_in / info$height)
   grDevices::pdf(archivo, width = ancho_in, height = alto_in, title = "Chasqui")
   on.exit(grDevices::dev.off())
   grid::grid.newpage()
-  grid::grid.raster(grDevices::as.raster(img), width = grid::unit(1, "npc"),
-                    height = grid::unit(1, "npc"), interpolate = TRUE)
+  grid::grid.raster(grDevices::as.raster(img),
+                    width = grid::unit(info$width * escala, "inches"),
+                    height = grid::unit(info$height * escala, "inches"),
+                    interpolate = TRUE)
   invisible(archivo)
 }

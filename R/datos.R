@@ -7,10 +7,11 @@
 #' @param fuente Path to a .xlsx, .xls or .csv file, or URL of a Google Sheet.
 #' @param hoja Sheet name or number.
 #' @param privada If `TRUE`, opens the Google sign-in (private sheets).
+#' @param nombre_archivo Optional original filename for temporary uploads from Shiny.
 #' @return data.frame with one row per document.
 #'
 #' @name leer_datos
-#' @usage leer_datos(fuente, hoja = 1, privada = FALSE)
+#' @usage leer_datos(fuente, hoja = 1, privada = FALSE, nombre_archivo = NULL)
 #' @export
 #'
 #' @examples
@@ -113,7 +114,25 @@ NULL
 #' datos_desde_texto(paste0("nombre", tab, "cargo", nl, "Ana", tab, "Gerente"))
 NULL
 
-leer_datos <- function(fuente, hoja = 1, privada = FALSE) {
+# Check column identifiers before normalization can cause silent data loss.
+.comprobar_columnas <- function(datos) {
+  if (!is.data.frame(datos)) stop("Los datos deben ser una tabla.", call. = FALSE)
+  columnas <- normalizar_nombre(names(datos))
+  if (any(!nzchar(columnas))) {
+    stop("Hay columnas sin un nombre v\u00e1lido.", call. = FALSE)
+  }
+  duplicadas <- unique(columnas[duplicated(columnas)])
+  if (length(duplicadas)) {
+    stop("Los nombres de columnas se repiten al normalizarlos: ",
+         paste(duplicadas, collapse = ", "), ". Renombra esas columnas.",
+         call. = FALSE)
+  }
+  invisible(TRUE)
+}
+
+# Keep the public file reader usable with ordinary file paths while allowing
+# Shiny's extensionless `datapath` with `nombre_archivo = input$archivo$name`.
+leer_datos <- function(fuente, hoja = 1, privada = FALSE, nombre_archivo = NULL) {
   if (is.null(fuente) || !nzchar(fuente)) stop("Give a file or a URL.", call. = FALSE)
   es_google <- grepl("^https?://docs\\.google\\.com/spreadsheets", fuente)
   if (es_google) {
@@ -124,7 +143,20 @@ leer_datos <- function(fuente, hoja = 1, privada = FALSE) {
     d[] <- lapply(d, function(col) vapply(col, function(v) if (is.null(v) || length(v) == 0) NA_character_ else as.character(v[[1]]), character(1)))
   } else {
     if (!file.exists(fuente)) stop("File not found: ", fuente, call. = FALSE)
-    ext <- tolower(tools::file_ext(fuente))
+    nombre <- nombre_archivo %||% fuente
+    ext <- tolower(tools::file_ext(nombre))
+    if (!ext %in% c("csv", "txt", "tsv", "xlsx", "xls", "xlsm")) {
+      stop("Formato no admitido: .", ext, ". Usa Excel, CSV o TSV.", call. = FALSE)
+    }
+    # readxl detects the workbook type from the file name. A Shiny upload may
+    # have a suffix-free name, so copy only when the actual suffix differs.
+    if (ext %in% c("xlsx", "xls", "xlsm") &&
+        tolower(tools::file_ext(fuente)) != ext) {
+      copia <- tempfile("chasqui_excel_", fileext = paste0(".", ext))
+      if (!file.copy(fuente, copia)) stop("No se pudo preparar el Excel.", call. = FALSE)
+      on.exit(unlink(copia), add = TRUE)
+      fuente <- copia
+    }
     if (ext %in% c("csv", "txt", "tsv")) {
       l1 <- readLines(fuente, n = 1, warn = FALSE, encoding = "UTF-8")
       sep <- if (ext == "tsv") "\t" else if (lengths(regmatches(l1, gregexpr(";", l1))) > lengths(regmatches(l1, gregexpr(",", l1)))) ";" else ","
@@ -147,6 +179,8 @@ leer_datos <- function(fuente, hoja = 1, privada = FALSE) {
   }
   names(d) <- trimws(names(d))
   d <- d[, !is.na(names(d)) & nzchar(names(d)) & !grepl("^\\.\\.\\.[0-9]+$", names(d)), drop = FALSE]
+  if (!ncol(d)) stop("El archivo no contiene columnas v\u00e1lidas.", call. = FALSE)
+  .comprobar_columnas(d)
   vacia <- apply(d, 1, function(f) all(is.na(f) | !nzchar(trimws(as.character(f)))))
   d <- d[!vacia, , drop = FALSE]
   rownames(d) <- NULL
@@ -154,6 +188,7 @@ leer_datos <- function(fuente, hoja = 1, privada = FALSE) {
 }
 
 validar_datos <- function(datos, campos) {
+  .comprobar_columnas(datos)
   cols <- normalizar_nombre(names(datos))
   automaticos <- c("hoy", "n")
   campos <- setdiff(normalizar_nombre(campos), automaticos)
@@ -162,9 +197,12 @@ validar_datos <- function(datos, campos) {
 }
 
 valores_fila <- function(datos, i) {
+  .comprobar_columnas(datos)
+  if (length(i) != 1L || is.na(i) || i < 1L || i > nrow(datos)) {
+    stop("El \u00edndice de la fila no es v\u00e1lido.", call. = FALSE)
+  }
   fila <- as.list(datos[i, , drop = FALSE])
   names(fila) <- normalizar_nombre(names(fila))
-  fila <- fila[!duplicated(names(fila))]
   fila <- lapply(fila, function(v) {
     v <- v[[1]]
     if (inherits(v, c("Date", "POSIXt"))) return(fecha_es(v))
@@ -188,6 +226,7 @@ datos_desde_texto <- function(texto) {
   if (is.null(texto) || !nzchar(trimws(texto))) stop("Paste the table first (with headers).", call. = FALSE)
   d <- utils::read.delim(text = texto, colClasses = "character", check.names = FALSE,
                          na.strings = c("", "NA"), quote = "", strip.white = TRUE)
+  .comprobar_columnas(d)
   vacia <- apply(d, 1, function(f) all(is.na(f)))
   d <- d[!vacia, , drop = FALSE]; rownames(d) <- NULL
   d

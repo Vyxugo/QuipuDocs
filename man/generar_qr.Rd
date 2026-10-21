@@ -2,42 +2,40 @@
 % Please edit documentation in R/qr.R
 \name{generar_qr}
 \alias{generar_qr}
-\title{Genera un codigo QR}
+\title{Generate a QR code}
 \usage{
-generar_qr(
-  texto,
-  archivo = NULL,
-  tam = 400,
-  color = "#000000",
-  fondo = "#FFFFFF",
-  margen = 2,
-  correccion = c("M", "L", "Q", "H")
-)
+generar_qr(texto, archivo = NULL, tam = 400, color = "#000000",
+  fondo = "#FFFFFF", margen = 4, correccion = c("M", "L", "Q", "H"))
 }
 \arguments{
-\item{texto}{enlace o texto que guarda el QR (por ejemplo \code{"https://vyxugo.github.io/chasqui/"})}
+\item{texto}{Link or text stored in the QR code, e.g.
+\code{"https://vyxugo.github.io/chasqui/"}.}
 
-\item{archivo}{ruta de un .png donde guardarlo. Si es \code{NULL} solo devuelve la imagen.}
+\item{archivo}{Path of a .png where to save it. If \code{NULL}, the image is only
+returned.}
 
-\item{tam}{lado de la imagen en pixeles}
+\item{tam}{Side of the image in pixels.}
 
-\item{color}{color de los cuadritos (hexadecimal)}
+\item{color}{Color of the squares (hexadecimal).}
 
-\item{fondo}{color del fondo (hexadecimal)}
+\item{fondo}{Background color (hexadecimal, e.g. \verb{#FFFFFF}). Use
+\verb{#FFFFFF00} for a fully transparent quiet zone and light modules.}
 
-\item{margen}{cuadritos en blanco alrededor (zona de silencio; 2 o mas para que lo lea el celular)}
+\item{margen}{Blank modules around the QR code. The default of 4
+provides the standard quiet zone for QR scanning.}
 
-\item{correccion}{nivel de correccion de errores: \code{"L"}, \code{"M"}, \code{"Q"} o \code{"H"}}
+\item{correccion}{Error correction level: \code{"L"}, \code{"M"}, \code{"Q"} or \code{"H"}.}
 }
 \value{
-un objeto \code{magick-image} (invisible si se guardo en \code{archivo})
+A \code{magick-image} object (invisible if saved to \code{archivo}).
 }
 \description{
-Crea la imagen de un codigo QR a partir de un enlace o un texto.
-Necesita el paquete \code{qrcode} (\code{install.packages("qrcode")}).
+Creates the image of a QR code from a link or a text. Needs the \code{qrcode}
+package (\code{install.packages("qrcode")}).
 }
 \examples{
-\dontrun{
-generar_qr("https://vyxugo.github.io/chasqui/", "qr.png")
-}
+
+library(chasqui)
+
+generar_qr("https://vyxugo.github.io/chasqui/", tempfile(fileext = ".png"))
 }

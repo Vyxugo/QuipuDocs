@@ -2,19 +2,27 @@
 % Please edit documentation in R/word.R
 \name{vista_html_docx}
 \alias{vista_html_docx}
-\title{Vista previa rapida (HTML) de un Word ya rellenado}
+\title{Quick HTML preview of a filled Word file}
 \usage{
 vista_html_docx(plantilla, valores)
 }
 \arguments{
-\item{plantilla}{ruta a un .docx}
+\item{plantilla}{Path to a .docx.}
 
-\item{valores}{lista con nombre (por ejemplo \code{valores_fila(datos, 1)})}
+\item{valores}{Named list (for example \code{valores_fila(datos, 1)}).}
 }
 \value{
-texto HTML
+HTML text.
 }
 \description{
-No necesita LibreOffice: muestra el texto del documento con los datos
-puestos y resaltados. No reproduce logos ni tipos de letra.
+Does not need LibreOffice: shows the text of the document with the data filled
+in and highlighted. It does not reproduce logos or fonts.
+}
+\examples{
+
+library(chasqui)
+
+plantilla <- list.files(chasqui_ejemplos(), pattern = "docx$", full.names = TRUE)[1]
+
+vista_html_docx(plantilla, list(nombre = "Ana"))
 }

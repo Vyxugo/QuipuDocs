@@ -2,15 +2,25 @@
 % Please edit documentation in R/utils.R
 \name{fecha_es}
 \alias{fecha_es}
-\title{Fecha en espanol}
+\title{Date in Spanish}
 \usage{
 fecha_es(x, formato = c("largo", "corto"))
 }
 \arguments{
-\item{x}{Date, POSIXct o texto con formato ISO (AAAA-MM-DD)}
+\item{x}{Date, POSIXct or text in ISO format (YYYY-MM-DD).}
 
-\item{formato}{"largo" (13 de octubre de 2026) o "corto" (13/10/2026)}
+\item{formato}{"largo" (13 de octubre de 2026) or "corto" (13/10/2026).}
+}
+\value{
+Character vector (empty string for missing dates).
 }
 \description{
-Convierte fechas a "13 de octubre de 2026" sin depender del idioma del sistema.
+Converts dates to "13 de octubre de 2026" without depending on the system
+language.
+}
+\examples{
+
+library(chasqui)
+
+fecha_es(as.Date("2026-10-13"))
 }

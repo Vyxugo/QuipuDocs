@@ -2,13 +2,24 @@
 % Please edit documentation in R/word.R
 \name{parrafos_docx}
 \alias{parrafos_docx}
-\title{Texto de cada parrafo de un Word (cuerpo y tablas, en orden)}
+\title{Text of each paragraph of a Word file}
 \usage{
 parrafos_docx(plantilla)
 }
 \arguments{
-\item{plantilla}{ruta a un .docx}
+\item{plantilla}{Path to a .docx.}
+}
+\value{
+Character vector, one element per paragraph.
 }
 \description{
-Texto de cada parrafo de un Word (cuerpo y tablas, en orden)
+Returns the paragraphs of the body and of the tables, in order.
+}
+\examples{
+
+library(chasqui)
+
+plantilla <- list.files(chasqui_ejemplos(), pattern = "docx$", full.names = TRUE)[1]
+
+parrafos_docx(plantilla)
 }

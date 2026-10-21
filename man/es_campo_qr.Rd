@@ -2,17 +2,25 @@
 % Please edit documentation in R/qr.R
 \name{es_campo_qr}
 \alias{es_campo_qr}
-\title{Indica que campos son codigos QR}
+\title{Detect which fields are QR codes}
 \usage{
 es_campo_qr(campos)
 }
 \arguments{
-\item{campos}{vector con nombres de campos}
+\item{campos}{Vector of field names.}
 }
 \value{
-vector logico, uno por campo
+Logical vector, one value per field.
 }
 \description{
-Son los campos cuyo nombre es \code{qr} o empieza con \code{qr_} (por ejemplo
-\code{{{qr_enlace}}}). En el Word, ese texto se cambia por la imagen del QR.
+A field is a QR code when its normalized name is \code{qr} or starts with \code{qr_}
+(e.g. \code{{{qr_enlace}}}). In a Word template that text is replaced by the QR
+image drawn from the value of the field, usually a link coming from a table
+column.
+}
+\examples{
+
+library(chasqui)
+
+es_campo_qr(c("qr_enlace", "nombre"))
 }

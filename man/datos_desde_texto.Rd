@@ -2,13 +2,26 @@
 % Please edit documentation in R/datos.R
 \name{datos_desde_texto}
 \alias{datos_desde_texto}
-\title{Convierte una tabla pegada desde Excel o Google Sheets en data.frame}
+\title{Convert a table pasted from Excel or Google Sheets into a data.frame}
 \usage{
 datos_desde_texto(texto)
 }
 \arguments{
-\item{texto}{texto copiado (columnas separadas por tabulaciones, primera fila = encabezados)}
+\item{texto}{Copied text (columns separated by tabs, first row = headers).}
+}
+\value{
+data.frame.
 }
 \description{
-Convierte una tabla pegada desde Excel o Google Sheets en data.frame
+Reads tab-separated text whose first line holds the column names. Everything
+is read as text and empty rows are dropped.
+}
+\examples{
+
+library(chasqui)
+
+tab <- intToUtf8(9)
+nl <- intToUtf8(10)
+
+datos_desde_texto(paste0("nombre", tab, "cargo", nl, "Ana", tab, "Gerente"))
 }

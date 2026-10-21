@@ -1,26 +1,41 @@
-#' Launch the Chasqui web app
+#' Open the local Chasqui application
 #'
-#' Opens the Shiny app stored in `inst/app/` (ui.R, server.R and the www folder).
+#' Starts the Shiny application distributed inside the installed package.
+#' No development directory, setup script, or external web server is required.
 #'
-#' @param ejecutar If `TRUE` (default), runs the app in the browser. If `FALSE`,
-#'   returns the `shinyApp` object (useful to deploy on a server).
-#' @param ... Further arguments passed to `shiny::runApp()`, e.g. `port = 4040`.
-#' @return Runs the app, or a `shinyApp` object when `ejecutar = FALSE`.
-#'
-#' @name chasqui_app
-#' @usage chasqui_app(ejecutar = TRUE, ...)
+#' @param ejecutar If `TRUE`, start the application. If `FALSE`, return the
+#'   Shiny application object without starting a server.
+#' @param ... Arguments passed to [shiny::runApp()], such as `port` and
+#'   `launch.browser`.
+#' @return The result of `runApp()`, or a `shiny.appobj` when
+#'   `ejecutar = FALSE`.
+#' @importFrom DT DTOutput datatable
+#' @importFrom bslib bs_theme page_navbar
 #' @export
-#'
 #' @examples
-#'
-#' library(chasqui)
-#'
-#' if (interactive()) chasqui_app()
-NULL
+#' if (interactive()) chasqui()
+chasqui <- function(ejecutar = TRUE, ...) {
+  app_dir <- system.file("app", package = "chasqui")
 
-chasqui_app <- function(ejecutar = TRUE, ...) {
+  if (!nzchar(app_dir) || !file.exists(file.path(app_dir, "server.R"))) {
+    stop(
+      "No se encontr\u00f3 la aplicaci\u00f3n Shiny dentro del paquete chasqui. ",
+      "Reinstala el paquete desde una distribuci\u00f3n completa.",
+      call. = FALSE
+    )
+  }
+
+  if (!isTRUE(ejecutar)) {
+    return(shiny::shinyAppDir(app_dir))
+  }
+
+  # The upload size belongs to this invocation, not to the user's R session.
+  # Restore the previous setting even when the app is stopped or errors.
+  old_limit <- getOption("shiny.maxRequestSize")
+  on.exit(options(shiny.maxRequestSize = old_limit), add = TRUE)
   options(shiny.maxRequestSize = 50 * 1024^2)
-  dir <- system.file("app", package = "chasqui")
-  if (!nzchar(dir)) stop("The app folder was not found inside the package.", call. = FALSE)
-  if (isTRUE(ejecutar)) shiny::runApp(dir, launch.browser = TRUE, ...) else shiny::shinyAppDir(dir)
+
+  # Let runApp() manage the browser, port and life cycle. Forward arguments
+  # unchanged so callers can override launch.browser without duplication.
+  shiny::runApp(app_dir, ...)
 }

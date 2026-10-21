@@ -98,16 +98,24 @@ NULL
 #'
 #' Replaces every `{{field}}` in body, headers and footers, keeping the template
 #' format. Fields named `qr` or `qr_*` become a QR image made from their value;
-#' QR codes are placed in the body only.
+#' QR codes are supported in the body, headers and footers.
 #'
 #' @param plantilla Path to the .docx template.
 #' @param valores Named list: `list(nombre = "Ana", cargo = "Gerente")`.
 #' @param salida Path of the .docx to create.
-#' @param qr_tam_cm Side of the QR codes, in centimeters.
+#' @param qr_tam_cm Side of inline QR codes, in centimeters; QR codes in
+#'   supported Word shapes use the figure size.
+#' @param qr_fondo QR background: `"white"` (default) or `"transparent"`.
+#'   Transparent QR requires a light, uniform background for scanning.
+#' @param qr_color Foreground QR modules, e.g. `"#000000"`.
+#' @param qr_borde QR shape outline: `"match"` (default: match background),
+#'   `"template"` (keep existing shape styling), or `"none"`.
 #' @return The path `salida`, invisibly.
 #'
 #' @name rellenar_docx
-#' @usage rellenar_docx(plantilla, valores, salida, qr_tam_cm = 3)
+#' @usage rellenar_docx(plantilla, valores, salida,
+#'   qr_tam_cm = 3, qr_fondo = "white",
+#'   qr_color = "#000000", qr_borde = "match")
 #' @export
 #'
 #' @examples
@@ -239,10 +247,15 @@ NULL
 #' @param plantilla Path to a .docx.
 #' @param valores Named list.
 #' @param qr_tam_cm Side of the QR codes in centimeters.
+#' @param qr_fondo QR background: `"white"` or `"transparent"`.
+#' @param qr_color Foreground QR modules, e.g. `"#000000"`.
+#' @param qr_borde QR shape outline: `"match"`, `"template"`, or `"none"`.
 #' @return Path of a temporary PNG (`character(0)` if LibreOffice failed).
 #'
 #' @name vista_previa_docx
-#' @usage vista_previa_docx(plantilla, valores, qr_tam_cm = 3)
+#' @usage vista_previa_docx(plantilla, valores,
+#'   qr_tam_cm = 3, qr_fondo = "white",
+#'   qr_color = "#000000", qr_borde = "match")
 #' @export
 #'
 #' @examples
@@ -372,109 +385,75 @@ editar_campos_docx <- function(plantilla, salida, renombrar = NULL, quitar = NUL
   list(salida = salida, cambios = as.integer(cambios))
 }
 
-.ns_xml <- paste0('xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" ',
-                  'xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" ',
-                  'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" ',
-                  'xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture" ',
-                  'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"')
+# QR drawing and relationship helpers live in R/word_qr.R.
+# This keeps the Word text replacement independent of image placement.
 
-.xml_run_qr <- function(idx, lado_emu, id) {
-  sprintf(paste0('<w:r %s><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0">',
-                 '<wp:extent cx="%d" cy="%d"/><wp:docPr id="%d" name="QR %d"/>',
-                 '<wp:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect="1"/></wp:cNvGraphicFramePr>',
-                 '<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">',
-                 '<pic:pic><pic:nvPicPr><pic:cNvPr id="%d" name="chasqui_qr%d.png"/><pic:cNvPicPr/></pic:nvPicPr>',
-                 '<pic:blipFill><a:blip r:embed="rIdChQR%d"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>',
-                 '<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="%d" cy="%d"/></a:xfrm>',
-                 '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic>',
-                 '</a:graphicData></a:graphic></wp:inline></w:drawing></w:r>'),
-          .ns_xml, lado_emu, lado_emu, id, idx, id, idx, idx, lado_emu, lado_emu)
-}
-
-.insertar_qr <- function(xml, lado_emu) {
-  tok <- "@@CHQR([0-9]+)@@"
-  tn <- xml2::xml_find_all(xml, "//w:t", .ns_w)
-  if (!length(tn)) return(0L)
-  hay <- which(grepl(tok, xml2::xml_text(tn)))
-  n <- 0L
-  for (k in hay) {
-    t <- tn[[k]]
-    repeat {
-      s <- xml2::xml_text(t)
-      m <- regexec(tok, s)[[1]]
-      if (m[1] == -1) break
-      lg <- attr(m, "match.length")
-      idx <- as.integer(substr(s, m[2], m[2] + lg[2] - 1))
-      antes <- substr(s, 1, m[1] - 1)
-      despues <- substr(s, m[1] + lg[1], nchar(s))
-      r <- xml2::xml_parent(t)
-      xml2::xml_set_text(t, antes)
-      xml2::xml_set_attr(t, "xml:space", "preserve")
-      n <- n + 1L
-      xml2::xml_add_sibling(r, xml2::read_xml(.xml_run_qr(idx, lado_emu, 9000L + n)), .where = "after")
-      corrida_qr <- xml2::xml_find_first(r, "following-sibling::w:r[1]", .ns_w)
-      if (!nzchar(despues)) break
-      nueva <- xml2::read_xml(sprintf('<w:r %s><w:t xml:space="preserve"></w:t></w:r>', .ns_xml))
-      rpr <- xml2::xml_find_first(r, "w:rPr", .ns_w)
-      if (!inherits(rpr, "xml_missing")) xml2::xml_add_child(nueva, rpr, .where = 0)
-      xml2::xml_set_text(xml2::xml_find_first(nueva, "w:t", .ns_w), despues)
-      xml2::xml_add_sibling(corrida_qr, nueva, .where = "after")
-      t <- xml2::xml_find_first(corrida_qr, "following-sibling::w:r[1]/w:t", .ns_w)
-    }
+rellenar_docx <- function(plantilla, valores, salida, qr_tam_cm = 3,
+                          qr_fondo = "white", qr_color = "#000000",
+                          qr_borde = "match") {
+  qr_fondo <- match.arg(qr_fondo, c("white", "transparent"))
+  qr_borde <- match.arg(qr_borde, c("match", "template", "none"))
+  if (length(qr_color) != 1L || is.na(qr_color) ||
+      !is.character(qr_color) || !grepl("^#[[:xdigit:]]{6}$", qr_color)) {
+    stop("QR color must be a six-digit hex value such as #000000.", call. = FALSE)
   }
-  n
-}
-
-.leer_texto <- function(f) {
-  x <- rawToChar(readBin(f, "raw", file.info(f)$size)); Encoding(x) <- "UTF-8"; x
-}
-.escribir_texto <- function(x, f) {
-  con <- file(f, "wb"); on.exit(close(con)); writeBin(charToRaw(enc2utf8(x)), con)
-}
-
-.registrar_qr <- function(dir, indices) {
-  rels <- file.path(dir, "word", "_rels", "document.xml.rels")
-  x <- .leer_texto(rels)
-  nuevas <- paste0(sprintf('<Relationship Id="rIdChQR%d" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/chasqui_qr%d.png"/>',
-                           indices, indices), collapse = "")
-  .escribir_texto(sub("</Relationships>", paste0(nuevas, "</Relationships>"), x, fixed = TRUE), rels)
-  ct <- file.path(dir, "[Content_Types].xml")
-  y <- .leer_texto(ct)
-  if (!grepl('Extension="png"', y, fixed = TRUE))
-    .escribir_texto(sub("(<Types[^>]*>)", '\\1<Default Extension="png" ContentType="image/png"/>', y), ct)
-}
-
-rellenar_docx <- function(plantilla, valores, salida, qr_tam_cm = 3) {
+  # Protect scan contrast on the standard white QR background.
+  canales <- as.numeric(grDevices::col2rgb(qr_color)[, 1L]) / 255
+  lineales <- ifelse(canales <= 0.04045, canales / 12.92,
+                     ((canales + 0.055) / 1.055)^2.4)
+  luminancia <- sum(lineales * c(0.2126, 0.7152, 0.0722))
+  if (identical(qr_fondo, "white") && 1.05 / (luminancia + 0.05) < 4.5) {
+    stop("QR color has insufficient contrast against a white background.", call. = FALSE)
+  }
+  if (!is.numeric(qr_tam_cm) || length(qr_tam_cm) != 1L ||
+      is.na(qr_tam_cm) || !is.finite(qr_tam_cm) || qr_tam_cm <= 0) {
+    stop("'qr_tam_cm' must be a positive number.", call. = FALSE)
+  }
+  if (!file.exists(plantilla)) stop("Template not found: ", plantilla, call. = FALSE)
   valores <- as.list(valores)
   names(valores) <- normalizar_nombre(names(valores))
-  tmp <- tempfile("chasqui_"); dir.create(tmp); on.exit(unlink(tmp, recursive = TRUE))
+  tmp <- tempfile("chasqui_")
+  dir.create(tmp)
+  on.exit(unlink(tmp, recursive = TRUE), add = TRUE)
   zip::unzip(plantilla, exdir = tmp)
-  
-  qr <- list()
-  for (k in names(valores)[es_campo_qr(names(valores))]) {
-    v <- valores[[k]]
-    if (is.null(v) || length(v) != 1 || is.na(v) || !nzchar(trimws(as.character(v)))) next
-    i <- length(qr) + 1L
-    ok <- tryCatch({ generar_qr(as.character(v), file.path(tmp, "word", "media", sprintf("chasqui_qr%d.png", i)), tam = 400); TRUE },
-                   error = function(e) { warning("QR field {{", k, "}} left empty: ", conditionMessage(e), call. = FALSE); FALSE })
-    if (ok) qr[[k]] <- i
-  }
-  valores_sin_qr <- valores
-  valores_sin_qr[es_campo_qr(names(valores_sin_qr))] <- ""
-  
-  doc <- file.path(tmp, "word", "document.xml")
-  usados <- 0L
-  for (f in .partes_texto(tmp)) {
+
+  # Generate each distinct QR field only once for this document.
+  qr <- .preparar_imagenes_qr(tmp, valores, fondo = qr_fondo, color = qr_color)
+  usados <- integer()
+  valores_proceso <- valores
+  valores_proceso[es_campo_qr(names(valores))] <- ""
+  partes <- .partes_texto(tmp)
+
+  for (f in partes) {
     xml <- xml2::read_xml(f)
-    es_doc <- identical(normalizePath(f), normalizePath(doc))
-    for (p in xml2::xml_find_all(xml, "//w:p", .ns_w))
-      .reemplazar_parrafo(p, if (es_doc) valores else valores_sin_qr, if (es_doc) qr else list())
-    if (es_doc && length(qr)) usados <- .insertar_qr(xml, round(qr_tam_cm * 360000))
+    # A relationship Id belongs to a DOCX part, never to the whole ZIP.
+    relaciones <- .ids_relaciones_qr(tmp, f, qr)
+    for (p in xml2::xml_find_all(xml, "//w:p", .ns_w)) {
+      .reemplazar_parrafo(p, valores_proceso, .qr_indices(qr))
+    }
+
+    # Drawn Word shapes use the shape dimensions. Other placeholders retain
+    # the traditional inline insertion controlled by qr_tam_cm.
+    contador <- .contador_dibujos(xml)
+    dibujos <- .insertar_qr_formas(xml, relaciones, contador, fondo = qr_fondo,
+                                   borde = qr_borde)
+    inline <- .insertar_qr_inline(xml, relaciones,
+                                 round(qr_tam_cm * 360000), contador)
+    indices <- unique(c(dibujos, inline))
+    if (length(indices)) {
+      .registrar_qr_parte(tmp, f, qr, relaciones, indices)
+      usados <- unique(c(usados, indices))
+    }
     xml2::write_xml(xml, f)
   }
-  if (usados > 0L) .registrar_qr(tmp, unlist(qr, use.names = FALSE))
-  else if (length(qr)) unlink(file.path(tmp, "word", "media", sprintf("chasqui_qr%d.png", seq_along(qr))))
-  
+
+  # QR values without any placeholder do not become unused media files.
+  todos <- seq_along(qr)
+  for (i in setdiff(todos, usados)) {
+    unlink(file.path(tmp, "word", "media", qr[[i]]$archivo))
+  }
+  if (length(usados)) .registrar_tipo_png(tmp)
+
   dir.create(dirname(salida), showWarnings = FALSE, recursive = TRUE)
   salida <- file.path(normalizePath(dirname(salida), mustWork = TRUE), basename(salida))
   if (file.exists(salida)) file.remove(salida)
@@ -555,8 +534,11 @@ vista_html_docx <- function(plantilla, valores) {
   paste0("<div class=\"hoja\">", paste(cuerpo, collapse = "\n"), "</div>")
 }
 
-vista_previa_docx <- function(plantilla, valores, qr_tam_cm = 3) {
+vista_previa_docx <- function(plantilla, valores, qr_tam_cm = 3,
+                              qr_fondo = "white", qr_color = "#000000",
+                              qr_borde = "match") {
   d <- tempfile("chasqui_vista_"); dir.create(d)
-  f <- rellenar_docx(plantilla, valores, file.path(d, "vista.docx"), qr_tam_cm = qr_tam_cm)
+  f <- rellenar_docx(plantilla, valores, file.path(d, "vista.docx"), qr_tam_cm = qr_tam_cm,
+                     qr_fondo = qr_fondo, qr_color = qr_color, qr_borde = qr_borde)
   docx_a_png(f, d)
 }

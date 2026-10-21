@@ -2,14 +2,23 @@
 % Please edit documentation in R/utils.R
 \name{normalizar_nombre}
 \alias{normalizar_nombre}
-\title{Normaliza un nombre de campo o de columna}
+\title{Normalize a field or column name}
 \usage{
 normalizar_nombre(x)
 }
 \arguments{
-\item{x}{vector de caracteres}
+\item{x}{Character vector.}
+}
+\value{
+Character vector of normalized names.
 }
 \description{
-Minusculas, sin tildes, espacios como guion bajo. Asi la columna
-"Cargo del firmante" coincide con el campo {{cargo_del_firmante}}.
+Lowercase, no accents, spaces as underscores. This way the column "Cargo del
+firmante" matches the field \code{{{cargo_del_firmante}}}.
+}
+\examples{
+
+library(chasqui)
+
+normalizar_nombre("Cargo del firmante")
 }

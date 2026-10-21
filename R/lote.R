@@ -11,12 +11,18 @@
 #' @param progreso Optional `function(i, n)` to report progress.
 #' @param comprimir If `TRUE`, also creates a .zip.
 #' @param qr_tam_cm Side of QR codes in Word templates, in cm.
+#' @param qr_fondo QR background: `"white"` or `"transparent"`.
+#' @param qr_color QR module color, e.g. `"#000000"`.
+#' @param qr_borde QR shape border: `"match"`, `"template"`, or `"none"`.
+#' @param indices Optional source row numbers (useful when generating only a
+#'   selected row, keeping `{{n}}` equal to its original position).
 #' @return List with `archivos`, `errores`, `avisos`, `dir` and `zip`.
 #'
 #' @name generar_lote
 #' @usage generar_lote(datos, plantilla, dir_salida = "salida",
 #'   formatos = NULL, patron_nombre = NULL, elementos = NULL, progreso = NULL,
-#'   comprimir = FALSE, qr_tam_cm = 3)
+#'   comprimir = FALSE, qr_tam_cm = 3, indices = NULL, qr_fondo = "white",
+#'   qr_color = "#000000", qr_borde = "match")
 #' @export
 #'
 #' @examples
@@ -63,16 +69,28 @@ NULL
 
 generar_lote <- function(datos, plantilla, dir_salida = "salida", formatos = NULL,
                          patron_nombre = NULL, elementos = NULL, progreso = NULL,
-                         comprimir = FALSE, qr_tam_cm = 3) {
+                         comprimir = FALSE, qr_tam_cm = 3, indices = NULL,
+                         qr_fondo = "white", qr_color = "#000000",
+                         qr_borde = "match") {
+  qr_fondo <- match.arg(qr_fondo, c("white", "transparent"))
+  qr_borde <- match.arg(qr_borde, c("match", "template", "none"))
   tipo <- .tipo_plantilla(plantilla)
   if (!file.exists(plantilla)) stop("Template not found: ", plantilla, call. = FALSE)
   if (!nrow(datos)) stop("The table has no rows.", call. = FALSE)
+  .comprobar_columnas(datos)
+  if (is.null(indices)) indices <- seq_len(nrow(datos))
+  if (!is.numeric(indices) || length(indices) != nrow(datos) ||
+      anyNA(indices) || any(!is.finite(indices)) ||
+      any(indices < 1 | indices != floor(indices))) {
+    stop("'indices' debe contener un n\u00famero de fila positivo por documento.", call. = FALSE)
+  }
   permitidos <- if (tipo == "word") c("docx", "pdf") else c("png", "pdf")
-  formatos <- formatos %||% permitidos
+  # Creating DOCX must not require the optional LibreOffice installation.
+  formatos <- formatos %||% if (tipo == "word") "docx" else permitidos
   if (!all(formatos %in% permitidos)) stop("Formats allowed for this template: ", paste(permitidos, collapse = ", "), call. = FALSE)
   if (!length(formatos)) stop("Choose at least one format.", call. = FALSE)
   if (tipo == "imagen" && !length(elementos)) stop("The text design (elements) is missing.", call. = FALSE)
-  
+
   campos <- if (tipo == "word") campos_plantilla(plantilla) else unique(unlist(lapply(elementos, function(e) campos_en_texto(e$texto))))
   chk <- validar_datos(datos, campos)
   avisos <- character()
@@ -81,7 +99,7 @@ generar_lote <- function(datos, plantilla, dir_salida = "salida", formatos = NUL
     stop("To create PDF from Word you need LibreOffice (free: libreoffice.org). ",
          "Elige solo 'docx' o instala LibreOffice.", call. = FALSE)
   }
-  
+
   cn <- normalizar_nombre(names(datos))
   if (is.null(patron_nombre)) {
     if (any(c("archivo", "nombre_archivo") %in% cn)) {
@@ -92,9 +110,16 @@ generar_lote <- function(datos, plantilla, dir_salida = "salida", formatos = NUL
     }
   }
   n <- nrow(datos)
-  nombres <- vapply(seq_len(n), function(i) limpiar_archivo(rellenar_texto(patron_nombre, valores_fila(datos, i))), character(1))
+  valores_indice <- function(i) {
+    v <- valores_fila(datos, i)
+    v$n <- as.character(indices[i])
+    v
+  }
+  nombres <- vapply(seq_len(n), function(i) {
+    limpiar_archivo(rellenar_texto(patron_nombre, valores_indice(i)))
+  }, character(1))
   nombres <- nombres_unicos(nombres)
-  
+
   dir.create(dir_salida, showWarnings = FALSE, recursive = TRUE)
   d_word <- file.path(dir_salida, "Word"); d_pdf <- file.path(dir_salida, "PDF"); d_png <- file.path(dir_salida, "Imagen")
   tmp_docx <- NULL
@@ -104,16 +129,20 @@ generar_lote <- function(datos, plantilla, dir_salida = "salida", formatos = NUL
   }
   if ("pdf" %in% formatos) dir.create(d_pdf, showWarnings = FALSE)
   if (tipo == "imagen" && "png" %in% formatos) dir.create(d_png, showWarnings = FALSE)
-  
+
   archivos <- character(); errores <- data.frame(fila = integer(), mensaje = character(), stringsAsFactors = FALSE)
   docx_ok <- character()
+  filas_docx <- integer()
   for (i in seq_len(n)) {
-    v <- valores_fila(datos, i)
+    v <- valores_indice(i)
     r <- tryCatch({
       if (tipo == "word") {
         f <- file.path(tmp_docx, paste0(nombres[i], ".docx"))
-        rellenar_docx(plantilla, v, f, qr_tam_cm = qr_tam_cm)
+        rellenar_docx(plantilla, v, f, qr_tam_cm = qr_tam_cm,
+                      qr_fondo = qr_fondo, qr_color = qr_color,
+                      qr_borde = qr_borde)
         docx_ok <- c(docx_ok, f)
+        filas_docx <- c(filas_docx, indices[i])
         if ("docx" %in% formatos) archivos <- c(archivos, f)
       } else {
         img <- renderizar_imagen(plantilla, elementos, v)
@@ -129,19 +158,34 @@ generar_lote <- function(datos, plantilla, dir_salida = "salida", formatos = NUL
     if (!is.null(r)) errores[nrow(errores) + 1, ] <- list(i, r)
     if (is.function(progreso)) progreso(i, n)
   }
-  
+
   if (tipo == "word" && "pdf" %in% formatos && length(docx_ok)) {
     pdfs <- tryCatch(docx_a_pdf(docx_ok, d_pdf), error = function(e) { avisos <<- c(avisos, conditionMessage(e)); character() },
                      warning = function(w) { avisos <<- c(avisos, conditionMessage(w)); character() })
     archivos <- c(archivos, pdfs)
+    # A partially failed conversion must never be reported as a successful lot.
+    esperados <- file.path(d_pdf, paste0(tools::file_path_sans_ext(basename(docx_ok)), ".pdf"))
+    for (j in seq_along(esperados)) {
+      if (!file.exists(esperados[j])) {
+        errores[nrow(errores) + 1L, ] <- list(
+          filas_docx[j], paste0("PDF conversion failed: ", basename(docx_ok[j])))
+      }
+    }
   }
-  
+
   zipf <- NULL
   if (isTRUE(comprimir) && length(archivos)) {
     zipf <- paste0(normalizePath(dir_salida), ".zip")
     if (file.exists(zipf)) file.remove(zipf)
-    rel <- list.files(dir_salida, recursive = TRUE)
-    zip::zip(zipf, files = rel, root = normalizePath(dir_salida), mode = "mirror")
+    raiz <- normalizePath(dir_salida, winslash = "/", mustWork = TRUE)
+    producidos <- normalizePath(archivos[file.exists(archivos)],
+                                winslash = "/", mustWork = TRUE)
+    prefijo <- paste0(raiz, "/")
+    if (any(!startsWith(producidos, prefijo))) {
+      stop("Hay archivos generados fuera de la carpeta de salida.", call. = FALSE)
+    }
+    relativos <- substring(producidos, nchar(prefijo) + 1L)
+    zip::zip(zipf, files = relativos, root = raiz, mode = "mirror")
   }
   list(archivos = archivos, errores = errores, avisos = avisos, dir = dir_salida, zip = zipf)
 }

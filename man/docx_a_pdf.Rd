@@ -2,18 +2,26 @@
 % Please edit documentation in R/word.R
 \name{docx_a_pdf}
 \alias{docx_a_pdf}
-\title{Convierte archivos Word a PDF con LibreOffice}
+\title{Convert Word files to PDF with LibreOffice}
 \usage{
 docx_a_pdf(archivos, dir_salida = dirname(archivos[1]))
 }
 \arguments{
-\item{archivos}{vector de rutas .docx}
+\item{archivos}{Vector of .docx paths.}
 
-\item{dir_salida}{carpeta donde quedaran los PDF}
+\item{dir_salida}{Folder where the PDF files are saved.}
 }
 \value{
-rutas de los PDF creados
+Paths of the PDF files created.
 }
 \description{
-Convierte archivos Word a PDF con LibreOffice
+Needs LibreOffice (see \code{buscar_soffice()}).
+}
+\examples{
+
+library(chasqui)
+
+plantilla <- list.files(chasqui_ejemplos(), pattern = "docx$", full.names = TRUE)[1]
+
+if (nzchar(buscar_soffice())) docx_a_pdf(plantilla, tempdir())
 }

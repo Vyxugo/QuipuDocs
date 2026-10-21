@@ -3,7 +3,7 @@
 export(buscar_soffice)
 export(campos_en_texto)
 export(campos_plantilla)
-export(chasqui_app)
+export(chasqui)
 export(chasqui_ejemplos)
 export(datos_desde_texto)
 export(diseno_imagen)
@@ -33,3 +33,11 @@ export(validar_datos)
 export(valores_fila)
 export(vista_html_docx)
 export(vista_previa_docx)
+importFrom(DT,
+  DTOutput,
+  datatable
+)
+importFrom(bslib,
+  bs_theme,
+  page_navbar
+)

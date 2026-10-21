@@ -30,7 +30,7 @@ With chasqui you design **one template** and keep the changing data in **one tab
 
 ```{r}
 library(chasqui)
-chasqui_app()
+chasqui()
 ```
 
 Fields can come from a column, from today's date, from a calendar date or from a value typed by hand.

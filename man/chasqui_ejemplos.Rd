@@ -2,16 +2,24 @@
 % Please edit documentation in R/utils.R
 \name{chasqui_ejemplos}
 \alias{chasqui_ejemplos}
-\title{Copia los archivos de ejemplo (oficio Word, certificado, Excel) a una carpeta}
+\title{Copy the example files to a folder}
 \usage{
 chasqui_ejemplos(destino = NULL)
 }
 \arguments{
-\item{destino}{carpeta donde copiar. Si es NULL solo devuelve la ruta interna.}
+\item{destino}{Folder where to copy them. If \code{NULL}, only the internal path is
+returned.}
 }
 \value{
-ruta de la carpeta con los ejemplos
+Path of the folder with the examples.
 }
 \description{
-Copia los archivos de ejemplo (oficio Word, certificado, Excel) a una carpeta
+Gives access to the example files of the package (Word letter, certificate,
+Excel).
+}
+\examples{
+
+library(chasqui)
+
+chasqui_ejemplos()
 }

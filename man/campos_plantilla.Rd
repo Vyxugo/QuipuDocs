@@ -2,16 +2,24 @@
 % Please edit documentation in R/word.R
 \name{campos_plantilla}
 \alias{campos_plantilla}
-\title{Campos {{...}} que contiene una plantilla Word}
+\title{Fields \code{{{...}}} of a Word template}
 \usage{
 campos_plantilla(plantilla)
 }
 \arguments{
-\item{plantilla}{ruta a un .docx}
+\item{plantilla}{Path to a .docx.}
 }
 \value{
-vector con los nombres de los campos (normalizados)
+Vector with the (normalized) field names.
 }
 \description{
-Campos {{...}} que contiene una plantilla Word
+Reads the text of the .docx and lists the fields it contains.
+}
+\examples{
+
+library(chasqui)
+
+plantilla <- list.files(chasqui_ejemplos(), pattern = "docx$", full.names = TRUE)[1]
+
+campos_plantilla(plantilla)
 }

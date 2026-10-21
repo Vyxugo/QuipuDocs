@@ -2,16 +2,22 @@
 % Please edit documentation in R/utils.R
 \name{campos_en_texto}
 \alias{campos_en_texto}
-\title{Campos {{...}} presentes en un texto}
+\title{Fields \code{{{...}}} present in a text}
 \usage{
 campos_en_texto(texto)
 }
 \arguments{
-\item{texto}{vector de caracteres}
+\item{texto}{Character vector.}
 }
 \value{
-nombres de campos (normalizados, sin repetir)
+Normalized field names, without repeats.
 }
 \description{
-Campos {{...}} presentes en un texto
+Finds every field in the text and returns its normalized name.
+}
+\examples{
+
+library(chasqui)
+
+campos_en_texto("Estimado {{nombre}}, cargo: {{cargo}}")
 }
