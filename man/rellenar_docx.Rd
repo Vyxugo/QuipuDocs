@@ -6,7 +6,10 @@
 \usage{
 rellenar_docx(plantilla, valores, salida,
   qr_tam_cm = 3, qr_fondo = "white",
-  qr_color = "#000000", qr_borde = "match", render_as = NULL)
+  qr_color = "#000000", qr_borde = "match", render_as = NULL,
+  image_fit = "fit", image_width_cm = 5, image_height_cm = NULL,
+  image_options = NULL, image_cache_dir = NULL,
+  allow_local_images = TRUE)
 }
 \arguments{
 \item{plantilla}{Path to the .docx template.}
@@ -26,16 +29,41 @@ Transparent QR requires a light, uniform background for scanning.}
 \item{qr_borde}{QR shape outline: \code{"match"} (default: match background),
 \code{"template"} (keep existing shape styling), or \code{"none"}.}
 
-\item{render_as}{Optional named field types: \code{"text"}, \code{"qr"}, or \code{"image"}. Image insertion is planned for phase 6.}
+\item{render_as}{Optional named field types: \code{"text"}, \code{"qr"}, or
+\code{"image"}. Without it, old \verb{qr_*} naming behavior is preserved.}
+
+\item{image_fit}{Default fitting inside Word shapes (\code{"fit"} or \code{"fill"}).}
+
+\item{image_width_cm}{Default width outside Word shapes (cm), normally 5.
+Each field can override this with \code{image_options[[field]]$width_cm}.}
+
+\item{image_height_cm}{Optional maximum height (cm) for inline images;
+\code{NULL} uses the template's page height. Never distorts the image.}
+
+\item{image_options}{Optional named list with per-field options: \code{fit}
+for Word shapes; \code{width_cm} and optional \code{max_height_cm} for inline images.
+Example: \code{list(foto = list(width_cm = 5), oval = list(fit = "fill"))}.}
+
+\item{image_cache_dir}{Optional private cache from \code{crear_cache_imagenes()}.
+If omitted, a cache is created and removed for this call.}
+
+\item{allow_local_images}{Allow local file paths (default \code{TRUE} for direct
+R calls). The Shiny application always disables arbitrary local paths.}
 }
 \value{
 The path \code{salida}, invisibly.
 }
 \description{
 Replaces every \code{{{field}}} in body, headers and footers, keeping the template
-format. Fields named \code{qr} or \verb{qr_*} default to QR images. Use
-\code{render_as} to represent any field as Text or QR independently of its name.
-Dynamic Image fields are reserved for phase 6.
+format. Fields named \code{qr} or \verb{qr_*} default to QR images. Use \code{render_as}
+to represent any named field as Text, QR or Image independently of its name.
+Image fields accept public HTTPS URLs and PNG/JPEG/WebP files. In-cell
+Excel images are resolved from preserved workbook metadata when rows are
+produced through \code{leer_datos()}, \code{mapear_datos()} and \code{valores_fila()}.
+Rectangles, rounded rectangles and ellipses use their existing bounding
+geometry. Images outside shapes keep their original aspect ratio, using a
+configurable width for each field, bounded by page dimensions and margins.
+Image retrieval happens during generation, not data loading.
 }
 \examples{
 

@@ -91,11 +91,11 @@ test_that("settings preserve render choices and legacy settings remain readable"
   expect_null(antiguo$mapeo$qr_enlace$render_as)
 })
 
-test_that("Image does not silently become text before Word image engine exists", {
+test_that("Missing Word Image source is reported instead of silently rendered as text", {
   expect_error(rellenar_docx(.word_phase2(), list(numero = "photo.png"),
                             tempfile(fileext = ".docx"),
                             render_as = c(numero = "image")),
-               "phase 6")
+               "Image \\{\\{numero\\}\\}")
 })
 
 test_that("quick preview follows the field render choice", {
@@ -104,4 +104,9 @@ test_that("quick preview follows the field render choice", {
     render_as = c(numero = "qr", qr_enlace = "text"))
   expect_true(grepl("QR:", html, fixed = TRUE))
   expect_true(grepl("TEXT-LINK", html, fixed = TRUE))
+})
+test_that("quick preview handles missing legacy Word placeholders", {
+  html <- vista_html_docx(.word_phase2(), list(numero = "0190"))
+  expect_true(grepl("0190", html, fixed = TRUE))
+  expect_true(grepl('class="vacio"', html, fixed = TRUE))
 })

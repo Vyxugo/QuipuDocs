@@ -7,7 +7,10 @@
 generar_lote(datos, plantilla, dir_salida = "salida",
   formatos = NULL, patron_nombre = NULL, elementos = NULL, progreso = NULL,
   comprimir = FALSE, qr_tam_cm = 3, indices = NULL, qr_fondo = "white",
-  qr_color = "#000000", qr_borde = "match", render_as = NULL)
+  qr_color = "#000000", qr_borde = "match", render_as = NULL,
+  image_fit = "fit", image_width_cm = 5, image_height_cm = NULL,
+  image_options = NULL, image_cache_dir = NULL,
+  allow_local_images = TRUE)
 }
 \arguments{
 \item{datos}{data.frame (see \code{leer_datos()}), one row per document.}
@@ -34,10 +37,23 @@ generar_lote(datos, plantilla, dir_salida = "salida",
 
 \item{qr_borde}{QR shape border: \code{"match"}, \code{"template"}, or \code{"none"}.}
 
+\item{render_as}{Optional named field types: \code{"text"}, \code{"qr"} or
+\code{"image"}. Image values are resolved only when documents are generated.}
+
+\item{image_fit}{Default fitting inside Word shapes: \code{"fit"} or \code{"fill"}.}
+
+\item{image_width_cm}{Default inline image width (cm), overridable per field.}
+
+\item{image_height_cm}{Optional maximum inline height (cm); default \code{NULL}.}
+
+\item{image_options}{Per-field shape \code{fit} or inline \code{width_cm} options.}
+
+\item{image_cache_dir}{Optional private cache for reuse across documents.}
+
+\item{allow_local_images}{Whether local file paths are accepted. Shiny passes \code{FALSE}.}
+
 \item{indices}{Optional source row numbers (useful when generating only a
 selected row, keeping \code{{{n}}} equal to its original position).}
-
-\item{render_as}{Optional named field types: \code{"text"}, \code{"qr"}, or \code{"image"}. Image insertion is planned for phase 6.}
 }
 \value{
 List with \code{archivos}, \code{errores}, \code{avisos}, \code{dir} and \code{zip}.

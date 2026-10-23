@@ -2,16 +2,28 @@
 #'
 #' Reads a table with one row per document. Everything is read as text to keep
 #' leading zeros ("0190") and formats. Real Excel dates are converted to Spanish
-#' long dates ("13 de octubre de 2026"). Empty rows and columns are dropped.
+#' long dates ("13 de octubre de 2026"). Empty rows and columns are dropped, except rows containing embedded Excel
+#' cell images. Image cells are indexed as metadata without downloading or
+#' extracting binary resources until requested.
 #'
 #' @param fuente Path to a .xlsx, .xls or .csv file, or URL of a Google Sheet.
 #' @param hoja Sheet name or number.
 #' @param privada If `TRUE`, opens the Google sign-in (private sheets).
 #' @param nombre_archivo Optional original filename for temporary uploads from Shiny.
+#' @param sheets_images Experimental API only: opt in to native Google Sheets
+#'   cell-image inspection using a separately configured Apps Script bridge.
+#'   Not supported in the Shiny interface; default `FALSE`. In the supported
+#'   Google Sheets workflow, enter direct HTTPS image URLs as cell text.
+#' @param sheets_deployment_id Experimental Apps Script API deployment ID.
+#' @param sheets_token_provider Experimental per-user OAuth token provider.
 #' @return data.frame with one row per document.
 #'
 #' @name leer_datos
-#' @usage leer_datos(fuente, hoja = 1, privada = FALSE, nombre_archivo = NULL)
+#' @usage leer_datos(
+#'   fuente, hoja = 1, privada = FALSE, nombre_archivo = NULL,
+#'   sheets_images = FALSE, sheets_deployment_id = NULL,
+#'   sheets_token_provider = NULL
+#' )
 #' @export
 #'
 #' @examples
@@ -132,14 +144,40 @@ NULL
 
 # Keep the public file reader usable with ordinary file paths while allowing
 # Shiny's extensionless `datapath` with `nombre_archivo = input$archivo$name`.
-leer_datos <- function(fuente, hoja = 1, privada = FALSE, nombre_archivo = NULL) {
+leer_datos <- function(fuente, hoja = 1, privada = FALSE, nombre_archivo = NULL,
+                       sheets_images = FALSE, sheets_deployment_id = NULL,
+                       sheets_token_provider = NULL) {
   if (is.null(fuente) || !nzchar(fuente)) stop("Give a file or a URL.", call. = FALSE)
+  imagenes_celda <- NULL
+  filas_excel <- NULL
+  filas_sheets <- NULL
   es_google <- grepl("^https?://docs\\.google\\.com/spreadsheets", fuente)
   if (es_google) {
-    if (isTRUE(privada)) googlesheets4::gs4_auth() else googlesheets4::gs4_deauth()
+    # Phase 5 supported path uses googlesheets4 to read cell text, including
+    # HTTPS image URLs. Native CellImage / IMAGE() cell objects are not read.
+    # The opt-in native bridge below is experimental, not exposed by Shiny.
+    if (!isTRUE(sheets_images)) {
+      if (isTRUE(privada)) googlesheets4::gs4_auth() else googlesheets4::gs4_deauth()
+    }
     if (is.character(hoja) && !nzchar(hoja)) hoja <- 1
-    d <- googlesheets4::read_sheet(fuente, sheet = hoja, col_types = "c")
-    d <- as.data.frame(d, stringsAsFactors = FALSE)
+    if (isTRUE(sheets_images)) {
+      # Native CellImage resources are NOT available from the Sheets REST API.
+      # The bridge scans metadata only; no binary is downloaded here.
+      imagenes_celda <- leer_imagenes_sheets(
+        fuente, hoja = hoja, deployment_id = sheets_deployment_id,
+        token_provider = sheets_token_provider)
+      ultima <- attr(imagenes_celda, "sheets_last_row")
+      filas_sheets <- if (ultima >= 2L) seq.int(2L, ultima) else integer()
+    }
+    if (isTRUE(sheets_images)) {
+      # Use the same OAuth identity for the table and image index: never mix
+      # a process-global googlesheets4 token with another user's image token.
+      d <- .sheets_table_impl(fuente, imagenes_celda, sheets_deployment_id,
+                              sheets_token_provider)
+    } else {
+      d <- googlesheets4::read_sheet(fuente, sheet = hoja, col_types = "c")
+      d <- as.data.frame(d, stringsAsFactors = FALSE)
+    }
     d[] <- lapply(d, function(col) vapply(col, function(v) if (is.null(v) || length(v) == 0) NA_character_ else as.character(v[[1]]), character(1)))
   } else {
     if (!file.exists(fuente)) stop("File not found: ", fuente, call. = FALSE)
@@ -164,9 +202,26 @@ leer_datos <- function(fuente, hoja = 1, privada = FALSE, nombre_archivo = NULL)
                            fileEncoding = "UTF-8-BOM", na.strings = c("", "NA"))
     } else if (ext %in% c("xlsx", "xls", "xlsm")) {
       if (is.character(hoja) && !nzchar(hoja)) hoja <- 1
-      d <- readxl::read_excel(fuente, sheet = hoja, col_types = "text")
+      if (ext %in% c("xlsx", "xlsm")) {
+        # Inspect OOXML metadata only. No media is extracted during data load.
+        imagenes_celda <- leer_imagenes_excel(fuente, hoja = hoja)
+        if (nrow(imagenes_celda)) {
+          rango <- attr(imagenes_celda, "excel_range")
+          primera <- attr(imagenes_celda, "excel_header_row")
+          filas_excel <- if (is.character(rango) && nzchar(rango))
+            seq.int(primera + 1L, length.out = max(0L, as.integer(sub("^.*[A-Z]", "", rango)) - primera)) else NULL
+        }
+      }
+      if (!is.null(filas_excel) && length(filas_excel)) {
+        d <- readxl::read_excel(fuente, sheet = hoja, col_types = "text", range = rango)
+      } else {
+        d <- readxl::read_excel(fuente, sheet = hoja, col_types = "text")
+      }
       d <- as.data.frame(d, stringsAsFactors = FALSE, check.names = FALSE)
-      g <- suppressMessages(suppressWarnings(readxl::read_excel(fuente, sheet = hoja)))
+      g <- suppressMessages(suppressWarnings(
+        if (!is.null(filas_excel) && length(filas_excel))
+          readxl::read_excel(fuente, sheet = hoja, range = rango)
+        else readxl::read_excel(fuente, sheet = hoja)))
       for (j in seq_along(g)) {
         if (j <= ncol(d) && inherits(g[[j]], c("POSIXct", "Date")) && nrow(g) == nrow(d)) {
           d[[j]] <- fecha_es(as.Date(g[[j]]))
@@ -181,8 +236,32 @@ leer_datos <- function(fuente, hoja = 1, privada = FALSE, nombre_archivo = NULL)
   d <- d[, !is.na(names(d)) & nzchar(names(d)) & !grepl("^\\.\\.\\.[0-9]+$", names(d)), drop = FALSE]
   if (!ncol(d)) stop("El archivo no contiene columnas v\u00e1lidas.", call. = FALSE)
   .comprobar_columnas(d)
+  filas_origen <- if (es_google) filas_sheets else filas_excel
+  if (!is.null(imagenes_celda) && nrow(imagenes_celda) &&
+      !is.null(filas_origen) && length(filas_origen) == nrow(d)) {
+    # Excel may cache an in-cell image as 0 or #VALUE!: neither is text.
+    for (k in seq_len(nrow(imagenes_celda))) {
+      j <- imagenes_celda$column[[k]]
+      i <- match(imagenes_celda$row[[k]], filas_origen)
+      if (!is.na(i) && j <= ncol(d)) d[[j]][[i]] <- NA_character_
+    }
+  }
   vacia <- apply(d, 1, function(f) all(is.na(f) | !nzchar(trimws(as.character(f)))))
+  if (!is.null(imagenes_celda) && nrow(imagenes_celda)) {
+    if (is.null(filas_origen) || length(filas_origen) != nrow(d))
+      stop("Could not align embedded images with spreadsheet rows.", call. = FALSE)
+    # A row containing ONLY a picture is still one document/record.
+    vacia[filas_origen %in% imagenes_celda$row] <- FALSE
+  }
   d <- d[!vacia, , drop = FALSE]
+  if (!is.null(imagenes_celda) && nrow(imagenes_celda)) {
+    restantes <- filas_origen[!vacia]
+    imagenes_celda$data_row <- match(imagenes_celda$row, restantes)
+    attr(d, "chasqui_embedded_images") <- imagenes_celda
+    if (!es_google) attr(d, "chasqui_excel_file") <- normalizePath(fuente, mustWork = TRUE)
+    if (es_google) attr(d, "chasqui_sheets_rows") <- restantes
+    else attr(d, "chasqui_excel_rows") <- restantes
+  }
   rownames(d) <- NULL
   d
 }
@@ -208,6 +287,18 @@ valores_fila <- function(datos, i) {
     if (inherits(v, c("Date", "POSIXt"))) return(fecha_es(v))
     if (is.na(v)) "" else trimws(as.character(v))
   })
+  # Metadata is attached separately, leaving ordinary text/QR values intact.
+  refs <- attr(datos, "chasqui_image_refs")
+  if (is.data.frame(refs) && nrow(refs)) {
+    seleccion <- refs[!is.na(refs$data_row) & refs$data_row == i, , drop = FALSE]
+    if (nrow(seleccion)) {
+      archivo <- attr(datos, "chasqui_excel_file")
+      attr(fila, "chasqui_image_refs") <- stats::setNames(
+        lapply(seq_len(nrow(seleccion)), function(k)
+          list(xlsx_file = archivo, media_part = seleccion$media_part[[k]])),
+        seleccion$field)
+    }
+  }
   fila$hoy <- fecha_es(Sys.Date())
   fila$n <- as.character(i)
   fila
@@ -230,4 +321,19 @@ datos_desde_texto <- function(texto) {
   vacia <- apply(d, 1, function(f) all(is.na(f)))
   d <- d[!vacia, , drop = FALSE]; rownames(d) <- NULL
   d
+}
+# Keep Excel in-cell image provenance when selecting a subset for preview or test.
+.filtrar_datos_imagenes <- function(datos, filas) {
+  if (is.null(datos) || is.null(filas)) return(datos)
+  origem <- attr(datos, "chasqui_embedded_images")
+  arquivo <- attr(datos, "chasqui_excel_file")
+  out <- datos[filas, , drop = FALSE]
+  if (is.data.frame(origem) && nrow(origem)) {
+    novos <- origem
+    novos$data_row <- match(novos$data_row, filas)
+    novos <- novos[!is.na(novos$data_row), , drop = FALSE]
+    attr(out, "chasqui_embedded_images") <- novos
+    attr(out, "chasqui_excel_file") <- arquivo
+  }
+  out
 }

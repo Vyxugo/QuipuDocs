@@ -4,7 +4,8 @@
 \alias{vista_html_docx}
 \title{Quick HTML preview of a filled Word file}
 \usage{
-vista_html_docx(plantilla, valores, render_as = NULL)
+vista_html_docx(plantilla, valores, render_as = NULL,
+  image_options = NULL)
 }
 \arguments{
 \item{plantilla}{Path to a .docx.}
@@ -12,6 +13,9 @@ vista_html_docx(plantilla, valores, render_as = NULL)
 \item{valores}{Named list (for example \code{valores_fila(datos, 1)}).}
 
 \item{render_as}{Optional named Text/QR/Image field types.}
+
+\item{image_options}{Optional per-field image options for the schematic
+preview labels (shape Fit/Fill or inline width).}
 }
 \value{
 HTML text.

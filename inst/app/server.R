@@ -22,6 +22,15 @@ server <- function(input, output, session) {
                        render_import = list(), fuente_render = list())
   S <- req
   hay_lo <- nzchar(buscar_soffice())
+  # Private cache per Shiny session, cleaned on disconnect.
+  image_cache <- NULL
+  obtener_cache_imagenes <- function() {
+    if (is.null(image_cache)) {
+      image_cache <<- crear_cache_imagenes()
+      registrar_temporal(image_cache)
+    }
+    image_cache
+  }
 
   # Files created for this session are removed after the browser disconnects.
   archivos_sesion <- character()
@@ -95,7 +104,12 @@ server <- function(input, output, session) {
     d <- switch(input$origen,
       archivo = { S(input$archivo); leer_datos(input$archivo$datapath, hoja = hoja_val(),
                                                nombre_archivo = input$archivo$name) },
-      google  = leer_datos(input$url, hoja = hoja_val(), privada = isTRUE(input$privada)),
+      google  = {
+        # Supported Sheets workflow: ordinary cell values (including direct
+        # HTTPS image URLs). Never activate the experimental native-image
+        # Apps Script bridge from a Shiny session.
+        leer_datos(input$url, hoja = hoja_val(), privada = isTRUE(input$privada))
+      },
       pegar   = datos_desde_texto(input$pegado),
       manual  = { S(rv$manual); rv$manual })
     rv$datos <- d
@@ -123,11 +137,28 @@ server <- function(input, output, session) {
   })
   output$tabla <- DT::renderDT({
     S(rv$datos)
-    DT::datatable(rv$datos, rownames = FALSE, options = list(pageLength = 6, scrollX = TRUE, dom = "tip"))
+    tabla <- rv$datos
+    fotos <- attr(tabla, "chasqui_embedded_images")
+    if (is.data.frame(fotos) && nrow(fotos)) {
+      for (i in seq_len(nrow(fotos))) {
+        fila <- fotos$data_row[[i]]
+        col <- fotos$column[[i]]
+        if (!is.na(fila) && col <= ncol(tabla) && is.na(tabla[[col]][[fila]]))
+          tabla[[col]][[fila]] <- "[Embedded image]"
+      }
+    }
+    DT::datatable(tabla, rownames = FALSE,
+                  options = list(pageLength = 6, scrollX = TRUE, dom = "tip"))
   })
   output$msg_datos <- renderUI({
     if (is.null(rv$datos)) return(p(class = "text-muted", "No data loaded yet (optional)."))
-    p(strong(nrow(rv$datos)), " rows · ", strong(ncol(rv$datos)), " columns: ", paste(names(rv$datos), collapse = ", "))
+    fotos <- attr(rv$datos, "chasqui_embedded_images")
+    n_fotos <- if (is.data.frame(fotos)) sum(fotos$status == "available") else 0L
+    tagList(p(strong(nrow(rv$datos)), " rows · ", strong(ncol(rv$datos)),
+              " columns: ", paste(names(rv$datos), collapse = ", ")),
+            if (n_fotos > 0L) p(class = "text-muted",
+              paste0(n_fotos, " embedded cell image(s) detected. ",
+                     "These pictures can be mapped to Word Image fields.")))
   })
   observeEvent(rv$datos, {
     n <- nrow(rv$datos)
@@ -267,6 +298,10 @@ server <- function(input, output, session) {
     if (es_qr(campo)) return("qr")
     if (!is.null(fuente) && length(fuente) == 1L && fuente %in% cols &&
         !is.null(rv$datos)) {
+      imagenes <- attr(rv$datos, "chasqui_embedded_images")
+      if (is.data.frame(imagenes) && nrow(imagenes) &&
+          any(imagenes$column == match(fuente, names(rv$datos)) &
+              imagenes$status == "available")) return("image")
       contenido <- chasqui:::.detectar_contenido_columna(rv$datos[[fuente]])
       return(chasqui:::render_as_inicial(contenido))
     }
@@ -287,6 +322,12 @@ server <- function(input, output, session) {
       chasqui:::normalizar_render_as(elegido)
     }, character(1L)), cp)
   })
+  # Inspect marker context once per template, not for every image request.
+  ubicaciones_imagenes <- reactive({
+    if (!identical(rv$tipo, "word") || is.null(rv$plantilla)) return(list())
+    tryCatch(chasqui:::.ubicaciones_campos_word(rv$plantilla),
+             error = function(e) list())
+  })
   output$mapeo <- renderUI({
     if (is.null(rv$plantilla)) return(p(class = "text-muted", "Choose a template."))
     cp <- campos()
@@ -304,6 +345,13 @@ server <- function(input, output, session) {
         largo <- x %in% c("cuerpo", "detalle", "asunto", "descripcion", "texto", "body", "detail", "subject", "description", "text")
         tip <- isolate(input[[paste0("render_", x)]]) %||%
           rv$render_import[[x]]$tipo %||% tipo_inicial_campo(x, sel, cols)
+        encuadre <- isolate(input[[paste0("image_fit_", x)]]) %||%
+          rv$render_import[[x]]$image_fit %||% "fit"
+        ancho_foto <- isolate(input[[paste0("image_width_", x)]]) %||%
+          rv$render_import[[x]]$image_width_cm %||% 5
+        ubicacion <- ubicaciones_imagenes()[[x]] %||% "inline"
+        en_forma <- "shape" %in% ubicacion
+        fuera_forma <- "inline" %in% ubicacion
         div(class = "campo-fila",
           div(class = "campo-nombre", paste0("{{", x, "}}")),
           div(
@@ -315,8 +363,21 @@ server <- function(input, output, session) {
                             "Image" = "image"),
                 selected = tip, width = "100%"),
               conditionalPanel(sprintf("input.render_%s == 'image'", x),
+                if (en_forma) tagList(
+                  selectInput(paste0("image_fit_", x), "Shape image framing",
+                    choices = c("Fit (show entire picture)" = "fit",
+                                "Fill (crop to shape)" = "fill"),
+                    selected = encuadre, width = "100%"),
+                  p(class = "text-muted small mb-1",
+                    "Inside a Word shape: keeps its original dimensions.")),
+                if (fuera_forma) tagList(
+                  numericInput(paste0("image_width_", x), "Image width outside shapes (cm)",
+                    value = ancho_foto, min = 0.2, max = 100,
+                    step = 0.5, width = "220px"),
+                  p(class = "text-muted small mb-1",
+                    "Original aspect ratio; height calculated automatically. Automatically constrained by the Word page and margins.")),
                 p(class = "text-muted small mb-1",
-                  "Image insertion in Word will be available in phase 6."))),
+                  "HTTPS image URL or Excel in-cell image."))),
             conditionalPanel(sprintf("input.map_%s == '%s'", x, MANUAL),
               if (largo) textAreaInput(paste0("man_", x), NULL, value = man, rows = 2, width = "100%", placeholder = "Type the value...")
               else textInput(paste0("man_", x), NULL, value = man, width = "100%",
@@ -356,6 +417,21 @@ server <- function(input, output, session) {
     }
   })
 
+  image_options_campos <- reactive({
+    cp <- names(render_as_campos())[render_as_campos() == "image"]
+    stats::setNames(lapply(cp, function(x) {
+      ubicacion <- ubicaciones_imagenes()[[x]] %||% "inline"
+      op <- list()
+      if ("shape" %in% ubicacion)
+        op$fit <- input[[paste0("image_fit_", x)]] %||%
+          rv$render_import[[x]]$image_fit %||% "fit"
+      if ("inline" %in% ubicacion)
+        op$width_cm <- input[[paste0("image_width_", x)]] %||%
+          rv$render_import[[x]]$image_width_cm %||% 5
+      op
+    }), cp)
+  })
+
   mapeo <- reactive({
     cp <- campos()
     stats::setNames(lapply(cp, function(x) {
@@ -367,6 +443,13 @@ server <- function(input, output, session) {
       if (identical(rv$tipo, "word")) {
         m$render_as <- input[[paste0("render_", x)]] %||%
           tipo_inicial_campo(x, o)
+        if (identical(m$render_as, "image")) {
+          ubi <- ubicaciones_imagenes()[[x]] %||% "inline"
+          if ("shape" %in% ubi)
+            m$image_fit <- input[[paste0("image_fit_", x)]] %||% "fit"
+          if ("inline" %in% ubi)
+            m$image_width_cm <- input[[paste0("image_width_", x)]] %||% 5
+        }
       }
       m
     }), cp)
@@ -377,7 +460,7 @@ server <- function(input, output, session) {
   # -----------------------------------------------------------------------
   datos_map <- function(filas = NULL) {
     d <- rv$datos
-    if (!is.null(d) && !is.null(filas)) d <- d[filas, , drop = FALSE]
+    if (!is.null(d) && !is.null(filas)) d <- chasqui:::.filtrar_datos_imagenes(d, filas)
     mapear_datos(d, campos(), mapeo())
   }
 
@@ -394,9 +477,13 @@ server <- function(input, output, session) {
       # An old settings file without render_as retains the qr_* convention.
       tipo <- tryCatch(if (!is.null(m$render_as)) chasqui:::normalizar_render_as(m$render_as)
         else tipo_inicial_campo(x, fuente), error = function(e) "text")
-      rv$render_import[[x]] <- list(tipo = tipo, fuente = fuente)
+      rv$render_import[[x]] <- list(tipo = tipo, fuente = fuente,
+                                    image_fit = m$image_fit %||% "fit",
+                                    image_width_cm = m$image_width_cm %||% 5)
       updateSelectInput(session, paste0("map_", x), selected = fuente)
       updateSelectInput(session, paste0("render_", x), selected = tipo)
+      updateSelectInput(session, paste0("image_fit_", x), selected = m$image_fit %||% "fit")
+      updateNumericInput(session, paste0("image_width_", x), value = m$image_width_cm %||% 5)
       if (identical(m$origen, "manual")) updateTextInput(session, paste0("man_", x), value = m$valor %||% "")
     }
     aviso("Settings loaded.", "message")
@@ -514,11 +601,11 @@ server <- function(input, output, session) {
     if (identical(rv$tipo, "imagen"))
       return(div(p(class = "text-muted small", "Click on the image to move the selected element."),
                  imageOutput("vista", height = "auto")))
-    if (any(render_as_campos() == "image"))
-      return(p(class = "text-muted",
-        "Image insertion in Word will be available in phase 6. Select Text or QR code to preview this document."))
     if (identical(input$modo_vista %||% (if (hay_lo) "exacta" else "rapida"), "exacta")) imageOutput("vista_word", height = "auto")
-    else htmlOutput("vista_html")
+    else tagList(
+      p(class = "text-muted small mb-2",
+        "Quick preview is schematic: images, shapes and page layout are not drawn."),
+      htmlOutput("vista_html"))
   })
   output$pie_vista <- renderText({
     S(rv$plantilla)
@@ -532,7 +619,8 @@ server <- function(input, output, session) {
   output$vista_html <- renderUI({
     S(identical(rv$tipo, "word"), rv$plantilla)
     tryCatch(HTML(vista_html_docx(rv$plantilla, valores_vista(),
-                                   render_as = render_as_campos())),
+                                   render_as = render_as_campos(),
+                                   image_options = image_options_campos())),
              error = function(e) p(class = "text-danger", "Could not draw the quick view: ", conditionMessage(e)))
   })
   # -----------------------------------------------------------------------
@@ -542,7 +630,9 @@ server <- function(input, output, session) {
                                          fondo = input$qr_fondo %||% "white",
                                          color = input$qr_color %||% "#000000",
                                          borde = input$qr_borde %||% "match",
-                                         render_as = render_as_campos())), 1000)
+                                         render_as = render_as_campos(),
+                                         image_options = image_options_campos(),
+                                         img_w = 5, img_h = NULL)), 1000)
   output$vista_word <- renderImage({
     S(identical(rv$tipo, "word"), rv$plantilla)
     a <- vista_args()
@@ -550,8 +640,16 @@ server <- function(input, output, session) {
     withProgress(message = "Drawing the preview...", value = 0.4, {
       r <- tryCatch(vista_previa_docx(a$tpl, a$v, qr_tam_cm = a$qr,
                                            qr_fondo = a$fondo, qr_color = a$color,
-                                           qr_borde = a$borde, render_as = a$render_as),
-                    error = function(e) NULL)
+                                           qr_borde = a$borde, render_as = a$render_as,
+                                           image_options = a$image_options,
+                                           image_width_cm = a$img_w,
+                                           image_height_cm = a$img_h,
+                                           image_cache_dir = if (any(a$render_as == "image")) obtener_cache_imagenes() else NULL,
+                                           allow_local_images = FALSE),
+                    error = function(e) {
+                      aviso(paste("Word preview:", conditionMessage(e)))
+                      NULL
+                    })
     })
     if (is.null(r) || !length(r)) {
       aviso("LibreOffice could not draw the exact preview; using the quick view.", "warning")
@@ -625,6 +723,7 @@ server <- function(input, output, session) {
       helpText("Dark QR colors scan best. The white QR background includes a four-module quiet zone.")
     )
   })
+  output$image_cm_ui <- renderUI(NULL)  # Sizing is configured per field above.
   n_docs <- reactive({ S(rv$plantilla); nrow(datos_map()) })
   output$resumen_gen <- renderUI({
     if (is.null(rv$plantilla)) return(NULL)
@@ -637,7 +736,8 @@ server <- function(input, output, session) {
   # Keep the old file on disk until session cleanup, but do not offer it for
   # download after an edit (the previous data may no longer be current).
   observeEvent(list(rv$datos, rv$plantilla, rv$campos_word, rv$elementos,
-                    mapeo(), render_as_campos(), input$formatos, input$patron, input$prueba,
+                    mapeo(), render_as_campos(), image_options_campos(),
+                    input$formatos, input$patron, input$prueba,
                     input$qr_cm, input$qr_fondo, input$qr_color,
                     input$qr_borde), {
     rv$resultado <- NULL
@@ -645,9 +745,6 @@ server <- function(input, output, session) {
 
   observeEvent(input$generar, {
     if (is.null(rv$plantilla)) return(aviso("Choose a template first."))
-    if (identical(rv$tipo, "word") && any(render_as_campos() == "image")) {
-      return(aviso("Image insertion in Word will be available in phase 6. Select Text or QR code for now."))
-    }
     if (!length(input$formatos)) return(aviso("Choose at least one format."))
     datos <- tryCatch(datos_map(if (isTRUE(input$prueba)) 1 else NULL), error = function(e) e)
     if (inherits(datos, "error")) return(aviso(conditionMessage(datos)))
@@ -663,7 +760,12 @@ server <- function(input, output, session) {
                      qr_fondo = input$qr_fondo %||% "white",
                      qr_color = input$qr_color %||% "#000000",
                      qr_borde = input$qr_borde %||% "match",
-                     render_as = render_as_campos()),
+                     render_as = render_as_campos(),
+                     image_options = image_options_campos(),
+                     image_width_cm = 5,
+                     image_height_cm = NULL,
+                     image_cache_dir = if (any(render_as_campos() == "image")) obtener_cache_imagenes() else NULL,
+                     allow_local_images = FALSE),
         error = function(e) e)
     })
     if (inherits(res, "error")) return(aviso(conditionMessage(res)))
@@ -706,7 +808,12 @@ server <- function(input, output, session) {
                          qr_fondo = input$qr_fondo %||% "white",
                          qr_color = input$qr_color %||% "#000000",
                          qr_borde = input$qr_borde %||% "match",
-                         render_as = render_as_campos())
+                         render_as = render_as_campos(),
+                         image_options = image_options_campos(),
+                         image_width_cm = 5,
+                         image_height_cm = NULL,
+                         image_cache_dir = if (any(render_as_campos() == "image")) obtener_cache_imagenes() else NULL,
+                         allow_local_images = FALSE)
       on.exit(unlink(res$dir, recursive = TRUE, force = TRUE), add = TRUE)
       if (length(res$archivos)) {
         if (!file.copy(res$archivos[1], file, overwrite = TRUE)) {
