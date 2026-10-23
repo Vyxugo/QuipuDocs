@@ -24,6 +24,10 @@ ui <- bslib::page_navbar(
   title = tags$span(class = "marca", tags$img(src = "chakana.svg", height = 24, class = "me-2"), "CHASQUI"),
   id = "nav", theme = tema, fillable = FALSE, window_title = "Chasqui",
   header = tags$head(tags$link(rel = "stylesheet", href = "chasqui.css"),
+                     if (all(file.exists(file.path(system.file("app", "www", package = "chasqui"),
+                         "vendor", c("jszip.min.js", "docx-preview.min.js")))))
+                       tagList(tags$script(src = "vendor/jszip.min.js"),
+                               tags$script(src = "vendor/docx-preview.min.js")),
                      tags$script(src = "chasqui.js")),
 
   # -----------------------------------------------------------------------
@@ -222,7 +226,7 @@ ui <- bslib::page_navbar(
                                "QR is always optional: a template without QR fields works exactly the same. In a background image use the 'QR (optional)' button."),
                        tags$li("Automatic fields: ", code("{{hoy}}"), " (today's date, written in Spanish) and ", code("{{n}}"), " (row number)."),
                        tags$li("'Save settings' remembers which column goes in each field and the typed values, so you do not repeat it."),
-                       tags$li("The 'Exact' preview draws the Word file as it will look and needs LibreOffice (free). The 'Quick' one only shows the text with the data highlighted."),
+                       tags$li("The 'Visual' preview uses a bundled document viewer; the optional PDF preview needs LibreOffice. Both display the selected row. Quick preview is schematic."),
                        tags$li("PDF from Word also needs LibreOffice. Image certificates do not need it.")
                      )
                    )

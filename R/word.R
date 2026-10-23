@@ -133,13 +133,15 @@ NULL
 #'   R calls). The Shiny application always disables arbitrary local paths.
 #' @return The path `salida`, invisibly.
 #'
+#' @param preserve_unassigned Field names retained unchanged when creating a
+#'   preview DOCX; default `character()` leaves exported documents unchanged.
 #' @name rellenar_docx
 #' @usage rellenar_docx(plantilla, valores, salida,
 #'   qr_tam_cm = 3, qr_fondo = "white",
 #'   qr_color = "#000000", qr_borde = "match", render_as = NULL,
 #'   image_fit = "fit", image_width_cm = 5, image_height_cm = NULL,
 #'   image_options = NULL, image_cache_dir = NULL,
-#'   allow_local_images = TRUE)
+#'   allow_local_images = TRUE, preserve_unassigned = character())
 #' @export
 #'
 #' @examples
@@ -253,9 +255,11 @@ NULL
 #'   preview labels (shape Fit/Fill or inline width).
 #' @return HTML text.
 #'
+#' @param preserve_unassigned Unassigned marker names to show literally
+#'   instead of the usual empty-field label.
 #' @name vista_html_docx
 #' @usage vista_html_docx(plantilla, valores, render_as = NULL,
-#'   image_options = NULL)
+#'   image_options = NULL, preserve_unassigned = character())
 #' @export
 #'
 #' @examples
@@ -284,7 +288,9 @@ NULL
 #' @param image_fit Default `"fit"` or `"fill"` for shapes.
 #' @param image_width_cm Image width outside shapes in centimeters.
 #' @param image_height_cm Optional maximum inline height (cm), or `NULL`.
-#' @param image_options Per-field shape `fit`, inline `width_cm` and optional `max_height_cm`.
+#' @param image_options Per-field shape `fit`, `preserve_shape_border` (default
+#'   `FALSE` only for dynamic Image shapes), inline `width_cm` and optional
+#'   `max_height_cm`.
 #' @param image_cache_dir Optional private image cache.
 #' @param allow_local_images Whether local paths are accepted (`TRUE` by default).
 #'
@@ -366,7 +372,8 @@ campos_plantilla <- function(plantilla) {
 
 .sin_loc <- function() list(ini = integer(), largo = integer())
 
-.reemplazar_parrafo <- function(p, valores, qr = list(), image = list()) {
+.reemplazar_parrafo <- function(p, valores, qr = list(), image = list(),
+                                 preserve_unassigned = character()) {
   .reemplazar_en_parrafo(p,
                          localizar = function(txt) {
                            if (!grepl("{{", txt, fixed = TRUE)) return(.sin_loc())
@@ -376,6 +383,7 @@ campos_plantilla <- function(plantilla) {
                          },
                          valor_de = function(campo) {
                            clave <- normalizar_nombre(sub(.patron_campo, "\\1", campo, perl = TRUE))
+                           if (clave %in% preserve_unassigned) return(campo)
                            if (!is.null(qr[[clave]])) return(paste0("@@CHQR", qr[[clave]], "@@"))
                            if (!is.null(image[[clave]])) return(paste0("@@CHIM", image[[clave]], "@@"))
                            val <- valores[[clave]]
@@ -433,7 +441,9 @@ rellenar_docx <- function(plantilla, valores, salida, qr_tam_cm = 3,
                           qr_borde = "match", render_as = NULL,
                           image_fit = "fit", image_width_cm = 5,
                           image_height_cm = NULL, image_options = NULL,
-                          image_cache_dir = NULL, allow_local_images = TRUE) {
+                          image_cache_dir = NULL, allow_local_images = TRUE,
+                          preserve_unassigned = character()) {
+  preserve_unassigned <- normalizar_nombre(preserve_unassigned)
   image_fit <- match.arg(image_fit, c("fit", "fill"))
   image_width_cm <- .validar_dim_word(image_width_cm, "image_width_cm")
   if (!is.null(image_height_cm))
@@ -506,7 +516,8 @@ rellenar_docx <- function(plantilla, valores, salida, qr_tam_cm = 3,
     # A relationship Id belongs to a DOCX part, never to the whole ZIP.
     relaciones <- .ids_relaciones_qr(tmp, f, qr)
     for (p in xml2::xml_find_all(xml, "//w:p", .ns_w)) {
-      .reemplazar_parrafo(p, valores_proceso, .qr_indices(qr), image_markers)
+      .reemplazar_parrafo(p, valores_proceso, .qr_indices(qr), image_markers,
+                           preserve_unassigned = preserve_unassigned)
     }
 
     # Drawn Word shapes use the shape dimensions. Other placeholders retain
@@ -611,7 +622,9 @@ parrafos_docx <- function(plantilla) {
 }
 
 vista_html_docx <- function(plantilla, valores, render_as = NULL,
-                            image_options = NULL) {
+                            image_options = NULL,
+                            preserve_unassigned = character()) {
+  preserve_unassigned <- normalizar_nombre(preserve_unassigned)
   valores <- as.list(valores); names(valores) <- normalizar_nombre(names(valores))
   # A quick preview must classify every placeholder in the Word template,
   # including fields absent from the selected row or mapping. Looking up an
@@ -644,7 +657,9 @@ vista_html_docx <- function(plantilla, valores, render_as = NULL,
         if (length(detalles)) etiqueta_imagen <- paste0(
           "[Image - ", paste(detalles, collapse = " / "), "]")
       }
-      out <- c(out, if (identical(tipos[[clave]], "image"))
+      out <- c(out, if (clave %in% preserve_unassigned)
+                 paste0('<mark class="vacio">', esc(campo), '</mark>')
+               else if (identical(tipos[[clave]], "image"))
                  paste0('<mark class="image">', esc(etiqueta_imagen), '</mark>')
                else if (nzchar(val) && identical(tipos[[clave]], "qr")) sprintf("<mark class=\"qr\">&#9638; QR: %s</mark>", esc(val))
                else if (nzchar(val)) sprintf("<mark>%s</mark>", gsub("\n", "<br>", esc(val), fixed = TRUE))
