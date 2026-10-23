@@ -132,6 +132,26 @@ mapear_datos <- function(datos, campos, mapeo) {
     if (ncol(resto)) res <- cbind(res, resto)
   }
   rownames(res) <- NULL
+  imagenes <- attr(datos, "chasqui_embedded_images")
+  if (is.data.frame(imagenes) && nrow(imagenes)) {
+    refs <- list()
+    for (campo in campos) {
+      if (!usa_col(campo)) next
+      fuente <- m_de(campo)$valor
+      columna <- match(fuente, names(datos))
+      imagenes_campo <- imagenes[
+        imagenes$column == columna & imagenes$status == "available" &
+          !is.na(imagenes$data_row), , drop = FALSE]
+      if (nrow(imagenes_campo)) {
+        imagenes_campo$field <- campo
+        refs[[length(refs) + 1L]] <- imagenes_campo
+      }
+    }
+    if (length(refs)) {
+      attr(res, "chasqui_image_refs") <- do.call(rbind, refs)
+      attr(res, "chasqui_excel_file") <- attr(datos, "chasqui_excel_file")
+    }
+  }
   res
 }
 

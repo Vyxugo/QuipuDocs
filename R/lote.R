@@ -15,7 +15,13 @@
 #' @param qr_color QR module color, e.g. `"#000000"`.
 #' @param qr_borde QR shape border: `"match"`, `"template"`, or `"none"`.
 #' @param render_as Optional named field types: `"text"`, `"qr"` or
-#'   `"image"`. Image rendering is planned for phase 6.
+#'   `"image"`. Image values are resolved only when documents are generated.
+#' @param image_fit Default fitting inside Word shapes: `"fit"` or `"fill"`.
+#' @param image_width_cm Default inline image width (cm), overridable per field.
+#' @param image_height_cm Optional maximum inline height (cm); default `NULL`.
+#' @param image_options Per-field shape `fit` or inline `width_cm` options.
+#' @param image_cache_dir Optional private cache for reuse across documents.
+#' @param allow_local_images Whether local file paths are accepted. Shiny passes `FALSE`.
 #' @param indices Optional source row numbers (useful when generating only a
 #'   selected row, keeping `{{n}}` equal to its original position).
 #' @return List with `archivos`, `errores`, `avisos`, `dir` and `zip`.
@@ -24,7 +30,10 @@
 #' @usage generar_lote(datos, plantilla, dir_salida = "salida",
 #'   formatos = NULL, patron_nombre = NULL, elementos = NULL, progreso = NULL,
 #'   comprimir = FALSE, qr_tam_cm = 3, indices = NULL, qr_fondo = "white",
-#'   qr_color = "#000000", qr_borde = "match", render_as = NULL)
+#'   qr_color = "#000000", qr_borde = "match", render_as = NULL,
+#'   image_fit = "fit", image_width_cm = 5, image_height_cm = NULL,
+#'   image_options = NULL, image_cache_dir = NULL,
+#'   allow_local_images = TRUE)
 #' @export
 #'
 #' @examples
@@ -73,7 +82,10 @@ generar_lote <- function(datos, plantilla, dir_salida = "salida", formatos = NUL
                          patron_nombre = NULL, elementos = NULL, progreso = NULL,
                          comprimir = FALSE, qr_tam_cm = 3, indices = NULL,
                          qr_fondo = "white", qr_color = "#000000",
-                         qr_borde = "match", render_as = NULL) {
+                         qr_borde = "match", render_as = NULL,
+                         image_fit = "fit", image_width_cm = 5,
+                         image_height_cm = NULL, image_options = NULL,
+                         image_cache_dir = NULL, allow_local_images = TRUE) {
   qr_fondo <- match.arg(qr_fondo, c("white", "transparent"))
   qr_borde <- match.arg(qr_borde, c("match", "template", "none"))
   tipo <- .tipo_plantilla(plantilla)
@@ -132,6 +144,12 @@ generar_lote <- function(datos, plantilla, dir_salida = "salida", formatos = NUL
   if ("pdf" %in% formatos) dir.create(d_pdf, showWarnings = FALSE)
   if (tipo == "imagen" && "png" %in% formatos) dir.create(d_png, showWarnings = FALSE)
 
+  if (tipo == "word" && any(.tipos_render_campos(campos, render_as) == "image")) {
+    if (is.null(image_cache_dir)) {
+      image_cache_dir <- crear_cache_imagenes()
+      on.exit(limpiar_cache_imagenes(image_cache_dir), add = TRUE)
+    } else .comprobar_cache_imagenes(image_cache_dir)
+  }
   archivos <- character(); errores <- data.frame(fila = integer(), mensaje = character(), stringsAsFactors = FALSE)
   docx_ok <- character()
   filas_docx <- integer()
@@ -142,7 +160,13 @@ generar_lote <- function(datos, plantilla, dir_salida = "salida", formatos = NUL
         f <- file.path(tmp_docx, paste0(nombres[i], ".docx"))
         rellenar_docx(plantilla, v, f, qr_tam_cm = qr_tam_cm,
                       qr_fondo = qr_fondo, qr_color = qr_color,
-                      qr_borde = qr_borde, render_as = render_as)
+                      qr_borde = qr_borde, render_as = render_as,
+                      image_fit = image_fit,
+                      image_width_cm = image_width_cm,
+                      image_height_cm = image_height_cm,
+                      image_options = image_options,
+                      image_cache_dir = image_cache_dir,
+                      allow_local_images = allow_local_images)
         docx_ok <- c(docx_ok, f)
         filas_docx <- c(filas_docx, indices[i])
         if ("docx" %in% formatos) archivos <- c(archivos, f)
@@ -193,6 +217,14 @@ generar_lote <- function(datos, plantilla, dir_salida = "salida", formatos = NUL
 }
 
 generar_uno <- function(plantilla, valores, dir_salida = tempfile("chasqui_uno_"), ...) {
+  ref <- attr(valores, "chasqui_image_refs")
   d <- as.data.frame(lapply(as.list(valores), as.character), stringsAsFactors = FALSE, check.names = FALSE)
+  if (is.list(ref) && length(ref)) {
+    registros <- lapply(names(ref), function(campo)
+      data.frame(field = campo, media_part = ref[[campo]]$media_part,
+                 data_row = 1L, stringsAsFactors = FALSE))
+    attr(d, "chasqui_image_refs") <- do.call(rbind, registros)
+    attr(d, "chasqui_excel_file") <- ref[[1L]]$xlsx_file
+  }
   generar_lote(d, plantilla, dir_salida, ...)
 }

@@ -68,11 +68,16 @@ generar_lote(tabla, plant, "salida", formatos = c("docx", "pdf"),
 ## Word field rendering (development 0.3.0)
 
 Word template placeholders now have separate **Source** and **Render as** selectors.
-Choose **Text** or **QR code** independently for every field, even when two
-fields use the same dataset column. Existing `{{qr_enlace}}` templates still
-default to QR. **Image** is visible as a future content type; inserting dynamic
-Word images requires the phase 6 engine and is not yet available. Saved settings
-preserve the selected type, while older settings without `render_as` remain valid.
+Choose **Text**, **QR code** or **Image** independently for every field, even
+when fields use the same dataset column. Existing `{{qr_enlace}}` templates
+still default to QR. In phase 6 **Image** fields accept direct HTTPS URLs,
+local PNG/JPEG/WebP files or supported Excel images stored inside cells.
+For an image field within a Word rectangle, rounded rectangle or ellipse,
+Chasqui preserves the shape dimensions and border while replacing its fill.
+Outside shapes, choose image width and height (cm). **Fit** shows the entire
+picture; **Fill** crops the center to avoid stretching. Images are retrieved
+only during preview/generation. Saved settings preserve each field's render
+type and framing mode; older configurations remain readable.
 
 ## QR codes from your database
 
@@ -108,3 +113,51 @@ Automatic fields: `{{hoy}}` (today's date in Spanish) and `{{n}}` (row number).
 - **Victor-Hugo Baldera-Chapoñan**, author, maintainer ([ORCID](https://orcid.org/0009-0003-4321-7103))
 - **Flavio Lozano-Isla**, author ([ORCID](https://orcid.org/0000-0002-0714-669X)), creator of [huito](https://huito.inkaverse.com/)
 - **Yoel Diaz-Saucedo**, author ([ORCID](https://orcid.org/0009-0003-9765-136X))
+
+### Embedded Excel images (phase 4)
+
+Excel **Place in Cell** images are recognized by OOXML metadata, not by the
+ordering of files in `xl/media/`. `leer_datos()` preserves rows containing only
+an embedded image, and exposes a `chasqui_embedded_images` attribute that
+links the original sheet and cell to the corresponding data row. The Shiny data
+preview marks image cells as `[Embedded image]`, but does not load the binary.
+
+```r
+cache <- chasqui::crear_cache_imagenes()
+manifest <- chasqui::leer_imagenes_excel("workbook.xlsx", hoja = 1)
+images <- chasqui::leer_imagenes_excel("workbook.xlsx", hoja = 1,
+                                      extraer = TRUE, cache_dir = cache)
+chasqui::limpiar_cache_imagenes(cache)
+```
+
+Binary extraction is **on demand**. This phase does not support legacy
+floating pictures or online `IMAGE()` formulas. Word image insertion is now implemented in phase 6 for supported cells.
+
+
+### Google Sheets images (phase 5 — supported URL workflow)
+
+Google Sheets is read with `googlesheets4` using the user's normal Google
+sign-in for private spreadsheets. For photos, store a **direct HTTPS image URL
+as text in each cell** (for example, in a column named `imagen`). Chasqui
+preserves the URLs as data; the phase-3 resource resolver downloads and
+validates the image **only during Word preview or generation**. In Word,
+choose that column as **Source** and **Image** as **Render as**.
+
+Google Sheets pictures inserted directly **in a cell** (`CellImage`), floating
+pictures, and `=IMAGE(...)` formulas are **not supported** by the current
+Shiny workflow. `googlesheets4` may return `NA` for such cells. For native
+embedded images, use an Excel `.xlsx` file supported by the phase-4 reader.
+Do not rely on a Google Sheets XLSX export to process large image collections.
+
+```r
+# The `imagen` cells must contain literal HTTPS image URLs, not =IMAGE(...).
+datos <- chasqui::leer_datos(sheet_url, hoja = "Hoja 1", privada = TRUE)
+# No photographs are downloaded when reading the spreadsheet.
+```
+
+**Deferred experiment:** `R/sheets_cell_images.R`,
+`inst/apps_script/` and `dev/FASE5_SHEETS.md` retain the prototype Apps Script
+OAuth bridge for possible future development. It is **not enabled in Shiny**,
+requires separate administrator configuration, and has **not passed live
+integration testing**. No Google Cloud or Apps Script configuration is
+required for the supported URL workflow.

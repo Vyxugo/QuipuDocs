@@ -1,5 +1,9 @@
+* Phase 6 (development): insert PNG/JPEG/WebP image resources in Word via per-field Image rendering; keep existing rectangles, rounded rectangles and ellipses, Fit/Fill framing, inline size, image-only Excel rows, on-demand HTTPS cache, session-safe previews, batch-level errors and Text/QR compatibility. R CMD check pending on Windows.
 # chasqui 0.3.0.9003 (development)
-* Phase 2 (development): per-field Word `Source` and `Render as` selectors (Text / QR code / Image); Text/QR override independent of names, bounded source inference and JSON persistence. Image insertion follows in phase 6.
+* Phase 5 (supported workflow): Google Sheets uses ordinary cell-text HTTPS image URLs via googlesheets4 and the phase-3 image resolver. The Apps Script native CellImage prototype is retained separately but disabled in Shiny, pending future real-account integration tests. No Google Cloud setup is required for users.
+* Phase 4 (development): recognize embedded Excel in-cell images by following OOXML value metadata and richData relationships to exact sheet/cell resources; preserve image-only rows; extract verified media on demand. Floating images and IMAGE() network formulas remain unsupported.
+
+* Phase 2 (development): per-field Word `Source` and `Render as` selectors (Text / QR code / Image); Text/QR override independent of names, bounded source inference and JSON persistence. Image insertion implemented in phase 6.
 
 * `chasqui::chasqui()` is the sole public Shiny app launcher. The previous
   launcher name was removed from the exported API; argument behavior

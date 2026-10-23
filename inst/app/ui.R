@@ -42,7 +42,11 @@ ui <- bslib::page_navbar(
                                                                       buttonLabel = "Browse...", placeholder = "No file selected")),
                                            conditionalPanel("input.origen == 'google'",
                                                             textInput("url", "Sheet URL", placeholder = "https://docs.google.com/spreadsheets/d/..."),
-                                                            checkboxInput("privada", "The sheet is private (sign in with Google)", FALSE)),
+                                                            checkboxInput("privada", "The sheet is private (sign in with Google)", FALSE),
+                                                            p(class = "text-muted small",
+                                                              "For photos, enter direct HTTPS image URLs in the spreadsheet cells. ",
+                                                              "Native in-cell pictures and IMAGE() formulas are not supported for Google Sheets. ",
+                                                              "Select Render as = Image to insert photos into Word.")),
                                            conditionalPanel("input.origen == 'pegar'",
                                                             textAreaInput("pegado", "Copy the cells (with headers) and paste them here", rows = 6)),
                                            conditionalPanel("input.origen == 'archivo' || input.origen == 'google'",
@@ -95,7 +99,7 @@ ui <- bslib::page_navbar(
                                            bslib::card(
                                              titulo("sliders", "Fields: where does each value come from?"),
                                              p(class = "text-muted small mb-1",
-                                               "Each field of your template appears below. Select a source for each field. In Word templates, also choose whether it appears as Text, QR code, or Image (image insertion is planned for phase 6)."),
+                                               "Each field of your template appears below. Select a source for each field. In Word templates, also choose whether it appears as Text, QR code, or Image. Image supports HTTPS links and Excel in-cell pictures."),
                                              uiOutput("mapeo"),
                                              conditionalPanel("input.tipo == 'word'",
                                                               bslib::accordion(open = FALSE, id = "acc_campos",
@@ -175,7 +179,8 @@ ui <- bslib::page_navbar(
                                                                      div(
                                                                        checkboxGroupInput("formatos", "Output formats", choices = c("Word (.docx)" = "docx", "PDF" = "pdf"), selected = "docx"),
                                                                        uiOutput("estado_lo"),
-                                                                       uiOutput("qr_cm_ui")),
+                                                                       uiOutput("qr_cm_ui"),
+                                                                       uiOutput("image_cm_ui")),
                                                                      div(
                                                                        textInput("patron", "Name of each file", value = "", placeholder = "{{n}}_{{name}}"),
                                                                        p(class = "text-muted small", "Empty = automatic. E.g. Letter_{{number}}_{{name}}"))

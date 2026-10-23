@@ -6,7 +6,10 @@
 \usage{
 vista_previa_docx(plantilla, valores,
   qr_tam_cm = 3, qr_fondo = "white",
-  qr_color = "#000000", qr_borde = "match", render_as = NULL)
+  qr_color = "#000000", qr_borde = "match", render_as = NULL,
+  image_fit = "fit", image_width_cm = 5, image_height_cm = NULL,
+  image_options = NULL, image_cache_dir = NULL,
+  allow_local_images = TRUE)
 }
 \arguments{
 \item{plantilla}{Path to a .docx.}
@@ -21,7 +24,19 @@ vista_previa_docx(plantilla, valores,
 
 \item{qr_borde}{QR shape outline: \code{"match"}, \code{"template"}, or \code{"none"}.}
 
-\item{render_as}{Optional named field types: \code{"text"}, \code{"qr"}, or \code{"image"}. Image insertion is planned for phase 6.}
+\item{render_as}{Optional named Text/QR/Image field types.}
+
+\item{image_fit}{Default \code{"fit"} or \code{"fill"} for shapes.}
+
+\item{image_width_cm}{Image width outside shapes in centimeters.}
+
+\item{image_height_cm}{Optional maximum inline height (cm), or \code{NULL}.}
+
+\item{image_options}{Per-field shape \code{fit}, inline \code{width_cm} and optional \code{max_height_cm}.}
+
+\item{image_cache_dir}{Optional private image cache.}
+
+\item{allow_local_images}{Whether local paths are accepted (\code{TRUE} by default).}
 }
 \value{
 Path of a temporary PNG (\code{character(0)} if LibreOffice failed).
