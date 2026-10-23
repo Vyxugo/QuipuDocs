@@ -9,7 +9,7 @@ rellenar_docx(plantilla, valores, salida,
   qr_color = "#000000", qr_borde = "match", render_as = NULL,
   image_fit = "fit", image_width_cm = 5, image_height_cm = NULL,
   image_options = NULL, image_cache_dir = NULL,
-  allow_local_images = TRUE)
+  allow_local_images = TRUE, preserve_unassigned = character())
 }
 \arguments{
 \item{plantilla}{Path to the .docx template.}
@@ -49,6 +49,9 @@ If omitted, a cache is created and removed for this call.}
 
 \item{allow_local_images}{Allow local file paths (default \code{TRUE} for direct
 R calls). The Shiny application always disables arbitrary local paths.}
+
+\item{preserve_unassigned}{Field names retained unchanged when creating a
+preview DOCX; default \code{character()} leaves exported documents unchanged.}
 }
 \value{
 The path \code{salida}, invisibly.

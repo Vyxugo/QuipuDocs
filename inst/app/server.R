@@ -22,6 +22,19 @@ server <- function(input, output, session) {
                        render_import = list(), fuente_render = list())
   S <- req
   hay_lo <- nzchar(buscar_soffice())
+  # The optional viewer's third-party code must be bundled locally. Never
+  # send private DOCX contents to an online office-preview service.
+  recursos_visual <- c("jszip.min.js", "docx-preview.min.js")
+  hay_visual <- all(file.exists(file.path(
+    system.file("app", "www", package = "chasqui"), "vendor", recursos_visual)))
+  preview_files <- new.env(parent = emptyenv())
+  preview_files$docx <- NULL
+  preview_files$pdf <- NULL
+  preview_files$args <- NULL
+  preview_files$revision <- 0L
+  preview_dir <- tempfile("chasqui_preview_session_")
+  dir.create(preview_dir)
+
   # Private cache per Shiny session, cleaned on disconnect.
   image_cache <- NULL
   obtener_cache_imagenes <- function() {
@@ -39,8 +52,28 @@ server <- function(input, output, session) {
     invisible(rutas)
   }
   session$onSessionEnded(function() {
-    unlink(unique(archivos_sesion), recursive = TRUE, force = TRUE)
+    unlink(unique(c(archivos_sesion, preview_dir)), recursive = TRUE, force = TRUE)
   })
+  # Document endpoints are bound to THIS Shiny session, never to public www/.
+  # An opaque Shiny session token controls access; disable browser caching.
+  preview_endpoint <- function(formato) session$registerDataObj(
+    paste0("chasqui_preview_", formato), preview_files,
+    function(data, req) {
+      path <- data[[formato]]
+      if (is.null(path) || !file.exists(path))
+        return(list(status = 404L, headers = list("Cache-Control" = "no-store"),
+                    body = "Preview is not available."))
+      size <- file.info(path)$size
+      if (!is.finite(size) || size > 60 * 1024^2)
+        return(list(status = 413L, headers = list(), body = "Preview file is too large."))
+      tipo <- if (identical(formato, "pdf")) "application/pdf" else
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+      list(status = 200L, headers = list("Content-Type" = tipo,
+             "Cache-Control" = "no-store", "X-Content-Type-Options" = "nosniff"),
+           body = readBin(path, what = "raw", n = size))
+    })
+  preview_docx_url <- preview_endpoint("docx")
+  preview_pdf_url <- preview_endpoint("pdf")
 
   # Word and image readers use a file suffix to identify the document format.
   # Shiny's `datapath` may not preserve the filename supplied by the user.
@@ -347,6 +380,8 @@ server <- function(input, output, session) {
           rv$render_import[[x]]$tipo %||% tipo_inicial_campo(x, sel, cols)
         encuadre <- isolate(input[[paste0("image_fit_", x)]]) %||%
           rv$render_import[[x]]$image_fit %||% "fit"
+        borde_forma <- isolate(input[[paste0("image_border_", x)]]) %||%
+          rv$render_import[[x]]$preserve_shape_border %||% FALSE
         ancho_foto <- isolate(input[[paste0("image_width_", x)]]) %||%
           rv$render_import[[x]]$image_width_cm %||% 5
         ubicacion <- ubicaciones_imagenes()[[x]] %||% "inline"
@@ -368,8 +403,10 @@ server <- function(input, output, session) {
                     choices = c("Fit (show entire picture)" = "fit",
                                 "Fill (crop to shape)" = "fill"),
                     selected = encuadre, width = "100%"),
+                  checkboxInput(paste0("image_border_", x),
+                    "Preserve shape border", value = isTRUE(borde_forma)),
                   p(class = "text-muted small mb-1",
-                    "Inside a Word shape: keeps its original dimensions.")),
+                    "Inside a Word shape: keeps its original dimensions; border off by default.")),
                 if (fuera_forma) tagList(
                   numericInput(paste0("image_width_", x), "Image width outside shapes (cm)",
                     value = ancho_foto, min = 0.2, max = 100,
@@ -422,9 +459,12 @@ server <- function(input, output, session) {
     stats::setNames(lapply(cp, function(x) {
       ubicacion <- ubicaciones_imagenes()[[x]] %||% "inline"
       op <- list()
-      if ("shape" %in% ubicacion)
+      if ("shape" %in% ubicacion) {
         op$fit <- input[[paste0("image_fit_", x)]] %||%
           rv$render_import[[x]]$image_fit %||% "fit"
+        op$preserve_shape_border <- isTRUE(input[[paste0("image_border_", x)]] %||%
+          rv$render_import[[x]]$preserve_shape_border %||% FALSE)
+      }
       if ("inline" %in% ubicacion)
         op$width_cm <- input[[paste0("image_width_", x)]] %||%
           rv$render_import[[x]]$image_width_cm %||% 5
@@ -445,8 +485,10 @@ server <- function(input, output, session) {
           tipo_inicial_campo(x, o)
         if (identical(m$render_as, "image")) {
           ubi <- ubicaciones_imagenes()[[x]] %||% "inline"
-          if ("shape" %in% ubi)
+          if ("shape" %in% ubi) {
             m$image_fit <- input[[paste0("image_fit_", x)]] %||% "fit"
+            m$preserve_shape_border <- isTRUE(input[[paste0("image_border_", x)]])
+          }
           if ("inline" %in% ubi)
             m$image_width_cm <- input[[paste0("image_width_", x)]] %||% 5
         }
@@ -479,10 +521,13 @@ server <- function(input, output, session) {
         else tipo_inicial_campo(x, fuente), error = function(e) "text")
       rv$render_import[[x]] <- list(tipo = tipo, fuente = fuente,
                                     image_fit = m$image_fit %||% "fit",
-                                    image_width_cm = m$image_width_cm %||% 5)
+                                    image_width_cm = m$image_width_cm %||% 5,
+                                    preserve_shape_border = isTRUE(m$preserve_shape_border))
       updateSelectInput(session, paste0("map_", x), selected = fuente)
       updateSelectInput(session, paste0("render_", x), selected = tipo)
       updateSelectInput(session, paste0("image_fit_", x), selected = m$image_fit %||% "fit")
+      updateCheckboxInput(session, paste0("image_border_", x),
+                          value = isTRUE(m$preserve_shape_border))
       updateNumericInput(session, paste0("image_width_", x), value = m$image_width_cm %||% 5)
       if (identical(m$origen, "manual")) updateTextInput(session, paste0("man_", x), value = m$valor %||% "")
     }
@@ -590,19 +635,47 @@ server <- function(input, output, session) {
   })
   valores_vista <- reactive(valores_base())
 
+  # An empty manually entered field is unassigned. A mapped, empty DATA CELL
+  # is different: it remains assigned and renders as an empty/missing value.
+  campos_preview_libres <- reactive({
+    mm <- mapeo()
+    names(mm)[vapply(mm, function(m) {
+      identical(m$origen, "manual") &&
+        !nzchar(trimws(as.character(m$valor %||% "")))
+    }, logical(1))]
+  })
   output$modo_vista_ui <- renderUI({
     if (!identical(rv$tipo, "word")) return(NULL)
-    ch <- if (hay_lo) c("Exact (as it will look in Word)" = "exacta", "Quick (text only)" = "rapida") else c("Quick (text only)" = "rapida")
+    ch <- c(if (hay_visual) c("Visual (Word document)" = "visual"),
+            if (hay_lo) c("PDF (all pages)" = "pdf"),
+            c("Quick (text only)" = "rapida"))
     prev <- isolate(input$modo_vista)
-    radioButtons("modo_vista", NULL, ch, selected = if (!is.null(prev) && prev %in% ch) prev else ch[[1]], inline = TRUE)
+    radioButtons("modo_vista", NULL, ch,
+      selected = if (!is.null(prev) && prev %in% ch) prev else ch[[1L]],
+      inline = TRUE)
   })
   output$vista_ui <- renderUI({
     if (is.null(rv$plantilla)) return(p(class = "text-muted", "Choose a template to preview your document."))
     if (identical(rv$tipo, "imagen"))
       return(div(p(class = "text-muted small", "Click on the image to move the selected element."),
                  imageOutput("vista", height = "auto")))
-    if (identical(input$modo_vista %||% (if (hay_lo) "exacta" else "rapida"), "exacta")) imageOutput("vista_word", height = "auto")
-    else tagList(
+    modo <- input$modo_vista %||% (if (hay_visual) "visual" else if (hay_lo) "pdf" else "rapida")
+    if (identical(modo, "visual") && hay_visual)
+      return(tagList(
+        p(class = "text-muted small mb-2", "Browser rendering can differ from Microsoft Word for complex shapes."),
+        div(class = "chasqui-preview-toolbar",
+          tags$button(type = "button", id = "chasqui_zoom_out", class = "btn btn-outline-secondary btn-sm", "−"),
+          tags$span(id = "chasqui_zoom_label", "100%"),
+          tags$button(type = "button", id = "chasqui_zoom_in", class = "btn btn-outline-secondary btn-sm", "+")),
+        div(id = "chasqui_preview_status", class = "text-muted small", "Preparing document..."),
+        div(id = "chasqui_docx_viewer", class = "chasqui-docx-viewer")))
+    if (identical(modo, "pdf") && hay_lo)
+      return(tagList(
+        p(class = "text-muted small mb-2", "PDF rendering uses LibreOffice and may differ from Microsoft Word."),
+        div(id = "chasqui_preview_status", class = "text-muted small", "Preparing pages..."),
+        tags$iframe(id = "chasqui_pdf_viewer", title = "Word PDF preview",
+                    class = "chasqui-pdf-viewer")))
+    tagList(
       p(class = "text-muted small mb-2",
         "Quick preview is schematic: images, shapes and page layout are not drawn."),
       htmlOutput("vista_html"))
@@ -613,51 +686,70 @@ server <- function(input, output, session) {
     else paste0("Showing row ", fila_sel(), " of ", nrow(rv$datos), ".")
   })
 
-  # -----------------------------------------------------------------------
-  # PREVIEW WORD (QUICK)
-  # -----------------------------------------------------------------------
   output$vista_html <- renderUI({
     S(identical(rv$tipo, "word"), rv$plantilla)
     tryCatch(HTML(vista_html_docx(rv$plantilla, valores_vista(),
-                                   render_as = render_as_campos(),
-                                   image_options = image_options_campos())),
-             error = function(e) p(class = "text-danger", "Could not draw the quick view: ", conditionMessage(e)))
+                     render_as = render_as_campos(),
+                     image_options = image_options_campos(),
+                     preserve_unassigned = campos_preview_libres())),
+             error = function(e) p(class = "text-danger",
+               "Could not draw the quick view: ", conditionMessage(e)))
   })
-  # -----------------------------------------------------------------------
-  # PREVIEW WORD (EXACT)
-  # -----------------------------------------------------------------------
-  vista_args <- debounce(reactive(list(tpl = rv$plantilla, v = valores_vista(), qr = input$qr_cm %||% 3,
-                                         fondo = input$qr_fondo %||% "white",
-                                         color = input$qr_color %||% "#000000",
-                                         borde = input$qr_borde %||% "match",
-                                         render_as = render_as_campos(),
-                                         image_options = image_options_campos(),
-                                         img_w = 5, img_h = NULL)), 1000)
-  output$vista_word <- renderImage({
+
+  # Generate a REAL DOCX for exactly one row. Reuse the result when switching
+  # view modes, zooming or navigating. Never touch the batch generation path.
+  vista_args <- debounce(reactive(list(
+    tpl = rv$plantilla, v = valores_vista(), qr = input$qr_cm %||% 3,
+    fondo = input$qr_fondo %||% "white", color = input$qr_color %||% "#000000",
+    borde = input$qr_borde %||% "match", render_as = render_as_campos(),
+    image_options = image_options_campos(), unassigned = campos_preview_libres()
+  )), 700)
+  observe({
     S(identical(rv$tipo, "word"), rv$plantilla)
+    modo <- input$modo_vista %||% (if (hay_visual) "visual" else if (hay_lo) "pdf" else "rapida")
+    if (!modo %in% c("visual", "pdf") ||
+        (identical(modo, "visual") && !hay_visual) ||
+        (identical(modo, "pdf") && !hay_lo)) return()
     a <- vista_args()
-    r <- NULL
-    withProgress(message = "Drawing the preview...", value = 0.4, {
-      r <- tryCatch(vista_previa_docx(a$tpl, a$v, qr_tam_cm = a$qr,
-                                           qr_fondo = a$fondo, qr_color = a$color,
-                                           qr_borde = a$borde, render_as = a$render_as,
-                                           image_options = a$image_options,
-                                           image_width_cm = a$img_w,
-                                           image_height_cm = a$img_h,
-                                           image_cache_dir = if (any(a$render_as == "image")) obtener_cache_imagenes() else NULL,
-                                           allow_local_images = FALSE),
-                    error = function(e) {
-                      aviso(paste("Word preview:", conditionMessage(e)))
-                      NULL
-                    })
-    })
-    if (is.null(r) || !length(r)) {
-      aviso("LibreOffice could not draw the exact preview; using the quick view.", "warning")
-      updateRadioButtons(session, "modo_vista", selected = "rapida")
-      req(FALSE)
-    }
-    list(src = r[1], contentType = "image/png", alt = "Word preview", width = "100%")
-  }, deleteFile = FALSE)
+    tipo <- a$render_as
+    tipo[names(tipo) %in% a$unassigned] <- "text"
+    a$render_as <- tipo
+    msg <- tryCatch({
+      if (!identical(preview_files$args, a) || is.null(preview_files$docx) ||
+          !file.exists(preview_files$docx)) {
+        # Failed regeneration must not display stale data from a prior row.
+        preview_files$docx <- NULL
+        preview_files$pdf <- NULL
+        old_pdf <- file.path(preview_dir, "document.pdf")
+        if (file.exists(old_pdf)) unlink(old_pdf)
+        candidate <- file.path(preview_dir, "document.docx")
+        if (file.exists(candidate)) unlink(candidate)
+        rellenar_docx(a$tpl, a$v, candidate, qr_tam_cm = a$qr,
+          qr_fondo = a$fondo, qr_color = a$color, qr_borde = a$borde,
+          render_as = a$render_as, image_options = a$image_options,
+          image_cache_dir = if (any(a$render_as == "image")) obtener_cache_imagenes() else NULL,
+          allow_local_images = FALSE, preserve_unassigned = a$unassigned)
+        preview_files$docx <- candidate
+        preview_files$args <- a
+        preview_files$revision <- preview_files$revision + 1L
+      }
+      if (identical(modo, "pdf") &&
+          (is.null(preview_files$pdf) || !file.exists(preview_files$pdf))) {
+        pdf <- suppressWarnings(docx_a_pdf(preview_files$docx, preview_dir))
+        if (length(pdf) != 1L || !file.exists(pdf))
+          stop("The document could not be converted to PDF.")
+        preview_files$pdf <- pdf[[1L]]
+      }
+      uri <- if (identical(modo, "pdf")) preview_pdf_url else preview_docx_url
+      uri <- paste0(uri, if (grepl("?", uri, fixed = TRUE)) "&" else "?",
+                    "rev=", preview_files$revision)
+      list(mode = modo, url = uri)
+    }, error = function(e) list(error = conditionMessage(e)))
+    session$onFlushed(function() {
+      if (!is.null(msg$error)) session$sendCustomMessage("chasqui_preview_error", msg)
+      else session$sendCustomMessage("chasqui_preview_load", msg)
+    }, once = TRUE)
+  })
 
   # -----------------------------------------------------------------------
   # PREVIEW IMAGE

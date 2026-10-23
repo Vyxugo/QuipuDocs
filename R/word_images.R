@@ -22,6 +22,19 @@
   modo
 }
 
+# A border option belongs to the IMAGE marker, not to a shared source column.
+# Never mutate decorative shapes or fixed pictures.
+.preservar_borde_imagen_word <- function(estado, indice) {
+  campo <- names(estado$imagenes)[[indice]]
+  op <- if (is.list(estado$options)) estado$options[[campo]] else NULL
+  valor <- if (is.list(op)) op$preserve_shape_border else NULL
+  if (is.null(valor)) return(FALSE)
+  if (!is.logical(valor) || length(valor) != 1L || is.na(valor))
+    stop(paste0("Invalid Preserve shape border option for {{", campo, "}}."),
+         call. = FALSE)
+  isTRUE(valor)
+}
+
 # Word stores some drawing text twice inside mc:AlternateContent: once in the
 # modern Choice representation and once in the legacy Fallback. Select a single
 # visible branch for inspection only; never edit the original template parts.
@@ -335,6 +348,13 @@
     xml2::xml_add_sibling(geom, xml2::read_xml(sprintf(
       '<a:blipFill %s><a:blip r:embed="%s"/><a:stretch><a:fillRect/></a:stretch></a:blipFill>',
       .ns_qr_xml, relacion)), .where = "after")
+    if (!.preservar_borde_imagen_word(estado, idx)) {
+      # Explicit a:noFill overrides a visible or inherited DrawingML outline.
+      lineas <- xml2::xml_find_all(sp, "a:ln", .ns_qr)
+      if (length(lineas)) xml2::xml_remove(lineas)
+      xml2::xml_add_child(sp, xml2::read_xml(sprintf(
+        '<a:ln %s><a:noFill/></a:ln>', .ns_qr_xml)))
+    }
     xml2::xml_remove(xml2::xml_find_all(forma, "wps:txbx", .ns_qr))
     usados <- c(usados, idx)
   }
@@ -354,6 +374,10 @@
     xml2::xml_add_child(forma, xml2::read_xml(sprintf(
       '<v:imagedata %s r:id="%s" title="Chasqui image"/>',
       .ns_qr_xml, relacion)))
+    if (!.preservar_borde_imagen_word(estado, idx)) {
+      # VML stroked=f disables the original stroke without touching geometry.
+      xml2::xml_set_attr(forma, "stroked", "f")
+    }
     usados <- c(usados, idx)
   }
   unique(usados)

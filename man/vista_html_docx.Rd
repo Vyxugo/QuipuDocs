@@ -5,7 +5,7 @@
 \title{Quick HTML preview of a filled Word file}
 \usage{
 vista_html_docx(plantilla, valores, render_as = NULL,
-  image_options = NULL)
+  image_options = NULL, preserve_unassigned = character())
 }
 \arguments{
 \item{plantilla}{Path to a .docx.}
@@ -16,6 +16,9 @@ vista_html_docx(plantilla, valores, render_as = NULL,
 
 \item{image_options}{Optional per-field image options for the schematic
 preview labels (shape Fit/Fill or inline width).}
+
+\item{preserve_unassigned}{Unassigned marker names to show literally
+instead of the usual empty-field label.}
 }
 \value{
 HTML text.

@@ -32,7 +32,9 @@ vista_previa_docx(plantilla, valores,
 
 \item{image_height_cm}{Optional maximum inline height (cm), or \code{NULL}.}
 
-\item{image_options}{Per-field shape \code{fit}, inline \code{width_cm} and optional \code{max_height_cm}.}
+\item{image_options}{Per-field shape \code{fit}, \code{preserve_shape_border} (default
+\code{FALSE} only for dynamic Image shapes), inline \code{width_cm} and optional
+\code{max_height_cm}.}
 
 \item{image_cache_dir}{Optional private image cache.}
 
