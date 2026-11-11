@@ -79,3 +79,346 @@ table.dataTable thead th { background:#F3F8EC; color:var(--ch-green); border-bot
 .chasqui-docx-viewer .docx { margin:0 auto 16px; box-shadow:0 1px 7px rgba(0,0,0,.15); }
 .chasqui-pdf-viewer { width:100%; height:650px; border:1px solid #DDD8CE;
   background:#fff; border-radius:.4rem; }
+
+/* Certificate studio (image templates only). Word uses the original layout. */
+.ch-template-workspace { margin: 0 auto; max-width: 2000px; }
+.ch-format-switch { display:flex; gap:1rem; align-items:center; padding:.35rem .8rem;
+  background:#fff; border:1px solid #e5e7eb; border-radius:.65rem; margin-bottom:.6rem; }
+.ch-format-label { font-size:.78rem; color:#64748b; font-weight:700; }
+.ch-format-switch .shiny-input-container { margin-bottom:0 !important; width:auto !important; }
+.ch-format-switch .form-check { display:inline-flex; align-items:center; margin-bottom:0; }
+.ch-studio { border:1px solid #e2e8f0; border-radius:.85rem; background:#f7f9fc; }
+.ch-studio-toolbar { position:sticky; top:55px; z-index:25; display:flex; flex-wrap:wrap;
+  align-items:center; gap:.7rem; justify-content:space-between; padding:.65rem .9rem;
+  background:#fff; border-bottom:1px solid #e1e6ed; border-radius:.85rem .85rem 0 0;
+  box-shadow:0 3px 12px rgba(15,23,42,.06); }
+.ch-studio-brand { font-weight:750; color:#146a40; white-space:nowrap; }
+.ch-studio-tools,.ch-studio-toolbar-right { display:flex; flex-wrap:wrap; align-items:center; gap:.3rem; }
+.ch-studio-toolbar .shiny-input-container { width:auto !important; margin:0 !important; }
+.ch-studio-toolbar .form-check { display:inline-block; margin:0 .4rem 0 0; }
+.ch-studio-grid { display:grid; grid-template-columns:minmax(275px,315px) minmax(0,1fr);
+  align-items:start; gap:0; min-height:70vh; }
+.ch-studio-sidebar { position:sticky; top:67px; height:calc(100vh - 145px); min-height:380px;
+  overflow:auto; overscroll-behavior:contain; padding:.75rem; background:#fff;
+  border-right:1px solid #e2e8f0; }
+.ch-studio-section { padding:.55rem .15rem 1rem; margin-bottom:.5rem; border-bottom:1px solid #e2e8f0; }
+.ch-studio-section h5 { color:#334155; font-size:.92rem; margin-bottom:.65rem; }
+.ch-studio-section .shiny-input-container { max-width:100%; width:100% !important; }
+.ch-studio-section .radio { margin-bottom:.15rem; }
+.ch-studio-section label { font-size:.78rem; }
+.ch-studio-section textarea { font-size:.9rem; }
+.ch-studio-two { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.55rem; }
+.ch-studio-field-actions { border-radius:.55rem; padding:.6rem; background:#f8fafc; margin-bottom:.7rem; }
+.ch-studio-color-row { display:flex; align-items:center; justify-content:space-between; }
+.ch-studio-details { padding:.6rem 0; border-bottom:1px solid #e2e8f0; }
+.ch-studio-details summary { font-size:.85rem; font-weight:700; cursor:pointer; }
+.ch-studio-main { min-width:0; padding:1rem 1.2rem; }
+.ch-studio-canvas-head { display:flex; align-items:end; justify-content:space-between;
+  flex-wrap:wrap; gap:.7rem; margin-bottom:.8rem; color:#475569; font-size:.85rem; }
+.ch-studio-canvas-head .shiny-input-container { margin:0; }
+.ch-studio-zoom { display:flex; align-items:center; gap:.35rem; }
+.ch-studio-viewport { min-height:380px; overflow:auto; background:#e8edf3;
+  border:1px solid #d4dce5; border-radius:.7rem; padding:1.2rem;
+  display:flex; flex-direction:column; align-items:center; }
+.ch-studio-canvas-shell { width:100%; max-width:1500px; margin:auto; }
+.ch-studio-canvas { position:relative; width:100%; aspect-ratio: 16 / 9;
+  background:#fff; box-shadow:0 2px 18px #27364b30; overflow:hidden;
+  user-select:none; touch-action:none; }
+.ch-studio-background { position:absolute; inset:0; width:100%; height:100%; object-fit:fill;
+  pointer-events:none; user-select:none; }
+.ch-studio-object { position:absolute; z-index:1; box-sizing:border-box; padding:0;
+  cursor:grab; touch-action:none; user-select:none; border:1px solid transparent; }
+.ch-studio-object:hover { border-color:#6ca6de99; }
+.ch-studio-object.selected { border:1.5px dashed #2071c9; z-index:9; cursor:grab; }
+.ch-studio-object:active { cursor:grabbing; }
+.ch-studio-object-text { display:block; width:100%; white-space:pre-wrap; overflow-wrap:anywhere;
+  line-height:1.15; pointer-events:none; min-width:1em; min-height:1.1em; }
+.ch-studio-object-image { display:block; width:100%; height:100%; object-fit:fill; pointer-events:none; }
+.ch-studio-missing { display:flex; align-items:center; justify-content:center; width:100%; height:100%;
+  min-height:30px; min-width:60px; background:#f1f5f9d9; border:1px dashed #94a3b8;
+  color:#475569; font-size:12px; }
+.ch-studio-handle { position:absolute; width:11px; height:11px; border-radius:2px;
+  background:#fff; border:2px solid #2071c9; z-index:20; }
+.ch-studio-handle-nw { top:-6px; left:-6px; cursor:nwse-resize; }
+.ch-studio-handle-ne { top:-6px; right:-6px; cursor:nesw-resize; }
+.ch-studio-handle-sw { bottom:-6px; left:-6px; cursor:nesw-resize; }
+.ch-studio-handle-se { bottom:-6px; right:-6px; cursor:nwse-resize; }
+.ch-studio-handle-n { top:-6px; left:50%; transform:translateX(-50%); cursor:ns-resize; }
+.ch-studio-handle-s { bottom:-6px; left:50%; transform:translateX(-50%); cursor:ns-resize; }
+.ch-studio-handle-w { left:-6px; top:50%; transform:translateY(-50%); cursor:ew-resize; }
+.ch-studio-handle-e { right:-6px; top:50%; transform:translateY(-50%); cursor:ew-resize; }
+.ch-studio-object.selected { touch-action:none; }
+
+.ch-studio-exact-preview { display:none; width:100%; max-width:1500px; margin:auto; }
+.ch-studio-exact-preview img { width:100% !important; height:auto !important; display:block; }
+.ch-studio-hint { color:#64748b; font-size:.77rem; padding:.6rem 0; }
+.ch-studio-export { margin-top:1.2rem; }
+.ch-studio-export .card-body { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.6rem 1rem; }
+.ch-studio-export .card-header { grid-column:1/-1; }
+.ch-studio-export .card-body > .shiny-html-output,
+.ch-studio-export .card-body > pre,
+.ch-studio-export .card-body > table { grid-column:1/-1; }
+@media(max-width:900px) {
+  .ch-studio-grid { grid-template-columns:1fr; }
+  .ch-studio-sidebar { position:relative; height:auto; max-height:45vh; top:0;
+    border-right:0; border-bottom:1px solid #e2e8f0; }
+  .ch-studio-viewport { padding:.4rem; min-height:300px; }
+  .ch-studio-main { padding:.7rem; }
+  .ch-studio-export .card-body { display:block; }
+}
+
+.ch-studio-exact-preview #vista img { cursor:default; }
+
+/* Phase 8.1.1: self-contained, non-overlapping Studio workspace.
+   Word cards and their DOCX preview keep their original layout. */
+.ch-studio {
+  display:flex; flex-direction:column; min-height:520px;
+  height:calc(100dvh - 188px); max-height:1150px; overflow:hidden;
+}
+.ch-studio-toolbar {
+  position:relative; top:auto; flex:0 0 auto; z-index:2;
+  border-radius:.85rem .85rem 0 0; box-shadow:none;
+}
+.ch-studio-grid {
+  --ch-studio-sidebar-width:350px;
+  flex:1 1 auto; min-height:0; overflow:hidden; align-items:stretch;
+  grid-template-columns:var(--ch-studio-sidebar-width) 7px minmax(0,1fr);
+}
+.ch-studio-sidebar {
+  position:relative; top:auto; min-height:0; height:auto; padding:0;
+  display:flex; flex-direction:column; overflow:hidden;
+}
+.ch-studio-sidebar-tabs {
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px;
+  flex:0 0 auto; padding:10px 10px 6px; background:white;
+  border-bottom:1px solid #e2e8f0;
+}
+.ch-studio-tab {
+  appearance:none; border:1px solid transparent; background:#f1f5f9;
+  border-radius:7px; padding:8px 2px; color:#475569;
+  font-size:.81rem; font-weight:650; cursor:pointer; white-space:nowrap;
+}
+.ch-studio-tab.is-active {background:#e7f2e5; border-color:#9ec88b; color:#146a40;}
+.ch-studio-tab:focus-visible, .ch-studio-sidebar-splitter:focus-visible {
+  outline:3px solid #3c86cf; outline-offset:-2px;
+}
+.ch-studio-sidebar-body {flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; padding:10px 12px 18px;}
+.ch-studio-pane:not(.is-active) {display:none !important;}
+.ch-studio-sidebar-splitter {
+  width:7px; min-height:0; cursor:col-resize; background:#e4eaf0;
+  border-left:1px solid #d4dce5; border-right:1px solid #d4dce5;
+}
+.ch-studio-sidebar-splitter:hover, .ch-studio-sidebar-splitter:focus-visible {background:#8bbbdc;}
+.ch-studio-main {
+  display:flex; flex-direction:column; min-height:0;
+  overflow:hidden; padding:10px 14px 5px;
+}
+.ch-studio-canvas-head {flex:0 0 auto; margin-bottom:7px;}
+.ch-studio-viewport {
+  flex:1 1 auto; min-height:0; overflow:auto; padding:10px;
+  justify-content:flex-start;
+}
+.ch-studio-canvas-shell {flex:0 0 auto;}
+.ch-studio-exact-preview {flex:0 0 auto;}
+.ch-studio-hint {flex:0 0 auto; padding:5px 0 2px; font-size:.72rem;}
+.ch-studio-section {padding:.55rem .1rem .85rem;}
+/* Full-width native selects remain usable without wrapping or collapsing
+   when the user opens Source in the narrow Data sidebar. */
+.ch-studio-sidebar .campo-fila {
+  grid-template-columns:minmax(0,1fr); gap:.35rem;
+  overflow-wrap:anywhere;
+}
+.ch-studio-sidebar .campo-fila .campo-nombre {padding-top:0;}
+.ch-studio-sidebar .campo-fila .shiny-input-container select {width:100%;}
+.ch-studio-sidebar .form-control,
+.ch-studio-sidebar .form-select,
+.ch-studio-sidebar .selectize-input {min-width:0;}
+.ch-studio-sidebar .ch-studio-section .shiny-input-container {min-width:0;}
+.ch-studio-sidebar .ch-studio-section .campo-fila select {width:100%; min-width:0;}
+/* One export card is reused. Word keeps this card in the ordinary document flow. */
+.ch-studio-export-close {display:none;}
+body.ch-studio-image-active .ch-studio-export {display:none;}
+body.ch-studio-image-active .ch-studio-export.is-studio-drawer {
+  display:block; position:fixed; z-index:1050;
+  right:14px; top:95px; width:min(490px,calc(100vw - 28px));
+  max-height:calc(100dvh - 110px); overflow:auto;
+  box-shadow:0 12px 45px #1e293b45; border:1px solid #cbd5e1;
+}
+body.ch-studio-image-active .ch-studio-export.is-studio-drawer .card-body {display:block;}
+body.ch-studio-image-active .ch-studio-export.is-studio-drawer .ch-studio-export-close {
+  display:block; position:absolute; right:10px; top:9px; z-index:3;
+}
+body.ch-studio-image-active .ch-studio-export.is-studio-drawer .card-header {padding-right:60px;}
+@media(max-width:900px) {
+  .ch-studio {height:calc(100dvh - 170px); min-height:490px;}
+  .ch-studio-grid {grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(160px,34%) minmax(0,1fr);}
+  .ch-studio-sidebar {min-height:0; height:auto; max-height:none; border-right:0; border-bottom:1px solid #e2e8f0;}
+  .ch-studio-sidebar-splitter {display:none;}
+  .ch-studio-main {min-height:0; padding:7px;}
+  .ch-studio-viewport {min-height:0;}
+  .ch-studio-toolbar {gap:.4rem; padding:.45rem .6rem;}
+  .ch-studio-tools .btn, .ch-studio-toolbar-right .btn {padding:.28rem .5rem;}
+}
+/* Phase 8.1.2: one compact source editor for every marker in a text object. */
+.ch-studio-sources-heading {
+  font-size:.84rem; font-weight:650; color:#24533c;
+  margin:12px 0 8px; display:flex; gap:7px; align-items:center;
+}
+.ch-studio-source-item {
+  padding:10px 11px 2px; margin-bottom:8px;
+  border:1px solid #e1e8ed; border-radius:9px; background:#f8fafc;
+  min-width:0;
+}
+.ch-studio-source-label {
+  font-family:ui-monospace,monospace; color:#197643;
+  font-size:.79rem; font-weight:650; overflow-wrap:anywhere; margin-bottom:5px;
+}
+.ch-studio-source-item .shiny-input-container {width:100% !important; max-width:100%;}
+.ch-studio-field-actions {min-width:0;}
+
+/* Phase 8.2: contextual Office-like formatting; certificate editor only. */
+.ch-studio-formatbar {
+  display:none; flex:0 0 auto; align-items:center; gap:7px;
+  min-height:51px; padding:7px 12px; background:#f8fafc;
+  border-bottom:1px solid #e2e8f0; flex-wrap:wrap;
+}
+.ch-studio-formatbar.is-visible {display:flex;}
+.ch-studio-format-label {color:#146a40; font-weight:700; font-size:.8rem; margin-right:4px;}
+.ch-studio-format-font {width:175px !important; max-width:40vw; min-height:34px !important; padding:4px 26px 4px 8px; font-size:.84rem;}
+.ch-studio-format-size {width:72px !important; min-height:34px !important; padding:4px 7px; font-size:.84rem;}
+.ch-studio-format-btn {background:white; color:#334155; border:1px solid #cbd5e1;
+  border-radius:6px; min-width:34px; height:34px; cursor:pointer; display:inline-flex;
+  justify-content:center; align-items:center; padding:4px 8px;}
+.ch-studio-format-btn:hover {background:#edf5fc;}
+.ch-studio-format-btn.is-active, .ch-studio-format-btn[aria-pressed="true"] {
+  background:#dbeafe; border-color:#60a5fa; color:#1d4ed8;
+}
+.ch-studio-format-btn:focus-visible, .ch-studio-formatbar select:focus-visible,
+.ch-studio-formatbar input:focus-visible {outline:2px solid #2563eb;outline-offset:2px;}
+.ch-studio-format-separator {height:25px; border-left:1px solid #cbd5e1; margin:0 3px;}
+.ch-studio-format-color-label {font-size:.8rem; font-weight:600; margin:0;}
+#studio_font_color {width:34px;height:34px;cursor:pointer;border:1px solid #cbd5e1;border-radius:6px;padding:2px;background:white;}
+.ch-studio-format-hint {margin-left:auto; font-size:.73rem;color:#64748b;}
+.ch-studio-sr-only {position:absolute !important; width:1px;height:1px; padding:0;
+  margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}
+.ch-studio-object.is-editing {cursor:text; touch-action:auto; border:1.5px solid #2563eb;z-index:25;}
+.ch-studio-object.is-editing .ch-studio-object-text {
+  pointer-events:auto; user-select:text; cursor:text; touch-action:auto;
+  white-space:pre-wrap; outline:none; min-width:1.5em; min-height:1.15em;
+  background:#eff6ff66; caret-color:#1d4ed8;
+}
+.ch-studio-object.is-editing .ch-studio-handle {display:none;}
+@media(max-width:900px) {
+  .ch-studio-formatbar {gap:5px; padding:5px 8px;}
+  .ch-studio-format-font {width:140px !important;}
+  .ch-studio-format-hint {display:none;}
+}
+
+/* Phase 8.2.1 — Shared mode switch and maximum workspace for certificates.
+   Word keeps its established cards; both share only the compact mode header. */
+.ch-template-workspace { max-width:none; }
+.ch-workspace-header {
+  display:flex; align-items:center; flex-wrap:wrap; gap:.35rem .9rem;
+  background:#fff; border:1px solid #e2e8f0; border-radius:.75rem .75rem 0 0;
+  padding:.45rem .7rem; margin-bottom:0; min-height:52px;
+}
+.ch-workspace-brand { font-size:.9rem; color:#146a40; font-weight:750; white-space:nowrap; }
+.ch-workspace-type-switch .shiny-input-container {width:auto !important; margin:0 !important;}
+.ch-workspace-type-switch .shiny-options-group {display:flex; gap:3px;}
+.ch-workspace-type-switch .form-check {padding:0; margin:0 !important;}
+.ch-workspace-type-switch .form-check-input {position:absolute; opacity:0; width:1px;height:1px;}
+.ch-workspace-type-switch .form-check-label {display:block; cursor:pointer; padding:5px 10px;
+  border-radius:6px; border:1px solid transparent; background:#f1f5f9; color:#334155;
+  font-weight:650; font-size:.8rem; white-space:nowrap;}
+.ch-workspace-type-switch .form-check-input:checked + .form-check-label {
+  background:#e7f2e5; border-color:#9ec88b; color:#146a40;
+}
+.ch-workspace-type-switch .form-check-input:focus-visible + .form-check-label {
+  outline:2px solid #2563eb; outline-offset:2px;
+}
+.ch-workspace-header > div[data-display-if] {flex:1 1 auto; min-width:0;}
+.ch-workspace-header .ch-studio-toolbar {
+  border:0; border-radius:0; box-shadow:none; background:transparent;
+  padding:0; gap:.3rem .5rem; min-height:0; display:flex; flex:1;
+}
+.ch-workspace-header .ch-studio-tools {margin:auto; gap:4px;}
+.ch-workspace-header .ch-studio-toolbar-right {margin-left:auto; gap:4px;}
+.ch-workspace-header .ch-studio-tools .btn,
+.ch-workspace-header .ch-studio-toolbar-right .btn {padding:.3rem .55rem; font-size:.73rem;}
+.ch-workspace-header .ch-studio-toolbar-right .form-check {margin:0 .2rem 0 0; font-size:.85rem;}
+.ch-workspace-header .ch-studio-toolbar-right .shiny-input-container {margin:0 !important;}
+body.ch-studio-image-active .ch-studio {
+  height:calc(100dvh - 154px); max-height:none; min-height:480px;
+  border-top:0; border-radius:0 0 .75rem .75rem;
+}
+body.ch-studio-image-active .ch-studio-grid {
+  --ch-studio-sidebar-width:300px; min-height:0;
+}
+.ch-studio-sidebar-tabs {padding:6px 7px 5px; gap:4px;}
+.ch-studio-tab {padding:6px 2px;}
+.ch-studio-sidebar-body {padding:7px 10px 12px;}
+.ch-studio-section {padding:.4rem .1rem .65rem; margin-bottom:.35rem;}
+.ch-studio-main {padding:5px 8px 4px;}
+.ch-studio-canvas-head {align-items:center; margin-bottom:5px; gap:6px; min-height:36px;}
+.ch-studio-row-control {display:flex; align-items:center; gap:7px;}
+.ch-studio-row-control label {margin:0; font-size:.78rem; font-weight:650;}
+.ch-studio-row-control .shiny-input-container {margin:0 !important; width:74px !important;}
+.ch-studio-row-control input {min-height:32px; padding:4px 7px;}
+.ch-studio-row-control .shiny-text-output {font-size:.75rem;color:#64748b;}
+.ch-studio-zoom .btn {padding:.25rem .48rem; min-height:31px;}
+.ch-studio-viewport {
+  padding:6px; overscroll-behavior:contain; touch-action:pan-x pan-y;
+  scrollbar-gutter:stable; min-height:0;
+}
+.ch-studio-canvas-shell {max-width:none;}
+.ch-studio-exact-preview {max-width:none;}
+.ch-studio-formatbar {min-height:42px; padding:4px 10px; gap:5px;}
+.ch-studio-formatbar .ch-studio-format-hint {display:none;}
+.ch-studio-hint.ch-studio-sr-only {padding:0; margin:0;}
+.ch-studio-object-text {text-align-last:auto;}
+@media(max-width:1100px) {
+  .ch-workspace-header {gap:5px; padding:6px;}
+  .ch-workspace-header > div[data-display-if] {flex-basis:100%;}
+  body.ch-studio-image-active .ch-studio {height:calc(100dvh - 205px);}
+}
+@media(max-width:900px) {
+  body.ch-studio-image-active .ch-studio {height:calc(100dvh - 202px); min-height:480px;}
+  body.ch-studio-image-active .ch-studio-grid {grid-template-columns:minmax(0,1fr);
+    grid-template-rows:minmax(130px,30%) minmax(0,1fr);}
+  .ch-workspace-header .ch-studio-tools {margin:0;}
+}
+
+/* Phase 8.2.2: stable toolbar, selection and unobstructed export drawer. */
+body.ch-studio-image-active .ch-studio-formatbar {
+  display:flex; visibility:visible;
+}
+.ch-studio-formatbar[aria-disabled="true"] button,
+.ch-studio-formatbar[aria-disabled="true"] input,
+.ch-studio-formatbar[aria-disabled="true"] select {
+  opacity:.46; cursor:not-allowed;
+}
+/* Reserve space for generation results on wide displays rather than covering
+   the active certificate. Compact displays keep the existing overlay. */
+@media(min-width:1250px) {
+  body.ch-studio-image-active.ch-studio-export-open .ch-studio {
+    margin-right:390px;
+    transition:margin-right .12s ease-out;
+  }
+  body.ch-studio-image-active .ch-studio-export.is-studio-drawer {
+    width:375px; top:155px; right:12px;
+    max-height:calc(100dvh - 170px);
+  }
+}
+/* Explicitly separate the design and settings operations; retain native
+   Shiny file inputs and their ids (no hidden upload workflow). */
+.ch-studio-details:has(#up_diseno) {
+  padding:8px 10px 12px;
+  border:1px solid #e2e8f0;
+  border-radius:8px;
+}
+.ch-studio-details:has(#up_diseno) > .shiny-input-container,
+.ch-studio-details:has(#up_diseno) > a.btn {
+  display:block; width:100%; margin:12px 0 16px;
+}
+.ch-studio-details:has(#up_diseno) .input-group {min-width:0;}
+.ch-studio-details:has(#up_diseno) .form-control {min-width:0;}

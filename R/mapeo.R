@@ -156,6 +156,7 @@ mapear_datos <- function(datos, campos, mapeo) {
 }
 
 guardar_config <- function(mapeo, elementos = list(), archivo) {
+  elementos <- .normalizar_elementos_diseno(elementos)
   jsonlite::write_json(list(version = 1, mapeo = mapeo, elementos = elementos), archivo,
                        auto_unbox = TRUE, pretty = TRUE)
   invisible(archivo)
@@ -163,7 +164,7 @@ guardar_config <- function(mapeo, elementos = list(), archivo) {
 
 leer_config <- function(archivo) {
   x <- jsonlite::read_json(archivo, simplifyVector = FALSE)
-  els <- lapply(x$elementos %||% list(), function(e)
-    do.call(diseno_imagen, e[intersect(names(e), names(formals(diseno_imagen)))]))
+  els <- .normalizar_elementos_diseno(lapply(x$elementos %||% list(),
+    .leer_elemento_diseno))
   list(mapeo = x$mapeo %||% list(), elementos = els)
 }

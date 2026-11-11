@@ -5,8 +5,11 @@
 \title{Create a design element for an image template}
 \usage{
 diseno_imagen(texto, x = 50, y = 50, tam = 24, color = "#000000",
-  alineacion = c("centro", "izquierda", "derecha"), fuente = "serif",
-  negrita = FALSE, cursiva = FALSE, ancho = 0, tipo = c("texto", "qr"))
+  alineacion = c("centro", "izquierda", "derecha", "justificado"), fuente = "serif",
+  negrita = FALSE, cursiva = FALSE, ancho = 0, tipo = c("texto", "qr", "imagen"),
+  image_width = 20, image_height = 25, image_fit = c("fit", "fill"),
+  qr_fondo = c("white", "transparent"), id = NULL,
+  alto_texto = 0)
 }
 \arguments{
 \item{texto}{Fixed text and/or text with fields \code{{{...}}}.}
@@ -17,7 +20,7 @@ diseno_imagen(texto, x = 50, y = 50, tam = 24, color = "#000000",
 
 \item{color}{Hexadecimal color.}
 
-\item{alineacion}{"centro", "izquierda" or "derecha".}
+\item{alineacion}{"centro", "izquierda", "derecha" or "justificado".}
 
 \item{fuente}{"serif", "sans", "mono" or an installed font name.}
 
@@ -25,7 +28,22 @@ diseno_imagen(texto, x = 50, y = 50, tam = 24, color = "#000000",
 
 \item{ancho}{Maximum block width in percent (0 = no wrapping).}
 
-\item{tipo}{\code{"texto"} (default) or \code{"qr"}: draws a QR code of \code{texto}.}
+\item{alto_texto}{Minimum height of a Text box in percent of the background
+height (0 = automatic). Only controls the editor frame; text remains
+vertically centered, so resizing the frame does not distort the font.}
+
+\item{tipo}{\code{"texto"} (default), \code{"qr"}, or \code{"imagen"}.}
+
+\item{image_width, image_height}{Width and height of an Image box as a
+percentage of the background's width and height respectively.}
+
+\item{image_fit}{\code{"fit"} shows the complete picture; \code{"fill"} crops to the
+box. Both preserve aspect ratio.}
+
+\item{qr_fondo}{QR background, \code{"white"} (legacy default) or \code{"transparent"}.}
+
+\item{id}{Stable identifier for editing this element. Automatically generated
+if omitted. It is independent of the element's position in a list.}
 }
 \value{
 List describing the element.
