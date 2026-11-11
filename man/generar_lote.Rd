@@ -23,7 +23,7 @@ generar_lote(datos, plantilla, dir_salida = "salida",
 
 \item{patron_nombre}{File name pattern, e.g. \code{"{{n}}_{{nombre}}"}.}
 
-\item{elementos}{Text design (images only; see \code{diseno_imagen()}).}
+\item{elementos}{Certificate design (Text, QR and Image; see \code{diseno_imagen()}).}
 
 \item{progreso}{Optional \verb{function(i, n)} to report progress.}
 

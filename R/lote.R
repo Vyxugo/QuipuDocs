@@ -7,7 +7,7 @@
 #' @param dir_salida Output folder.
 #' @param formatos Word: "docx" and/or "pdf". Image: "png" and/or "pdf".
 #' @param patron_nombre File name pattern, e.g. `"{{n}}_{{nombre}}"`.
-#' @param elementos Text design (images only; see `diseno_imagen()`).
+#' @param elementos Certificate design (Text, QR and Image; see `diseno_imagen()`).
 #' @param progreso Optional `function(i, n)` to report progress.
 #' @param comprimir If `TRUE`, also creates a .zip.
 #' @param qr_tam_cm Side of QR codes in Word templates, in cm.
@@ -106,6 +106,26 @@ generar_lote <- function(datos, plantilla, dir_salida = "salida", formatos = NUL
   if (tipo == "imagen" && !length(elementos)) stop("The text design (elements) is missing.", call. = FALSE)
 
   campos <- if (tipo == "word") campos_plantilla(plantilla) else unique(unlist(lapply(elementos, function(e) campos_en_texto(e$texto))))
+  # The public batch API also accepts a raw table read by leer_datos().
+  # With no explicit mapping, match embedded-cell references by field name.
+  # Shiny/mapear_datos() already supplies these references and takes priority.
+  if (tipo == "imagen" && is.null(attr(datos, "chasqui_image_refs"))) {
+    emb <- attr(datos, "chasqui_embedded_images")
+    if (is.data.frame(emb) && nrow(emb)) {
+      fotos <- unique(unlist(lapply(elementos, function(el)
+        if (identical(el$tipo, "imagen")) campos_en_texto(el$texto) else character())))
+      posibles <- match(fotos, normalizar_nombre(names(datos)))
+      referencias <- lapply(which(!is.na(posibles)), function(j) {
+        subset <- emb[emb$column == posibles[[j]] & emb$status == "available" &
+          !is.na(emb$data_row), , drop = FALSE]
+        if (!nrow(subset)) return(subset)
+        subset$field <- fotos[[j]]
+        subset
+      })
+      referencias <- Filter(function(x) nrow(x) > 0L, referencias)
+      if (length(referencias)) attr(datos, "chasqui_image_refs") <- do.call(rbind, referencias)
+    }
+  }
   chk <- validar_datos(datos, campos)
   avisos <- character()
   if (!chk$ok) avisos <- c(avisos, paste0("Fields without a column in the table (they will be empty): ", paste(chk$faltan, collapse = ", ")))
@@ -144,7 +164,9 @@ generar_lote <- function(datos, plantilla, dir_salida = "salida", formatos = NUL
   if ("pdf" %in% formatos) dir.create(d_pdf, showWarnings = FALSE)
   if (tipo == "imagen" && "png" %in% formatos) dir.create(d_png, showWarnings = FALSE)
 
-  if (tipo == "word" && any(.tipos_render_campos(campos, render_as) == "image")) {
+  requiere_imagenes <- if (tipo == "word") any(.tipos_render_campos(campos, render_as) == "image") else
+    any(vapply(elementos, function(e) identical(e$tipo, "imagen"), logical(1)))
+  if (requiere_imagenes) {
     if (is.null(image_cache_dir)) {
       image_cache_dir <- crear_cache_imagenes()
       on.exit(limpiar_cache_imagenes(image_cache_dir), add = TRUE)
@@ -171,7 +193,8 @@ generar_lote <- function(datos, plantilla, dir_salida = "salida", formatos = NUL
         filas_docx <- c(filas_docx, indices[i])
         if ("docx" %in% formatos) archivos <- c(archivos, f)
       } else {
-        img <- renderizar_imagen(plantilla, elementos, v)
+        img <- renderizar_imagen(plantilla, elementos, v,
+          image_cache_dir = image_cache_dir, allow_local_images = allow_local_images)
         if ("png" %in% formatos) {
           f <- file.path(d_png, paste0(nombres[i], ".png")); magick::image_write(img, f, format = "png"); archivos <- c(archivos, f)
         }

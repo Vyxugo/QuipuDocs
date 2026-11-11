@@ -19,7 +19,11 @@ server <- function(input, output, session) {
   rv <- reactiveValues(datos = NULL, plantilla = NULL, tipo = NULL, campos_word = character(),
                        elementos = list(), resultado = NULL, plantilla_orig = NULL,
                        heredar = list(), manual = NULL, man_ver = 0,
-                       render_import = list(), fuente_render = list())
+                       render_import = list(), fuente_render = list(),
+                       selected_element_id = NULL, studio_deselected = FALSE,
+                       studio_sources = list(), studio_explicit = character(),
+                       studio_manuals = list(), studio_last_seq = list(),
+                       studio_epoch = 0L, studio_latest_field = NULL)
   S <- req
   hay_lo <- nzchar(buscar_soffice())
   # The optional viewer's third-party code must be bundled locally. Never
@@ -103,18 +107,28 @@ server <- function(input, output, session) {
   }
   etiquetas <- function(els) {
     if (!length(els)) return(character())
-    stats::setNames(as.character(seq_along(els)),
-                    vapply(seq_along(els), function(i) paste0(i, ". ", if (identical(els[[i]]$tipo, "qr")) "[QR] " else "", substr(gsub("\n", " ", els[[i]]$texto), 1, 32)), character(1)))
+    stats::setNames(vapply(els, function(e) e$id, character(1)),
+                    vapply(seq_along(els), function(i) paste0(i, ". ", if (identical(els[[i]]$tipo, "qr")) "[QR] " else
+                      if (identical(els[[i]]$tipo, "imagen")) "[Image] " else "", substr(gsub("\n", " ", els[[i]]$texto), 1, 32)), character(1)))
   }
   aviso <- function(msg, tipo = "error") showNotification(msg, type = tipo, duration = 8)
   opciones_col <- function(cols) c("— Type it by hand —" = MANUAL, "— Today's date (automatic) —" = HOY,
                                     "— Pick a date (calendar) —" = FECHA, stats::setNames(cols, cols))
 
+  # A geometry/style change does not change the marker set. Keeping this
+  # separately avoids rebuilding Data controls and remapping Excel on every
+  # drag, resize, font change or QR background adjustment.
+  studio_fields <- reactiveVal(character())
+  observeEvent(rv$elementos, {
+    fields <- unique(unlist(lapply(rv$elementos,
+      function(e) campos_en_texto(e$texto)), use.names = FALSE))
+    fields <- setdiff(fields, .oculto)
+    if (!identical(fields, isolate(studio_fields()))) studio_fields(fields)
+  }, ignoreNULL = FALSE)
   campos <- reactive({
     S(rv$plantilla)
-    cp <- if (identical(rv$tipo, "word")) rv$campos_word
-          else unique(unlist(lapply(rv$elementos, function(e) campos_en_texto(e$texto))))
-    setdiff(cp, .oculto)
+    if (identical(rv$tipo, "word")) setdiff(rv$campos_word, .oculto)
+    else studio_fields()
   })
 
   poner_plantilla <- function(ruta, tipo) {
@@ -125,6 +139,14 @@ server <- function(input, output, session) {
     }
     rv$render_import <- list()
     rv$fuente_render <- list()
+    if (!identical(rv$plantilla, ruta) || !identical(rv$tipo, tipo)) {
+      rv$studio_sources <- list()
+      rv$studio_explicit <- character()
+      rv$studio_manuals <- list()
+      rv$studio_last_seq <- list()
+      rv$studio_epoch <- rv$studio_epoch + 1L
+      rv$studio_latest_field <- NULL
+    }
     rv$plantilla <- ruta; rv$plantilla_orig <- ruta; rv$tipo <- tipo
     updateRadioButtons(session, "tipo", selected = tipo)
     if (tipo == "word") refrescar_edicion()
@@ -147,6 +169,12 @@ server <- function(input, output, session) {
       manual  = { S(rv$manual); rv$manual })
     rv$datos <- d
   }
+  # A new spreadsheet defines a new mapping generation. Late responses from
+  # selectors belonging to the previous table must never change this table.
+  observeEvent(rv$datos, {
+    rv$studio_epoch <- rv$studio_epoch + 1L
+    rv$studio_last_seq <- list()
+  }, ignoreInit = TRUE)
   observeEvent(input$cargar, {
     # A failed reload must not silently leave a previous spreadsheet active.
     rv$datos <- NULL
@@ -191,11 +219,12 @@ server <- function(input, output, session) {
               " columns: ", paste(names(rv$datos), collapse = ", ")),
             if (n_fotos > 0L) p(class = "text-muted",
               paste0(n_fotos, " embedded cell image(s) detected. ",
-                     "These pictures can be mapped to Word Image fields.")))
+                     "These pictures can be mapped to Word or certificate Image fields.")))
   })
   observeEvent(rv$datos, {
     n <- nrow(rv$datos)
     updateNumericInput(session, "fila_prev", max = n, value = 1)
+    updateNumericInput(session, "fila_prev_word", max = n, value = 1)
     updateSelectizeInput(session, "el_campo", choices = unique(c(normalizar_nombre(names(rv$datos)), "hoy", "n")))
   })
 
@@ -361,19 +390,28 @@ server <- function(input, output, session) {
     tryCatch(chasqui:::.ubicaciones_campos_word(rv$plantilla),
              error = function(e) list())
   })
-  output$mapeo <- renderUI({
+  mapping_ui <- reactive({
     if (is.null(rv$plantilla)) return(p(class = "text-muted", "Choose a template."))
     cp <- campos()
     if (!length(cp)) return(p(class = "text-muted", "The template has no {{...}} fields yet."))
-    cols <- isolate(names(rv$datos))
+    cols <- names(rv$datos)
     ch <- opciones_col(cols)
-    auto <- tryCatch(mapeo_automatico(cp, cols), error = function(e) list())
+    auto <- tryCatch(if (identical(rv$tipo, "imagen"))
+      chasqui:::.studio_sugerencias(cp, cols) else mapeo_automatico(cp, cols),
+      error = function(e) list())
     tagList(lapply(cp, function(x) {
       tryCatch({
         prev <- isolate(input[[paste0("map_", x)]])
         h <- isolate(rv$heredar[[x]])
-        sel <- if (!is.null(prev) && prev %in% ch) prev else if (!is.null(h) && isTRUE(h$sel %in% ch)) h$sel else (auto[[x]] %||% MANUAL)
-        man <- isolate(input[[paste0("man_", x)]]) %||% h$man %||% ""
+        sel <- if (identical(rv$tipo, "imagen"))
+          chasqui:::.studio_fuente_efectiva(x, isolate(rv$studio_sources), cols)
+        else if (!is.null(prev) && prev %in% ch) prev
+        else if (!is.null(h) && isTRUE(h$sel %in% ch)) h$sel
+        else (auto[[x]] %||% MANUAL)
+        if (!sel %in% unname(ch)) sel <- MANUAL
+        man <- if (identical(rv$tipo, "imagen"))
+          isolate(rv$studio_manuals[[x]]) %||% ""
+        else isolate(input[[paste0("man_", x)]]) %||% h$man %||% ""
         fec <- isolate(input[[paste0("fec_", x)]]) %||% Sys.Date()
         largo <- x %in% c("cuerpo", "detalle", "asunto", "descripcion", "texto", "body", "detail", "subject", "description", "text")
         tip <- isolate(input[[paste0("render_", x)]]) %||%
@@ -391,7 +429,8 @@ server <- function(input, output, session) {
           div(class = "campo-nombre", paste0("{{", x, "}}")),
           div(
             selectInput(paste0("map_", x), "Source", choices = ch,
-                        selected = sel, width = "100%"),
+                        selected = sel, width = "100%",
+                        selectize = !identical(rv$tipo, "imagen")),
             if (identical(rv$tipo, "word")) tagList(
               selectInput(paste0("render_", x), "Render as",
                 choices = c("Text" = "text", "QR code" = "qr",
@@ -427,16 +466,122 @@ server <- function(input, output, session) {
             p(class = "small text-danger mb-0", "This field could not be shown: ", conditionMessage(e))))
     }))
   })
+  output$mapeo <- renderUI({
+    if (!identical(rv$tipo, "word")) return(NULL)
+    mapping_ui()
+  })
+  output$studio_mapeo <- renderUI({
+    if (!identical(rv$tipo, "imagen")) return(NULL)
+    mapping_ui()
+  })
+  # Mapping inputs must exist even when their accordion is collapsed.
+  outputOptions(output, "studio_mapeo", suspendWhenHidden = FALSE)
 
   observeEvent(rv$datos, {
     cp <- campos(); cols <- names(rv$datos)
-    ch <- opciones_col(cols); auto <- tryCatch(mapeo_automatico(cp, cols), error = function(e) list())
-    for (x in cp) tryCatch({
+    ch <- opciones_col(cols)
+    auto <- tryCatch(mapeo_automatico(cp, cols), error = function(e) list())
+    # Word keeps its original source controls. Certificate sources are kept in
+    # sync by a lightweight browser message, not repeated updateSelectInput()
+    # calls that interrupt an open dropdown.
+    if (identical(rv$tipo, "word")) for (x in cp) tryCatch({
       prev <- input[[paste0("map_", x)]]
-      conserva <- !is.null(prev) && (prev %in% c(cols, HOY, FECHA) || (identical(prev, MANUAL) && nzchar(input[[paste0("man_", x)]] %||% "")))
-      updateSelectInput(session, paste0("map_", x), choices = ch, selected = if (conserva) prev else (auto[[x]] %||% MANUAL))
+      conserva <- !is.null(prev) && (prev %in% c(cols, HOY, FECHA) ||
+        (identical(prev, MANUAL) && nzchar(input[[paste0("man_", x)]] %||% "")))
+      sel <- if (conserva) prev else (auto[[x]] %||% MANUAL)
+      updateSelectInput(session, paste0("map_", x), choices = ch, selected = sel)
     }, error = function(e) NULL)
   }, ignoreNULL = FALSE)
+
+  # Each image-certificate marker has one authoritative source, shared by all
+  # objects referencing it. Data and Properties are views of the same mapping.
+  observe({
+    if (!identical(rv$tipo, "imagen") || is.null(rv$plantilla)) return()
+    cp <- campos()
+    cols <- names(rv$datos)
+    previous <- isolate(rv$studio_sources)
+    next_sources <- chasqui:::.studio_fuentes_iniciales(
+      cp, cols, previous, isolate(rv$studio_explicit))
+    if (!identical(next_sources, previous)) {
+      rv$studio_latest_field <- NULL
+      rv$studio_sources <- next_sources
+    }
+  })
+
+  # These actions are emitted only for actual user input, not when Shiny
+  # updates a dropdown programmatically. That avoids stale mapping feedback.
+  observeEvent(input$studio_mapping_action, {
+    if (!identical(rv$tipo, "imagen")) return()
+    a <- input$studio_mapping_action
+    # The browser may change a newly inserted marker before studio_fields
+    # flushes. Validate against the current objects, not a delayed UI cache.
+    available <- setdiff(unique(unlist(lapply(rv$elementos,
+      function(e) campos_en_texto(e$texto)), use.names = FALSE)), .oculto)
+    if (!is.list(a) || !is.character(a$field) || length(a$field) != 1L ||
+        is.na(a$field) || !a$field %in% available ||
+        !is.numeric(a$epoch) || length(a$epoch) != 1L ||
+        !identical(as.integer(a$epoch), as.integer(rv$studio_epoch))) return()
+    field <- a$field
+    if (!is.numeric(a$seq) || length(a$seq) != 1L ||
+        !is.finite(a$seq) || a$seq <= (rv$studio_last_seq[[field]] %||% 0)) return()
+    rv$studio_last_seq[[field]] <- a$seq
+    if (identical(a$kind, "source")) {
+      source <- a$value
+      # Reply even when rejected or unchanged, so the browser does not remain
+      # optimistic forever and a stale response cannot undo the last choice.
+      if (chasqui:::.studio_fuente_valida(field, source, available, names(rv$datos))) {
+        rv$studio_explicit <- union(rv$studio_explicit, field)
+        if (!identical(rv$studio_sources[[field]], source)) {
+          updated <- rv$studio_sources
+          updated[[field]] <- source
+          rv$studio_sources <- updated
+        }
+      }
+      requested_seq <- a$seq
+      requested_epoch <- rv$studio_epoch
+      # Capture all reactive values while the observer is running. onFlushed()
+      # runs AFTER the reactive flush, outside a reactive consumer; reading
+      # rv$studio_sources or rv$datos inside its callback throws and can leave
+      # the entire Shiny UI in its busy/disabled state.
+      acknowledged_source <- chasqui:::.studio_fuente_efectiva(
+        field, rv$studio_sources, names(rv$datos))
+      session$onFlushed(function() {
+        session$sendCustomMessage("chasqui_studio_mapping_ack", list(
+          field = field, seq = requested_seq,
+          epoch = requested_epoch, source = acknowledged_source))
+      }, once = TRUE)
+    } else if (identical(a$kind, "manual")) {
+      if (!is.character(a$value) || length(a$value) != 1L || is.na(a$value) ||
+          nchar(a$value, type = "bytes") > 50000L) return()
+      updated <- rv$studio_manuals
+      if (!identical(updated[[field]], a$value)) {
+        updated[[field]] <- a$value
+        rv$studio_manuals <- updated
+      }
+    }
+  })
+  # Send only the canonical values; do not rebuild or reinitialize native
+  # dropdowns. The client ignores state older than its newest local selection.
+  observeEvent(list(rv$studio_sources, rv$studio_epoch, names(rv$datos), campos()), {
+    if (!identical(rv$tipo, "imagen")) return()
+    cp <- campos()
+    sources <- stats::setNames(lapply(cp, function(field)
+      chasqui:::.studio_fuente_efectiva(field, rv$studio_sources, names(rv$datos))), cp)
+    state <- list(sources = sources, last_seq = isolate(rv$studio_last_seq),
+      epoch = rv$studio_epoch)
+    session$onFlushed(function()
+      session$sendCustomMessage("chasqui_studio_mapping_state", state), once = TRUE)
+  })
+  observeEvent(rv$studio_manuals, {
+    if (!identical(rv$tipo, "imagen")) return()
+    for (field in names(rv$studio_manuals)) {
+      value <- rv$studio_manuals[[field]]
+      if (!identical(input[[paste0("man_", field)]], value))
+        updateTextInput(session, paste0("man_", field), value = value)
+      if (!identical(input[[paste0("studio_man_", field)]], value))
+        updateTextInput(session, paste0("studio_man_", field), value = value)
+    }
+  })
 
   # On source changes, refresh the initial suggestion without opening popups.
   # A manually selected type remains unchanged while the source is unchanged.
@@ -475,8 +620,13 @@ server <- function(input, output, session) {
   mapeo <- reactive({
     cp <- campos()
     stats::setNames(lapply(cp, function(x) {
-      o <- input[[paste0("map_", x)]] %||% MANUAL
-      m <- if (identical(o, MANUAL)) list(origen = "manual", valor = input[[paste0("man_", x)]] %||% "")
+      o <- if (identical(rv$tipo, "imagen"))
+        chasqui:::.studio_fuente_efectiva(x, rv$studio_sources, names(rv$datos))
+      else input[[paste0("map_", x)]] %||% MANUAL
+      m <- if (identical(o, MANUAL)) list(origen = "manual",
+        valor = if (identical(rv$tipo, "imagen"))
+          rv$studio_manuals[[x]] %||% ""
+        else input[[paste0("man_", x)]] %||% "")
       else if (identical(o, HOY)) list(origen = "hoy", valor = "")
       else if (identical(o, FECHA)) list(origen = "manual", valor = fecha_es(input[[paste0("fec_", x)]] %||% Sys.Date()))
       else list(origen = "columna", valor = o)
@@ -509,7 +659,10 @@ server <- function(input, output, session) {
   observeEvent(input$up_config, {
     cfg <- tryCatch(leer_config(input$up_config$datapath), error = function(e) { aviso(paste("Could not read the settings file:", conditionMessage(e))); NULL })
     if (is.null(cfg)) return()
-    if (length(cfg$elementos) && identical(rv$tipo, "imagen")) rv$elementos <- cfg$elementos
+    if (length(cfg$elementos) && identical(rv$tipo, "imagen")) {
+      rv$selected_element_id <- NULL
+      rv$elementos <- chasqui:::.normalizar_elementos_diseno(cfg$elementos)
+    }
     cols <- names(rv$datos)
     rv$render_import <- list()
     for (x in intersect(names(cfg$mapeo), campos())) {
@@ -531,86 +684,370 @@ server <- function(input, output, session) {
       updateNumericInput(session, paste0("image_width_", x), value = m$image_width_cm %||% 5)
       if (identical(m$origen, "manual")) updateTextInput(session, paste0("man_", x), value = m$valor %||% "")
     }
+    if (identical(rv$tipo, "imagen")) {
+      imported <- list()
+      manual_values <- rv$studio_manuals
+      for (field in intersect(names(cfg$mapeo), campos())) {
+        mapping <- cfg$mapeo[[field]]
+        imported[[field]] <- if (identical(mapping$origen, "columna") &&
+          mapping$valor %in% names(rv$datos)) mapping$valor
+        else if (identical(mapping$origen, "hoy")) HOY else MANUAL
+        if (identical(mapping$origen, "manual"))
+          manual_values[[field]] <- mapping$valor %||% ""
+      }
+      rv$studio_explicit <- union(rv$studio_explicit, names(imported))
+      rv$studio_latest_field <- NULL
+      rv$studio_sources <- utils::modifyList(rv$studio_sources, imported)
+      rv$studio_manuals <- manual_values
+    }
     aviso("Settings loaded.", "message")
   })
   output$dl_config <- downloadHandler(
     filename = function() "chasqui_settings.json",
     content = function(file) guardar_config(mapeo(), rv$elementos, file))
 
+  output$studio_dl_config <- downloadHandler(
+    filename = function() "chasqui_settings.json",
+    content = function(file) guardar_config(mapeo(), rv$elementos, file))
+  observeEvent(input$studio_up_config, {
+    cfg <- tryCatch(leer_config(input$studio_up_config$datapath),
+      error = function(e) {aviso(conditionMessage(e)); NULL})
+    if (is.null(cfg)) return()
+    if (length(cfg$elementos) && identical(rv$tipo, "imagen")) {
+      rv$selected_element_id <- NULL
+      rv$elementos <- chasqui:::.normalizar_elementos_diseno(cfg$elementos)
+    }
+    cols <- names(rv$datos)
+    for (x in intersect(names(cfg$mapeo), campos())) {
+      m <- cfg$mapeo[[x]]
+      source <- if (identical(m$origen, "columna") && m$valor %in% cols)
+        m$valor else if (identical(m$origen, "hoy")) HOY else MANUAL
+      updateSelectInput(session, paste0("map_", x), selected = source)
+      if (identical(source, MANUAL))
+        updateTextInput(session, paste0("man_", x), value = m$valor %||% "")
+    }
+    if (identical(rv$tipo, "imagen")) {
+      imported <- list()
+      manual_values <- rv$studio_manuals
+      for (field in intersect(names(cfg$mapeo), campos())) {
+        mapping <- cfg$mapeo[[field]]
+        imported[[field]] <- if (identical(mapping$origen, "columna") &&
+          mapping$valor %in% names(rv$datos)) mapping$valor
+        else if (identical(mapping$origen, "hoy")) HOY else MANUAL
+        if (identical(mapping$origen, "manual"))
+          manual_values[[field]] <- mapping$valor %||% ""
+      }
+      rv$studio_explicit <- union(rv$studio_explicit, names(imported))
+      rv$studio_latest_field <- NULL
+      rv$studio_sources <- utils::modifyList(rv$studio_sources, imported)
+      rv$studio_manuals <- manual_values
+    }
+    aviso("Settings loaded.", "message")
+  })
+
   # -----------------------------------------------------------------------
   # IMAGE DESIGNER
   # -----------------------------------------------------------------------
+  # A selected element is tracked by immutable ID, never by list position.
+  # Only refresh the selector when its labels/IDs actually change. This avoids
+  # unnecessary UI updates when dragging sliders or editing appearance.
+  ultimas_etiquetas <- reactiveVal(NULL)
   observeEvent(rv$elementos, {
-    sel <- input$el_sel
-    ch <- etiquetas(rv$elementos)
-    if (!length(ch)) ch <- c("(no elements yet)" = "0")
-    if (is.null(sel) || !sel %in% ch) sel <- ch[[1]]
-    updateRadioButtons(session, "el_sel", choices = ch, selected = sel)
+    els <- chasqui:::.normalizar_elementos_diseno(rv$elementos)
+    if (!identical(els, rv$elementos)) {
+      rv$elementos <- els
+      return()
+    }
+    ch <- etiquetas(els)
+    ids <- unname(ch)
+    sel <- rv$selected_element_id
+    if (!length(ids)) sel <- NULL
+    else if (!is.null(sel) && !sel %in% ids) sel <- ids[[1L]]
+    else if (is.null(sel) && !isTRUE(rv$studio_deselected)) sel <- ids[[1L]]
+    if (!identical(rv$selected_element_id, sel)) rv$selected_element_id <- sel
+    if (!identical(ch, ultimas_etiquetas()) ||
+        !identical(isolate(input$el_sel) %||% "", sel %||% "")) {
+      ultimas_etiquetas(ch)
+      updateRadioButtons(session, "el_sel", choices = if (length(ch))
+        c("No selection" = "", ch) else c("(no elements yet)" = ""),
+        selected = sel %||% "")
+    }
   }, ignoreNULL = FALSE)
 
-  elegido <- reactive({
-    i <- suppressWarnings(as.integer(input$el_sel %||% ""))
-    if (is.na(i) || i < 1 || i > length(rv$elementos)) return(NULL)
-    i
-  })
+  elegido <- reactive(chasqui:::.indice_elemento_diseno(rv$elementos, rv$selected_element_id))
 
   observeEvent(input$el_sel, {
+    id <- input$el_sel
+    if (identical(id, "")) {
+      rv$studio_deselected <- TRUE
+      if (!is.null(rv$selected_element_id)) rv$selected_element_id <- NULL
+    } else if (!is.null(chasqui:::.indice_elemento_diseno(rv$elementos, id))) {
+      rv$studio_deselected <- FALSE
+      if (!identical(rv$selected_element_id, id)) rv$selected_element_id <- id
+    }
+  })
+
+  # Changing size or position never reconstructs the Source dropdowns.
+  # Only the selected object's identity, type or marker names do.
+  studio_field_context <- reactiveVal(list(id = NULL, fields = character(), type = NULL))
+  observe({
+    i <- elegido()
+    e <- if (is.null(i)) NULL else rv$elementos[[i]]
+    context <- list(id = e$id %||% NULL,
+      fields = chasqui:::.studio_campos_objeto(e), type = e$tipo %||% NULL)
+    if (!identical(context, isolate(studio_field_context())))
+      studio_field_context(context)
+  })
+
+  output$studio_source_select <- renderUI({
+    context <- studio_field_context()
+    if (is.null(context$id)) return(NULL)
+    fields <- context$fields
+    cols <- names(rv$datos)
+    if (!length(fields)) {
+      if (context$type %in% c("qr", "imagen")) return(tagList(
+        selectInput("studio_media_field", "Data source", choices = c(
+          "— Use literal content above —" = "", stats::setNames(cols, cols)),
+          selected = "", width = "100%", selectize = FALSE),
+        p(class = "text-muted small", "Choose a column to create a linked field.")))
+      return(p(class = "text-muted small",
+        "Manual text. Use Insert dynamic field to link spreadsheet data."))
+    }
+    options <- opciones_col(cols)
+    tagList(
+      div(class = "ch-studio-sources-heading", icon("link"),
+        if (identical(context$type, "texto")) "Dynamic fields in this text" else "Data source"),
+      lapply(fields, function(field) {
+        chosen <- chasqui:::.studio_fuente_efectiva(
+          field, isolate(rv$studio_sources), cols)
+        if (!chosen %in% unname(options)) chosen <- MANUAL
+        div(class = "ch-studio-source-item",
+          tags$div(class = "ch-studio-source-label", paste0("{{", field, "}}")),
+          selectInput(paste0("studio_src_", field), "Value from", choices = options,
+                      selected = chosen, width = "100%", selectize = FALSE),
+          conditionalPanel(sprintf("input[%s] == %s",
+              as.character(jsonlite::toJSON(paste0("studio_src_", field), auto_unbox = TRUE)),
+              as.character(jsonlite::toJSON(MANUAL, auto_unbox = TRUE))),
+            textInput(paste0("studio_man_", field), "Manual value",
+              value = isolate(rv$studio_manuals[[field]]) %||% "", width = "100%")))
+      }),
+      if (length(fields) > 1L) p(class = "text-muted small",
+        "Each marker has one mapping shared by all objects. Fixed text stays unchanged."))
+  })
+
+  observeEvent(input$studio_media_action, {
+    a <- input$studio_media_action
+    if (!identical(rv$tipo, "imagen") || !is.list(a) ||
+        !is.character(a$id) || !is.character(a$field) ||
+        length(a$id) != 1L || length(a$field) != 1L ||
+        !a$field %in% names(rv$datos)) return()
+    i <- chasqui:::.indice_elemento_diseno(rv$elementos, a$id)
+    if (is.null(i) || !rv$elementos[[i]]$tipo %in% c("qr", "imagen")) return()
+    rv$elementos <- chasqui:::.actualizar_elemento_diseno(rv$elementos,
+      a$id, list(texto = paste0("{{", a$field, "}}")))
+  })
+
+  observeEvent(rv$selected_element_id, {
+    # Keep the radio input backing conditionalPanel(el_sel) in sync with the
+    # canvas, including deselect/reselect of the same object. Updating only
+    # when rv$elementos changes leaves Properties blank until an object moves.
+    current_id <- rv$selected_element_id %||% ""
+    updateRadioButtons(session, "el_sel", selected = current_id)
     i <- elegido(); S(i)
     e <- rv$elementos[[i]]
+    # Prevent old controls from overwriting the newly selected element while
+    # Shiny processes the update messages in this flush cycle.
+    for (id in c("el_tipo", "el_texto", "el_x", "el_y", "el_tam", "el_ancho", "el_alto_texto",
+                 "el_image_width", "el_image_height", "el_image_fit",
+                 "el_qr_fondo", "el_color"))
+      freezeReactiveValue(input, id)
     updateRadioButtons(session, "el_tipo", selected = e$tipo %||% "texto")
     updateTextAreaInput(session, "el_texto", value = e$texto)
     updateSliderInput(session, "el_x", value = e$x)
     updateSliderInput(session, "el_y", value = e$y)
     updateSliderInput(session, "el_tam", value = e$tam)
     updateSliderInput(session, "el_ancho", value = e$ancho %||% 0)
-    updateRadioButtons(session, "el_alin", selected = e$alineacion)
-    updateSelectizeInput(session, "el_fuente", choices = unique(c("serif", "sans", "mono", e$fuente)), selected = e$fuente)
-    updateCheckboxInput(session, "el_negrita", value = isTRUE(e$negrita))
-    updateCheckboxInput(session, "el_cursiva", value = isTRUE(e$cursiva))
+    updateSliderInput(session, "el_alto_texto", value = e$alto_texto %||% 0)
+    updateSliderInput(session, "el_image_width", value = e$image_width %||% 20)
+    updateSliderInput(session, "el_image_height", value = e$image_height %||% 25)
+    updateRadioButtons(session, "el_image_fit", selected = e$image_fit %||% "fit")
+    updateRadioButtons(session, "el_qr_fondo", selected = e$qr_fondo %||% "white")
     session$sendCustomMessage("setColor", e$color)
   })
 
-  observeEvent(list(input$el_tipo, input$el_texto, input$el_x, input$el_y, input$el_tam, input$el_ancho, input$el_color,
-                    input$el_alin, input$el_fuente, input$el_negrita, input$el_cursiva), {
+  observeEvent(list(input$el_tipo, input$el_texto, input$el_x, input$el_y, input$el_tam, input$el_ancho, input$el_alto_texto, input$el_color,
+                    input$el_image_width, input$el_image_height, input$el_image_fit,
+                    input$el_qr_fondo), {
     i <- elegido(); S(i)
     e <- rv$elementos[[i]]
     nuevo <- e
     nuevo$tipo <- input$el_tipo %||% e$tipo %||% "texto"
     nuevo$texto <- input$el_texto %||% e$texto
     nuevo$x <- input$el_x %||% e$x; nuevo$y <- input$el_y %||% e$y
-    nuevo$tam <- input$el_tam %||% e$tam; nuevo$ancho <- input$el_ancho %||% 0
-    nuevo$color <- input$el_color %||% e$color
-    nuevo$alineacion <- input$el_alin %||% e$alineacion
-    nuevo$fuente <- input$el_fuente %||% e$fuente
-    nuevo$negrita <- isTRUE(input$el_negrita); nuevo$cursiva <- isTRUE(input$el_cursiva)
-    if (!isTRUE(all.equal(nuevo, e))) rv$elementos[[i]] <- nuevo
+    # Text size and typography are owned by the contextual toolbar; the
+    # hidden QR slider must never overwrite the selected text's typography.
+    nuevo$tam <- if (identical(e$tipo, "qr")) input$el_tam %||% e$tam else e$tam
+    nuevo$ancho <- input$el_ancho %||% e$ancho %||% 0
+    nuevo$alto_texto <- input$el_alto_texto %||% e$alto_texto %||% 0
+    nuevo$color <- if (identical(e$tipo, "qr")) input$el_color %||% e$color else e$color
+    nuevo$alineacion <- e$alineacion
+    nuevo$fuente <- e$fuente
+    nuevo$negrita <- e$negrita; nuevo$cursiva <- e$cursiva
+    nuevo$image_width <- input$el_image_width %||% e$image_width %||% 20
+    nuevo$image_height <- input$el_image_height %||% e$image_height %||% 25
+    nuevo$image_fit <- input$el_image_fit %||% e$image_fit %||% "fit"
+    nuevo$qr_fondo <- input$el_qr_fondo %||% e$qr_fondo %||% "white"
+    # Validate a single object's change without touching other elements.
+    if (!isTRUE(all.equal(nuevo, e))) {
+      cambios <- nuevo[setdiff(names(nuevo), "id")]
+      actualizado <- tryCatch(chasqui:::.actualizar_elemento_diseno(
+        rv$elementos, rv$selected_element_id, cambios), error = function(e) e)
+      if (inherits(actualizado, "error")) aviso(conditionMessage(actualizado))
+      else rv$elementos <- actualizado
+    }
   }, ignoreInit = TRUE)
 
-  observeEvent(input$clic_pct, {
-    i <- elegido(); S(i)
-    x <- max(0, min(100, round(input$clic_pct$x * 2) / 2)); y <- max(0, min(100, round(input$clic_pct$y * 2) / 2))
-    rv$elementos[[i]]$x <- x; rv$elementos[[i]]$y <- y
-    updateSliderInput(session, "el_x", value = x)
-    updateSliderInput(session, "el_y", value = y)
+  # Contextual toolbar edits only the selected text object by immutable ID.
+  # Never use stale Shiny controls to overwrite a newer toolbar action.
+  observeEvent(input$studio_format_action, {
+    a <- input$studio_format_action
+    if (!identical(rv$tipo, "imagen") || !is.list(a) ||
+        !is.character(a$id) || length(a$id) != 1L) return()
+    i <- chasqui:::.indice_elemento_diseno(rv$elementos, a$id)
+    if (is.null(i)) return()
+    change <- chasqui:::.studio_formato_seguro(rv$elementos[[i]], a$field, a$value)
+    if (is.null(change)) return()
+    updated <- tryCatch(chasqui:::.actualizar_elemento_diseno(
+      rv$elementos, a$id, change), error = function(e) e)
+    if (inherits(updated, "error")) { aviso(conditionMessage(updated)); return() }
+    if (!identical(rv$elementos, updated)) rv$elementos <- updated
   })
+
+  # Inline editing is restricted to completely manual text. Mixed/dynamic
+  # objects remain editable through Properties, never through the rendered row.
+  observeEvent(input$studio_text_action, {
+    a <- input$studio_text_action
+    if (!identical(rv$tipo, "imagen") || !is.list(a) ||
+        !is.character(a$id) || length(a$id) != 1L) return()
+    id <- a$id
+    nonce <- a$nonce
+    i <- chasqui:::.indice_elemento_diseno(rv$elementos, id)
+    previous <- if (is.null(i)) NULL else rv$elementos[[i]]
+    validated <- chasqui:::.studio_texto_directo(previous, a$text)
+    accepted <- !is.null(validated)
+    if (accepted) {
+      updated <- tryCatch(chasqui:::.actualizar_elemento_diseno(
+        rv$elementos, id, list(texto = validated)), error = function(e) e)
+      accepted <- !inherits(updated, "error")
+      if (accepted) {
+        if (!identical(rv$elementos, updated)) rv$elementos <- updated
+        if (identical(rv$selected_element_id, id)) {
+          freezeReactiveValue(input, "el_texto")
+          updateTextAreaInput(session, "el_texto", value = validated)
+        }
+      }
+    }
+    # Capture values before the flush callback: no reactive reads there.
+    result <- list(id = id, nonce = nonce, accepted = accepted,
+      text = if (accepted) validated else previous$texto %||% "")
+    session$onFlushed(function()
+      session$sendCustomMessage("chasqui_studio_text_ack", result), once = TRUE)
+  })
+
+  observeEvent(input$studio_action, {
+    a <- input$studio_action
+    if (!is.list(a)) return()
+    accepted <- FALSE
+    # Even an invalid/rejected operation must release the browser's pending
+    # geometry lock. Otherwise later renders remain deferred indefinitely.
+    if (identical(a$kind, "move") || identical(a$kind, "resize")) {
+      nonce <- a$nonce
+      object_id <- a$id
+      if (!is.null(nonce) && length(nonce) == 1L) on.exit({
+        status <- accepted
+        session$onFlushed(function() session$sendCustomMessage(
+          "chasqui_studio_ack", list(nonce = nonce, id = object_id,
+                                     accepted = status)), once = TRUE)
+      }, add = TRUE)
+    }
+    if (identical(a$kind, "deselect") && identical(rv$tipo, "imagen")) {
+      rv$studio_deselected <- TRUE
+      if (!is.null(rv$selected_element_id)) rv$selected_element_id <- NULL
+      updateRadioButtons(session, "el_sel", selected = "")
+      return()
+    }
+    if (!is.character(a$id) || length(a$id) != 1L) return()
+    i <- chasqui:::.indice_elemento_diseno(rv$elementos, a$id)
+    if (is.null(i) || !identical(rv$tipo, "imagen")) return()
+    if (identical(a$kind, "select")) {
+      rv$studio_deselected <- FALSE
+      if (!identical(rv$selected_element_id, a$id)) rv$selected_element_id <- a$id
+      return()
+    }
+    changes <- chasqui:::.studio_geometria(a, rv$elementos[[i]])
+    if (is.null(changes)) return()
+    rv$selected_element_id <- a$id
+    updated <- tryCatch(chasqui:::.actualizar_elemento_diseno(
+      rv$elementos, a$id, changes), error = function(e) e)
+    if (inherits(updated, "error")) {aviso(conditionMessage(updated)); return()}
+    rv$elementos <- updated
+    if (!is.null(changes$x)) {
+      updateSliderInput(session, "el_x", value = changes$x)
+      updateSliderInput(session, "el_y", value = changes$y)
+    }
+    if (!is.null(changes$tam)) updateSliderInput(session, "el_tam", value = changes$tam)
+    if (!is.null(changes$ancho)) {
+      updateSliderInput(session, "el_ancho", value = changes$ancho)
+      updateSliderInput(session, "el_alto_texto", value = changes$alto_texto)
+    }
+    if (!is.null(changes$image_width)) {
+      updateSliderInput(session, "el_image_width", value = changes$image_width)
+      updateSliderInput(session, "el_image_height", value = changes$image_height)
+    }
+    accepted <- TRUE
+  })
+
+  agregar_elemento <- function(elemento) {
+    rv$selected_element_id <- elemento$id
+    rv$elementos <- c(rv$elementos, list(elemento))
+  }
   observeEvent(input$el_add, {
-    rv$elementos[[length(rv$elementos) + 1]] <- diseno_imagen("New text", 50, 50, 24)
-    updateRadioButtons(session, "el_sel", choices = etiquetas(rv$elementos), selected = as.character(length(rv$elementos)))
+    agregar_elemento(diseno_imagen("New text", 50, 50, 24))
   })
   observeEvent(input$el_add_qr, {
-    rv$elementos[[length(rv$elementos) + 1]] <- diseno_imagen("{{enlace}}", 85, 80, 110, tipo = "qr")
-    updateRadioButtons(session, "el_sel", choices = etiquetas(rv$elementos), selected = as.character(length(rv$elementos)))
+    agregar_elemento(diseno_imagen("{{enlace}}", 85, 80, 110, tipo = "qr"))
+  })
+  observeEvent(input$el_add_image, {
+    agregar_elemento(diseno_imagen("{{imagen}}", 75, 50,
+      tipo = "imagen", image_width = 20, image_height = 25))
+  })
+  observeEvent(input$el_duplicate, {
+    i <- elegido(); S(i)
+    nuevos <- chasqui:::.duplicar_elemento_diseno(rv$elementos, rv$selected_element_id)
+    rv$selected_element_id <- nuevos[[i + 1L]]$id
+    rv$elementos <- nuevos
   })
   observeEvent(input$el_del, {
     i <- elegido(); S(i)
-    rv$elementos[[i]] <- NULL
+    nuevos <- chasqui:::.eliminar_elemento_diseno(rv$elementos, rv$selected_element_id)
+    rv$selected_element_id <- if (length(nuevos)) nuevos[[min(i, length(nuevos))]]$id else NULL
+    rv$elementos <- nuevos
   })
   observeEvent(input$el_insertar, {
-    S(input$el_campo)
-    updateTextAreaInput(session, "el_texto", value = paste0(input$el_texto, "{{", input$el_campo, "}}"))
+    i <- elegido(); S(i, input$el_campo)
+    marcador <- paste0("{{", input$el_campo, "}}")
+    # Image and QR use a single field; Text may deliberately combine fields.
+    contenido <- if (identical(rv$elementos[[i]]$tipo, "texto"))
+      paste0(rv$elementos[[i]]$texto, marcador) else marcador
+    updateTextAreaInput(session, "el_texto", value = contenido)
   })
   observeEvent(input$up_diseno, {
-    r <- tryCatch({ rv$elementos <- leer_diseno(input$up_diseno$datapath); NULL }, error = function(e) conditionMessage(e))
+    r <- tryCatch({
+      nuevos <- leer_diseno(input$up_diseno$datapath)
+      rv$selected_element_id <- NULL
+      rv$elementos <- nuevos
+      NULL
+    }, error = function(e) conditionMessage(e))
     if (!is.null(r)) aviso(paste("Could not read the design:", r))
   })
   output$dl_diseno <- downloadHandler(
@@ -622,7 +1059,8 @@ server <- function(input, output, session) {
   # -----------------------------------------------------------------------
   fila_sel <- reactive({
     n <- if (is.null(rv$datos)) 1 else nrow(rv$datos)
-    max(1, min(n, input$fila_prev %||% 1))
+    row <- if (identical(rv$tipo, "word")) input$fila_prev_word else input$fila_prev
+    max(1, min(n, row %||% 1))
   })
   valores_base <- reactive({
     S(rv$plantilla)
@@ -657,7 +1095,7 @@ server <- function(input, output, session) {
   output$vista_ui <- renderUI({
     if (is.null(rv$plantilla)) return(p(class = "text-muted", "Choose a template to preview your document."))
     if (identical(rv$tipo, "imagen"))
-      return(div(p(class = "text-muted small", "Click on the image to move the selected element."),
+      return(div(p(class = "text-muted small", "Preview is read-only; edit objects in Certificate studio."),
                  imageOutput("vista", height = "auto")))
     modo <- input$modo_vista %||% (if (hay_visual) "visual" else if (hay_lo) "pdf" else "rapida")
     if (identical(modo, "visual") && hay_visual)
@@ -680,11 +1118,13 @@ server <- function(input, output, session) {
         "Quick preview is schematic: images, shapes and page layout are not drawn."),
       htmlOutput("vista_html"))
   })
-  output$pie_vista <- renderText({
+  preview_row_label <- reactive({
     S(rv$plantilla)
-    if (is.null(rv$datos)) "No data table: showing the values typed by hand."
-    else paste0("Showing row ", fila_sel(), " of ", nrow(rv$datos), ".")
+    if (is.null(rv$datos)) "No data table: using manual values."
+    else paste0("Row ", fila_sel(), " of ", nrow(rv$datos))
   })
+  output$pie_vista <- renderText(preview_row_label())
+  output$pie_vista_word <- renderText(preview_row_label())
 
   output$vista_html <- renderUI({
     S(identical(rv$tipo, "word"), rv$plantilla)
@@ -754,17 +1194,118 @@ server <- function(input, output, session) {
   # -----------------------------------------------------------------------
   # PREVIEW IMAGE
   # -----------------------------------------------------------------------
-  elementos_d <- debounce(reactive(rv$elementos), 350)
+  # Exact Preview also coalesces quick data-source changes. Export is never
+  # delayed and uses the current mappings, not this preview snapshot.
+  vista_imagen_args <- debounce(reactive({
+    req(identical(rv$tipo, "imagen"), rv$plantilla)
+    list(path = rv$plantilla, elements = rv$elementos,
+      values = valores_vista(), unassigned = campos_preview_libres())
+  }), 350)
   output$vista <- renderImage({
-    S(identical(rv$tipo, "imagen"), rv$plantilla)
-    els <- elementos_d()
-    v <- valores_vista()
-    for (cp in setdiff(unique(unlist(lapply(els, function(e) campos_en_texto(e$texto)))), c("hoy", "n")))
-      if (is.null(v[[cp]]) || !nzchar(v[[cp]])) v[[cp]] <- paste0("{{", cp, "}}")
-    img <- renderizar_imagen(rv$plantilla, els, v, ancho_salida = 1100)
+    S(identical(rv$tipo, "imagen"), rv$plantilla,
+      identical(input$studio_mode %||% "edit", "preview"))
+    a <- vista_imagen_args()
+    els <- a$elements
+    v <- a$values
+    attr(v, "chasqui_preview_unassigned") <- a$unassigned
+    img <- renderizar_imagen(a$path, els, v, ancho_salida = 1100,
+      image_cache_dir = if (any(vapply(els, function(e) identical(e$tipo, "imagen"),
+                                    logical(1)))) obtener_cache_imagenes() else NULL,
+      allow_local_images = FALSE, preview = TRUE)
     f <- tempfile(fileext = ".png"); magick::image_write(img, f)
     list(src = f, contentType = "image/png", alt = "Preview", width = "100%")
   }, deleteFile = TRUE)
+  # Preview can be revealed by JavaScript without a Shiny layout rebind.
+  outputOptions(output, "vista", suspendWhenHidden = FALSE)
+
+  # Browser-first certificate editor. Static background and each object are
+  # rendered separately. Dragging/resizing happens in JS; R is notified only
+  # at pointerup. Exact export appearance remains available in Preview mode.
+  studio_bg_path <- NULL
+  studio_bg_data <- NULL
+  studio_bg_sent <- FALSE
+  studio_asset_cache <- new.env(parent = emptyenv())
+  studio_render_revision <- 0L
+  studio_last_sent_objects <- NULL
+  # Collapse rapid Source/row/property changes before producing expensive QR
+  # and image assets. Pointer movement is still immediate in the browser;
+  # downloads use the authoritative state without this delay.
+  studio_snapshot <- debounce(reactive({
+    req(identical(rv$tipo, "imagen"), rv$plantilla)
+    list(path = rv$plantilla, els = rv$elementos, values = valores_vista(),
+         unassigned = campos_preview_libres())
+  }), 220)
+  observe({
+    snapshot <- studio_snapshot()
+    els <- snapshot$els
+    v <- snapshot$values
+    unassigned <- snapshot$unassigned
+    if (!identical(studio_bg_path, snapshot$path) || is.null(studio_bg_data)) {
+      studio_bg_path <<- snapshot$path
+      studio_bg_data <<- tryCatch(chasqui:::.studio_background(snapshot$path),
+        error = function(e) NULL)
+      studio_asset_cache <<- new.env(parent = emptyenv())
+      studio_bg_sent <<- FALSE
+      studio_last_sent_objects <<- NULL
+    }
+    bg <- studio_bg_data
+    if (is.null(bg)) return()
+    cache_dir <- if (any(vapply(els, function(e) identical(e$tipo, "imagen"), logical(1))))
+      obtener_cache_imagenes() else NULL
+    refs <- attr(v, "chasqui_image_refs")
+    objects <- lapply(els, function(el) {
+      fields <- campos_en_texto(el$texto)
+      data_values <- v[intersect(fields, names(v))]
+      selected_refs <- if (is.list(refs)) refs[intersect(fields, names(refs))] else NULL
+      key <- list(el$tipo, el$texto, el$tam, el$color, el$qr_fondo,
+        el$image_width, el$image_height, el$image_fit, data_values,
+        selected_refs, intersect(unassigned, fields))
+      previous <- studio_asset_cache[[el$id]]
+      if (!is.null(previous) && identical(key, previous$key)) {
+        object <- previous$object
+      } else {
+        object <- tryCatch(chasqui:::.studio_objeto(el, v, bg$width, bg$height,
+          cache_dir, unassigned), error = function(e) list(
+            id = el$id, type = el$tipo, text = "", error = "Element unavailable",
+            src = NULL))
+        studio_asset_cache[[el$id]] <- list(key = key, object = object)
+      }
+      # Geometry changes must not rerun the image / QR renderer.
+      object$x <- el$x
+      object$y <- el$y
+      object$size <- el$tam
+      object$width <- el$image_width %||% 20
+      object$height <- el$image_height %||% 25
+      object$text_width <- el$ancho %||% 0
+      object$text_height <- el$alto_texto %||% 0
+      object$font <- chasqui:::.fuente_im(el$fuente)
+      object$font_source <- el$fuente
+      object$align <- el$alineacion
+      object$bold <- isTRUE(el$negrita)
+      object$italic <- isTRUE(el$cursiva)
+      object$color <- el$color
+      object
+    })
+    # Avoid sending and reconciling an identical canvas. Comparisons are done
+    # against the last DELIVERED payload (not an unsent reactive calculation).
+    if (isTRUE(studio_bg_sent) && identical(objects, studio_last_sent_objects)) return()
+    studio_render_revision <<- studio_render_revision + 1L
+    revision <- studio_render_revision
+    msg <- list(background = if (isTRUE(studio_bg_sent)) NULL else bg,
+      elements = objects, selected = isolate(rv$selected_element_id) %||% NULL,
+      revision = revision)
+    session$onFlushed(function() {
+      if (identical(revision, studio_render_revision)) {
+        session$sendCustomMessage("chasqui_studio_render", msg)
+        studio_bg_sent <<- TRUE
+        studio_last_sent_objects <<- objects
+      }
+    }, once = TRUE)
+  })
+  observeEvent(rv$selected_element_id, {
+    if (identical(rv$tipo, "imagen"))
+      session$sendCustomMessage("chasqui_studio_select", rv$selected_element_id %||% NULL)
+  })
 
   # -----------------------------------------------------------------------
   # GENERATE
@@ -820,8 +1361,13 @@ server <- function(input, output, session) {
   output$resumen_gen <- renderUI({
     if (is.null(rv$plantilla)) return(NULL)
     n <- n_docs()
-    p(class = "small", if (isTRUE(input$prueba) && n > 1) paste0("Test mode: 1 document will be created (the table has ", n, ").")
-                       else paste0("Documents to create: ", n, "."))
+    note <- if (identical(rv$tipo, "imagen") && !is.null(rv$datos) &&
+        nrow(rv$datos) > 1L && n == 1L)
+      " No spreadsheet column is currently mapped; only one document will be generated."
+    else ""
+    p(class = "small", paste0(
+      if (isTRUE(input$prueba) && n > 1) paste0("Test mode: 1 document will be created (the table has ", n, ".")
+      else paste0("Documents to create: ", n, "."), note))
   })
 
   # Invalidate generated artifacts whenever their source or options change.
@@ -856,7 +1402,10 @@ server <- function(input, output, session) {
                      image_options = image_options_campos(),
                      image_width_cm = 5,
                      image_height_cm = NULL,
-                     image_cache_dir = if (any(render_as_campos() == "image")) obtener_cache_imagenes() else NULL,
+                     image_cache_dir = if (any(render_as_campos() == "image") ||
+                       (identical(rv$tipo, "imagen") && any(vapply(rv$elementos,
+                         function(e) identical(e$tipo, "imagen"), logical(1)))))
+                       obtener_cache_imagenes() else NULL,
                      allow_local_images = FALSE),
         error = function(e) e)
     })
@@ -904,7 +1453,10 @@ server <- function(input, output, session) {
                          image_options = image_options_campos(),
                          image_width_cm = 5,
                          image_height_cm = NULL,
-                         image_cache_dir = if (any(render_as_campos() == "image")) obtener_cache_imagenes() else NULL,
+                         image_cache_dir = if (any(render_as_campos() == "image") ||
+                       (identical(rv$tipo, "imagen") && any(vapply(rv$elementos,
+                         function(e) identical(e$tipo, "imagen"), logical(1)))))
+                       obtener_cache_imagenes() else NULL,
                          allow_local_images = FALSE)
       on.exit(unlink(res$dir, recursive = TRUE, force = TRUE), add = TRUE)
       if (length(res$archivos)) {

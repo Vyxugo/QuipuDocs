@@ -5,7 +5,8 @@
 \title{Draw a design on the background image}
 \usage{
 renderizar_imagen(fondo, elementos, valores = list(),
-  ancho_salida = NULL)
+  ancho_salida = NULL, image_cache_dir = NULL,
+  allow_local_images = TRUE, preview = FALSE)
 }
 \arguments{
 \item{fondo}{Path to the background image (PNG or JPG).}
@@ -16,12 +17,19 @@ renderizar_imagen(fondo, elementos, valores = list(),
 
 \item{ancho_salida}{If given, shrinks the image to this width in pixels
 (preview).}
+
+\item{image_cache_dir}{Optional private image cache shared across rows.}
+
+\item{allow_local_images}{Allow local file paths (off in the Shiny app).}
+
+\item{preview}{If \code{TRUE}, show non-exported editing placeholders for
+unassigned image/QR elements instead of producing false content.}
 }
 \value{
 A \code{magick-image} object.
 }
 \description{
-Writes every element (text or QR code) on top of the background, replacing the
+Draws text, QR codes or images on top of the background, replacing the
 fields \code{{{...}}} with \code{valores}.
 }
 \examples{
