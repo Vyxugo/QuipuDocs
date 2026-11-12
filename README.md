@@ -23,7 +23,7 @@ After installation, load the package:
 library(chasqui)
 ```
 
-LibreOffice (free) is only needed for the exact preview and for PDF output from Word.
+Word has one PDF preview, converted locally with LibreOffice. If it is missing, Chasqui offers a one-time **Configure PDF engine** action in the Addin on local Windows machines with WinGet. It asks permission before installing; Windows may require administrator approval. On other machines or without WinGet, install LibreOffice separately. Word's layout can differ slightly from LibreOffice's PDF output.
 
 ## Aplicación local (fase 1 de desarrollo)
 
@@ -42,7 +42,7 @@ chasqui::chasqui()
 ```
 
 Los ejemplos se empaquetan y están disponibles mediante `chasqui::chasqui_ejemplos()`.
-LibreOffice solo se necesita para convertir DOCX a PDF y previsualizar Word de forma exacta.
+La previsualización de Word usa solo PDF, convertido localmente con LibreOffice. En Windows con WinGet, Chasqui ofrece configurarlo desde Addins con autorización; no lo descarga durante la instalación del paquete R. El PDF puede presentar pequeñas diferencias respecto a Microsoft Word.
 
 ## Quick start
 

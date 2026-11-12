@@ -27,17 +27,17 @@ server <- function(input, output, session) {
   # Errors are reported in DATA; importing never changes the selected tab.
   data_error <- reactiveVal(NULL)
   S <- req
-  hay_lo <- nzchar(buscar_soffice())
-  # The optional viewer's third-party code must be bundled locally. Never
-  # send private DOCX contents to an online office-preview service.
-  recursos_visual <- c("jszip.min.js", "docx-preview.min.js")
-  hay_visual <- all(file.exists(file.path(
-    system.file("app", "www", package = "chasqui"), "vendor", recursos_visual)))
+  soffice_path <- reactiveVal(buscar_soffice())
+  pdf_install_process <- reactiveVal(NULL)
+  pdf_install_status <- reactiveVal(NULL)
+  local_addin <- (session$request$REMOTE_ADDR %||% "") %in%
+    c("127.0.0.1", "::1", "::ffff:127.0.0.1")
   preview_files <- new.env(parent = emptyenv())
   preview_files$docx <- NULL
   preview_files$pdf <- NULL
   preview_files$args <- NULL
   preview_files$revision <- 0L
+  preview_files$old_files <- character()
   preview_dir <- tempfile("chasqui_preview_session_")
   dir.create(preview_dir)
 
@@ -60,26 +60,22 @@ server <- function(input, output, session) {
   session$onSessionEnded(function() {
     unlink(unique(c(archivos_sesion, preview_dir)), recursive = TRUE, force = TRUE)
   })
-  # Document endpoints are bound to THIS Shiny session, never to public www/.
-  # An opaque Shiny session token controls access; disable browser caching.
-  preview_endpoint <- function(formato) session$registerDataObj(
-    paste0("chasqui_preview_", formato), preview_files,
+  # Private PDF endpoint per Shiny session, never a public www/ asset.
+  preview_pdf_url <- session$registerDataObj(
+    "chasqui_preview_pdf", preview_files,
     function(data, req) {
-      path <- data[[formato]]
+      path <- data$pdf
       if (is.null(path) || !file.exists(path))
         return(list(status = 404L, headers = list("Cache-Control" = "no-store"),
                     body = "Preview is not available."))
       size <- file.info(path)$size
       if (!is.finite(size) || size > 60 * 1024^2)
         return(list(status = 413L, headers = list(), body = "Preview file is too large."))
-      tipo <- if (identical(formato, "pdf")) "application/pdf" else
-        "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-      list(status = 200L, headers = list("Content-Type" = tipo,
-             "Cache-Control" = "no-store", "X-Content-Type-Options" = "nosniff"),
+      list(status = 200L, headers = list(
+             "Content-Type" = "application/pdf", "Cache-Control" = "no-store",
+             "X-Content-Type-Options" = "nosniff"),
            body = readBin(path, what = "raw", n = size))
     })
-  preview_docx_url <- preview_endpoint("docx")
-  preview_pdf_url <- preview_endpoint("pdf")
 
   # Word and image readers use a file suffix to identify the document format.
   # Shiny's `datapath` may not preserve the filename supplied by the user.
@@ -662,17 +658,11 @@ server <- function(input, output, session) {
                                 "Fill (crop to shape)" = "fill"),
                     selected = encuadre, width = "100%"),
                   checkboxInput(paste0("image_border_", x),
-                    "Preserve shape border", value = isTRUE(borde_forma)),
-                  p(class = "text-muted small mb-1",
-                    "Inside a Word shape: keeps its original dimensions; border off by default.")),
-                if (fuera_forma) tagList(
+                    "Preserve shape border", value = isTRUE(borde_forma))),
+                if (fuera_forma)
                   numericInput(paste0("image_width_", x), "Image width outside shapes (cm)",
                     value = ancho_foto, min = 0.2, max = 100,
-                    step = 0.5, width = "220px"),
-                  p(class = "text-muted small mb-1",
-                    "Original aspect ratio; height calculated automatically. Automatically constrained by the Word page and margins.")),
-                p(class = "text-muted small mb-1",
-                  "HTTPS image URL or Excel in-cell image."))),
+                    step = 0.5, width = "220px"))),
             conditionalPanel(sprintf("input.map_%s == '%s'", x, MANUAL),
               if (largo) textAreaInput(paste0("man_", x), NULL, value = man, rows = 2, width = "100%", placeholder = "Type the value...")
               else textInput(paste0("man_", x), NULL, value = man, width = "100%",
@@ -1301,67 +1291,104 @@ server <- function(input, output, session) {
         !nzchar(trimws(as.character(m$valor %||% "")))
     }, logical(1))]
   })
-  output$modo_vista_ui <- renderUI({
-    if (!identical(rv$tipo, "word")) return(NULL)
-    # LibreOffice renders the filled DOCX more reliably for positioned objects
-    # than docx-preview in a browser. Neither is identical to Microsoft Word.
-    ch <- c(if (hay_lo) c("PDF (layout check)" = "pdf"),
-            if (hay_visual) c("Browser (approximate)" = "visual"),
-            c("Text only" = "rapida"))
-    prev <- isolate(input$modo_vista)
-    radioButtons("modo_vista", NULL, ch,
-      selected = if (!is.null(prev) && prev %in% ch) prev else ch[[1L]],
-      inline = TRUE)
-  })
+  # One preview mode: the real document converted to PDF by LibreOffice.
   output$vista_ui <- renderUI({
-    if (is.null(rv$plantilla)) return(p(class = "text-muted", "Choose a template to preview your document."))
-    if (identical(rv$tipo, "imagen"))
-      return(div(p(class = "text-muted small", "Preview is read-only; edit objects in Certificate studio."),
-                 imageOutput("vista", height = "auto")))
-    modo <- input$modo_vista %||% (if (hay_lo) "pdf" else if (hay_visual) "visual" else "rapida")
-    if (identical(modo, "visual") && hay_visual)
-      return(tagList(
-        p(class = "ch-word-preview-notice",
-          "Browser view is approximate. Pictures, QR codes and text boxes can move. Use PDF to check layout."),
-        div(class = "chasqui-preview-toolbar",
-          tags$button(type = "button", id = "chasqui_zoom_out", class = "btn btn-outline-secondary btn-sm", "−"),
-          tags$span(id = "chasqui_zoom_label", "Fit"),
-          tags$button(type = "button", id = "chasqui_zoom_in", class = "btn btn-outline-secondary btn-sm", "+"),
-          tags$button(type = "button", id = "chasqui_zoom_fit", class = "btn btn-outline-secondary btn-sm", "Fit width")),
-        div(id = "chasqui_preview_status", class = "text-muted small", "Preparing document..."),
-        div(id = "chasqui_docx_viewer", class = "chasqui-docx-viewer")))
-    if (identical(modo, "pdf") && hay_lo)
-      return(tagList(
-        p(class = "ch-word-preview-notice",
-          "Layout check: converted locally with LibreOffice. Final DOCX layout may still differ in Microsoft Word."),
-        div(id = "chasqui_preview_status", class = "text-muted small", "Preparing pages..."),
-        tags$iframe(id = "chasqui_pdf_viewer", title = "Word PDF preview",
-                    class = "chasqui-pdf-viewer")))
+    if (!identical(rv$tipo, "word")) return(NULL)
+    if (!nzchar(soffice_path())) {
+      installing <- !is.null(pdf_install_process())
+      return(div(class = "ch-word-pdf-setup",
+        h5("PDF preview requires LibreOffice"),
+        p(if (installing) "Configuring PDF engine. This can take a few minutes."
+          else "Chasqui uses LibreOffice to preserve Word layout in the PDF preview."),
+        if (!installing && .Platform$OS.type == "windows" && local_addin &&
+            nzchar(Sys.which("winget")))
+          actionButton("ch_pdf_setup", "Configure PDF engine", class = "btn-primary btn-sm"),
+        if (!installing && (!local_addin || !nzchar(Sys.which("winget")) ||
+                            !is.null(pdf_install_status())))
+          tags$a(href = "https://www.libreoffice.org/download/download-libreoffice/",
+                 target = "_blank", rel = "noopener noreferrer", "Install LibreOffice"),
+        if (!installing)
+          actionButton("ch_pdf_check", "Detect existing installation", class = "btn-outline-secondary btn-sm"),
+        if (!is.null(pdf_install_status()))
+          p(class = "small", pdf_install_status())))
+    }
+    if (is.null(rv$plantilla))
+      return(p(class = "ch-word-pdf-setup", "Choose a Word template to preview the PDF."))
     tagList(
-      p(class = "ch-word-preview-notice",
-        "Text only: pictures, QR codes, shapes and page layout are not displayed."),
-      htmlOutput("vista_html"))
+      div(id = "chasqui_preview_status", class = "small", hidden = "hidden", role = "alert"),
+      div(id = "chasqui_preview_busy", hidden = "hidden", role = "status", "Updating PDF preview..."),
+      tags$iframe(id = "chasqui_pdf_viewer", title = "Word document PDF preview",
+                  class = "chasqui-pdf-viewer"))
+  })
+  observeEvent(input$ch_pdf_check, {
+    path <- buscar_soffice()
+    if (nzchar(path)) {
+      soffice_path(path)
+      pdf_install_status(NULL)
+    } else {
+      pdf_install_status("LibreOffice was not found. Configure it here or install it from libreoffice.org.")
+    }
+  })
+  observeEvent(input$ch_pdf_setup, {
+    req(local_addin, .Platform$OS.type == "windows", nzchar(Sys.which("winget")))
+    showModal(modalDialog(
+      title = "Configure the PDF preview engine",
+      p("Chasqui will use Windows Package Manager (WinGet) to download and install LibreOffice."),
+      p("The download is large, requires Internet, and Windows may request administrator permission."),
+      p("Confirming also accepts the WinGet source and LibreOffice package agreements."),
+      footer = tagList(modalButton("Cancel"),
+        actionButton("ch_pdf_install_confirm", "Install LibreOffice", class = "btn-primary")),
+      easyClose = TRUE))
+  })
+  observeEvent(input$ch_pdf_install_confirm, {
+    removeModal()
+    req(local_addin, .Platform$OS.type == "windows", !nzchar(soffice_path()),
+        is.null(pdf_install_process()))
+    winget <- unname(Sys.which("winget"))
+    if (!nzchar(winget)) return()
+    args <- c("install", "--id", "TheDocumentFoundation.LibreOffice",
+              "--exact", "--source", "winget", "--silent",
+              "--accept-package-agreements", "--accept-source-agreements",
+              "--disable-interactivity", "--no-upgrade")
+    proc <- tryCatch(processx::process$new(winget, args, stdout = "|", stderr = "|",
+                    cleanup = TRUE, windows_hide_window = TRUE), error = identity)
+    if (inherits(proc, "error")) {
+      pdf_install_status(paste("Unable to start WinGet:", conditionMessage(proc)))
+    } else {
+      pdf_install_status("Installing LibreOffice using WinGet...")
+      pdf_install_process(proc)
+    }
+  })
+  observe({
+    proc <- pdf_install_process()
+    req(proc)
+    invalidateLater(1000, session)
+    # Drain subprocess pipes to avoid blocking the installer.
+    try(proc$read_output_lines(), silent = TRUE)
+    try(proc$read_error_lines(), silent = TRUE)
+    if (proc$is_alive()) return()
+    exit_status <- proc$get_exit_status()
+    path <- buscar_soffice()
+    pdf_install_process(NULL)
+    if (nzchar(path)) {
+      soffice_path(path)
+      pdf_install_status(NULL)
+      showNotification("PDF preview is ready.", type = "message")
+    } else {
+      pdf_install_status(paste0("WinGet did not complete the LibreOffice setup (exit code ",
+                                exit_status %||% "unknown", "). You can retry or install it from libreoffice.org."))
+    }
   })
   preview_row_label <- reactive({
     S(rv$plantilla)
     if (is.null(rv$datos)) "No data table: using manual values."
-    else paste0("Row ", fila_sel(), " of ", nrow(rv$datos))
+    else paste0("/ ", nrow(rv$datos))
   })
   output$pie_vista <- renderText(preview_row_label())
-  output$pie_vista_word <- renderText(preview_row_label())
+  output$pie_vista_word <- renderText(paste0("/ ", if (is.null(rv$datos)) 1L else nrow(rv$datos)))
 
-  output$vista_html <- renderUI({
-    S(identical(rv$tipo, "word"), rv$plantilla)
-    tryCatch(HTML(vista_html_docx(rv$plantilla, valores_vista(),
-                     render_as = render_as_campos(),
-                     image_options = image_options_campos(),
-                     preserve_unassigned = campos_preview_libres())),
-             error = function(e) p(class = "text-danger",
-               "Could not draw the quick view: ", conditionMessage(e)))
-  })
-
-  # Generate a REAL DOCX for exactly one row. Reuse the result when switching
-  # view modes, zooming or navigating. Never touch the batch generation path.
+  # Generate a DOCX for one row, then render that file to a session-private PDF.
+  # Reuse the result when nothing has changed; batch generation stays separate.
   vista_args <- debounce(reactive(list(
     tpl = rv$plantilla, v = valores_vista(), qr = input$qr_cm %||% 3,
     fondo = input$qr_fondo %||% "white", color = input$qr_color %||% "#000000",
@@ -1370,47 +1397,57 @@ server <- function(input, output, session) {
   )), 700)
   observe({
     S(identical(rv$tipo, "word"), rv$plantilla)
-    modo <- input$modo_vista %||% (if (hay_lo) "pdf" else if (hay_visual) "visual" else "rapida")
-    if (!modo %in% c("visual", "pdf") ||
-        (identical(modo, "visual") && !hay_visual) ||
-        (identical(modo, "pdf") && !hay_lo)) return()
+    req(nzchar(soffice_path()))
     a <- vista_args()
     tipo <- a$render_as
     tipo[names(tipo) %in% a$unassigned] <- "text"
     a$render_as <- tipo
-    msg <- tryCatch({
-      if (!identical(preview_files$args, a) || is.null(preview_files$docx) ||
-          !file.exists(preview_files$docx)) {
-        # Failed regeneration must not display stale data from a prior row.
-        preview_files$docx <- NULL
-        preview_files$pdf <- NULL
-        old_pdf <- file.path(preview_dir, "document.pdf")
-        if (file.exists(old_pdf)) unlink(old_pdf)
-        candidate <- file.path(preview_dir, "document.docx")
-        if (file.exists(candidate)) unlink(candidate)
-        rellenar_docx(a$tpl, a$v, candidate, qr_tam_cm = a$qr,
-          qr_fondo = a$fondo, qr_color = a$color, qr_borde = a$borde,
-          render_as = a$render_as, image_options = a$image_options,
-          image_cache_dir = if (any(a$render_as == "image")) obtener_cache_imagenes() else NULL,
-          allow_local_images = FALSE, preserve_unassigned = a$unassigned)
-        preview_files$docx <- candidate
-        preview_files$args <- a
-        preview_files$revision <- preview_files$revision + 1L
+
+    # Re-send the same URL when switching back from Certificate; JS will
+    # avoid reloading an already mounted iframe with unchanged content.
+    cached <- identical(preview_files$args, a) && !is.null(preview_files$pdf) &&
+      file.exists(preview_files$pdf)
+    revision <- preview_files$revision + if (cached) 0L else 1L
+    candidate <- file.path(preview_dir, paste0("document-", revision, ".docx"))
+    candidate_pdf <- file.path(preview_dir, paste0("document-", revision, ".pdf"))
+    msg <- if (cached) {
+      list(mode = "pdf", url = paste0(preview_pdf_url,
+        if (grepl("?", preview_pdf_url, fixed = TRUE)) "&" else "?", "rev=", revision))
+    } else tryCatch({
+      rellenar_docx(a$tpl, a$v, candidate, qr_tam_cm = a$qr,
+        qr_fondo = a$fondo, qr_color = a$color, qr_borde = a$borde,
+        render_as = a$render_as, image_options = a$image_options,
+        image_cache_dir = if (any(a$render_as == "image")) obtener_cache_imagenes() else NULL,
+        allow_local_images = FALSE, preserve_unassigned = a$unassigned)
+      pdf <- suppressWarnings(docx_a_pdf(candidate, preview_dir))
+      if (length(pdf) != 1L || !file.exists(pdf) ||
+          !isTRUE(file.info(pdf)$size > 0))
+        stop("LibreOffice did not produce a valid PDF preview.")
+
+      # Publish only a complete PDF; the previous document remains visible
+      # until the native viewer switches to the new revision.
+      previous <- c(preview_files$docx, preview_files$pdf)
+      preview_files$docx <- candidate
+      preview_files$pdf <- pdf[[1L]]
+      preview_files$args <- a
+      preview_files$revision <- revision
+      preview_files$old_files <- c(preview_files$old_files, previous)
+      if (length(preview_files$old_files) > 4L) {
+        unlink(utils::head(preview_files$old_files, -4L))
+        preview_files$old_files <- utils::tail(preview_files$old_files, 4L)
       }
-      if (identical(modo, "pdf") &&
-          (is.null(preview_files$pdf) || !file.exists(preview_files$pdf))) {
-        pdf <- suppressWarnings(docx_a_pdf(preview_files$docx, preview_dir))
-        if (length(pdf) != 1L || !file.exists(pdf))
-          stop("The document could not be converted to PDF.")
-        preview_files$pdf <- pdf[[1L]]
-      }
-      uri <- if (identical(modo, "pdf")) preview_pdf_url else preview_docx_url
-      uri <- paste0(uri, if (grepl("?", uri, fixed = TRUE)) "&" else "?",
-                    "rev=", preview_files$revision)
-      list(mode = modo, url = uri)
-    }, error = function(e) list(error = conditionMessage(e)))
+      uri <- paste0(preview_pdf_url,
+                    if (grepl("?", preview_pdf_url, fixed = TRUE)) "&" else "?",
+                    "rev=", revision)
+      list(mode = "pdf", url = uri)
+    }, error = function(e) {
+      # Never erase a valid prior preview because one conversion failed.
+      unlink(c(candidate, candidate_pdf))
+      list(error = conditionMessage(e))
+    })
     session$onFlushed(function() {
-      if (!is.null(msg$error)) session$sendCustomMessage("chasqui_preview_error", msg)
+      if (!is.null(msg$error))
+        session$sendCustomMessage("chasqui_preview_error", msg)
       else session$sendCustomMessage("chasqui_preview_load", msg)
     }, once = TRUE)
   })
@@ -1540,11 +1577,6 @@ server <- function(input, output, session) {
     } else {
       updateCheckboxGroupInput(session, "formatos", choices = c("PNG image" = "png", "PDF" = "pdf"), selected = "pdf")
     }
-  })
-  output$estado_lo <- renderUI({
-    if (identical(rv$tipo, "word") && !hay_lo)
-      p(class = "ch-word-preview-notice text-warning",
-        "LibreOffice not found. PDF preview and export are unavailable; browser preview is approximate.")
   })
   qr_ubicaciones <- reactive({
     req(rv$plantilla, identical(rv$tipo, "word"))

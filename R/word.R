@@ -558,7 +558,12 @@ rellenar_docx <- function(plantilla, valores, salida, qr_tam_cm = 3,
 
 buscar_soffice <- function() {
   op <- getOption("chasqui.soffice")
-  if (!is.null(op) && nzchar(op)) return(op)
+  if (is.character(op) && length(op) == 1L && !is.na(op) && nzchar(op)) {
+    # Do not enable PDF controls for an invalid custom executable path.
+    if (file.exists(op)) return(normalizePath(op, mustWork = TRUE))
+    found <- Sys.which(op)
+    if (nzchar(found)) return(unname(found))
+  }
   r <- Sys.which(c("soffice", "libreoffice"))
   r <- r[nzchar(r)]
   if (length(r)) return(unname(r[1]))

@@ -24,10 +24,6 @@ ui <- bslib::page_navbar(
   title = tags$span(class = "marca", tags$img(src = "chakana.svg", height = 24, class = "me-2"), "CHASQUI"),
   id = "nav", theme = tema, fillable = FALSE, window_title = "Chasqui",
   header = tags$head(tags$link(rel = "stylesheet", href = "chasqui.css"),
-                     if (all(file.exists(file.path(system.file("app", "www", package = "chasqui"),
-                         "vendor", c("jszip.min.js", "docx-preview.min.js")))))
-                       tagList(tags$script(src = "vendor/jszip.min.js"),
-                               tags$script(src = "vendor/docx-preview.min.js")),
                      tags$script(src = "chasqui.js"),
                      tags$script(src = "chasqui-studio.js")),
 
@@ -101,10 +97,15 @@ ui <- bslib::page_navbar(
           radioButtons("tipo", NULL, c("Word" = "word", "Certificate" = "imagen"), inline = TRUE)),
         conditionalPanel("input.tipo == 'word'",
           div(class = "ch-word-quick-actions",
+            div(class = "ch-word-preview-controls",
+              tags$label(`for` = "fila_prev_word", class = "ch-word-row-label", "Row"),
+              numericInput("fila_prev_word", NULL, 1, min = 1, width = "52px"),
+              div(class = "ch-word-row-count", textOutput("pie_vista_word"))),
             tags$button(type = "button", id = "ch_word_fields_jump",
               class = "btn btn-outline-primary btn-sm", icon("list"), " Fields"),
             tags$button(type = "button", id = "ch_word_export_jump",
-              class = "btn btn-primary btn-sm", icon("download"), " Export options"))),
+              class = "btn btn-primary btn-sm", `aria-expanded` = "false",
+              `aria-controls` = "ch_studio_export_card", icon("download"), " Export options"))),
         conditionalPanel("input.tipo == 'imagen'",
           div(class = "ch-studio-toolbar",
             div(class = "ch-studio-tools",
@@ -128,18 +129,28 @@ ui <- bslib::page_navbar(
       # Word retains its established workflow and field IDs; only the layout
       # changes. The Word template remains the authority for page formatting.
       conditionalPanel("input.tipo == 'word'",
-        bslib::layout_columns(col_widths = c(4, 8), class = "ch-word-workspace",
+        div(class = "ch-word-workspace",
           div(class = "ch-word-sidebar",
-            bslib::card(class = "ch-word-template-card", titulo("file-lines", "Word template"),
+            div(class = "ch-word-sidebar-tabs", role = "tablist", `aria-label` = "Word tools",
+              tags$button(type = "button", class = "ch-word-tab is-active", `data-word-tab` = "template", `aria-selected` = "true", "Template"),
+              tags$button(type = "button", class = "ch-word-tab", `data-word-tab` = "fields", `aria-selected` = "false", "Fields"),
+              tags$button(type = "button", class = "ch-word-tab", `data-word-tab` = "settings", `aria-selected` = "false", "Settings")),
+            div(class = "ch-word-side-body",
+            div(class = "ch-word-pane is-active", `data-word-pane` = "template",
+              bslib::card(class = "ch-word-template-card", titulo("file-lines", "Word template"),
               fileInput("up_docx", NULL, accept = ".docx",
                 buttonLabel = "Browse .docx...", placeholder = "No file selected"),
               verde("usar_oficio", "Use the example letter")
-            ),
+            )),
+            div(class = "ch-word-pane", `data-word-pane` = "fields",
             bslib::card(id = "ch_word_fields", class = "ch-word-fields-card",
               titulo("sliders", "Fields & data sources"),
               p(class = "ch-word-section-note",
                 "Link fields to table columns or enter a value. The Word template controls the layout."),
-              div(class = "ch-word-fields-list", uiOutput("mapeo")),
+              div(class = "ch-word-fields-list", uiOutput("mapeo"))
+            )),
+            div(class = "ch-word-pane", `data-word-pane` = "settings",
+              bslib::card(class = "ch-word-settings-card", titulo("sliders", "Word settings"),
               uiOutput("word_qr_options"),
               bslib::accordion(open = FALSE, id = "acc_campos",
                 bslib::accordion_panel("Edit the Word fields (rename, remove, add)",
@@ -162,16 +173,13 @@ ui <- bslib::page_navbar(
               div(class = "ch-word-settings-actions",
                 downloadButton("dl_config", "Save settings", class = "btn-outline-primary btn-sm"),
                 fileInput("up_config", NULL, accept = ".json", buttonLabel = "Load settings", placeholder = ""))
+            ))
             )
           ),
+          tags$div(id = "ch_word_sidebar_splitter", class = "ch-word-sidebar-splitter", role = "separator",
+            tabindex = "0", `aria-label` = "Resize Word tools panel", `aria-orientation` = "vertical"),
           div(class = "ch-word-preview",
             bslib::card(class = "ch-word-preview-card",
-              titulo("eye", "Document preview"),
-              div(class = "ch-word-preview-controls",
-                numericInput("fila_prev_word", "Row", 1, min = 1, width = "108px"),
-                uiOutput("modo_vista_ui"),
-                div(class = "ch-word-row-count", textOutput("pie_vista_word"))),
-              uiOutput("estado_lo"),
               div(class = "ch-word-preview-stage", uiOutput("vista_ui"))
             )
           )
@@ -382,8 +390,8 @@ ui <- bslib::page_navbar(
                                "QR is optional. In background images add QR or Image elements, link {{fields}} to Source, then adjust position and size. QR squares use relative image sizing."),
                        tags$li("Automatic fields: ", code("{{hoy}}"), " (today's date, written in Spanish) and ", code("{{n}}"), " (row number)."),
                        tags$li("'Save settings' remembers which column goes in each field and the typed values, so you do not repeat it."),
-                       tags$li("For Word layout checks, use PDF preview when LibreOffice is installed. Browser preview may move shapes, QR codes and images. Always verify the exported DOCX in Microsoft Word before distribution."),
-                       tags$li("PDF from Word also needs LibreOffice. Image certificates do not need it.")
+                       tags$li("Word documents have one PDF preview made with LibreOffice. Its layout may differ slightly from Microsoft Word; verify the exported DOCX before distribution."),
+                       tags$li("On Windows, choose 'Configure PDF engine' to set up LibreOffice with WinGet. Image certificates do not require it.")
                      )
                    )
   ),

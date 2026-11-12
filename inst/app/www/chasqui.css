@@ -71,17 +71,15 @@ table.dataTable thead th { background:#F3F8EC; color:var(--ch-green); border-bot
 
 /* Chasqui end code*/
 
-/* Phase 6 dynamic DOCX/PDF preview; confined to the existing preview card. */
-.chasqui-preview-toolbar { display:flex; gap:.7rem; align-items:center; margin-bottom:.5rem; }
-.chasqui-docx-viewer { overflow:auto; min-height:180px; max-height:690px;
-  background:#e9e9e9; border:1px solid #DDD8CE; border-radius:.4rem; padding:12px; }
-.chasqui-docx-viewer .docx-wrapper { background:transparent; padding:0 !important; }
-.chasqui-docx-viewer .docx { margin:0 auto 16px; box-shadow:0 1px 7px rgba(0,0,0,.15); }
-.chasqui-pdf-viewer { width:100%; height:650px; border:1px solid #DDD8CE;
-  background:#fff; border-radius:.4rem; }
+/* Word preview uses the browser's native PDF viewer only. */
+.chasqui-pdf-viewer {width:100%; height:100%; border:0; background:#e8edf3;}
 
-/* Certificate studio (image templates only). Word uses the original layout. */
-.ch-template-workspace { margin: 0 auto; max-width: 2000px; }
+/* Template & generate: match navbar spacing to the 12px horizontal gutter.
+   The rule applies to Word and Certificate, but not DATA or HELP. */
+body.bslib-page-navbar:has(> .container-fluid > .tab-content > .tab-pane.active[data-value="template"]) > nav.navbar {
+  margin-bottom: 0px;
+}
+.ch-template-workspace { margin:0 auto; max-width:2000px; }
 .ch-format-switch { display:flex; gap:1rem; align-items:center; padding:.35rem .8rem;
   background:#fff; border:1px solid #e5e7eb; border-radius:.65rem; margin-bottom:.6rem; }
 .ch-format-label { font-size:.78rem; color:#64748b; font-weight:700; }
@@ -320,7 +318,7 @@ body.ch-studio-image-active .ch-studio-export.is-studio-drawer .card-header {pad
 .ch-workspace-header {
   display:flex; align-items:center; flex-wrap:wrap; gap:.35rem .9rem;
   background:#fff; border:1px solid #e2e8f0; border-radius:.75rem .75rem 0 0;
-  padding:.45rem .7rem; margin-bottom:0; min-height:52px;
+  padding:.3rem .65rem; margin-bottom:0; min-height:44px;
 }
 .ch-workspace-brand { font-size:.9rem; color:#146a40; font-weight:750; white-space:nowrap; }
 .ch-workspace-type-switch .shiny-input-container {width:auto !important; margin:0 !important;}
@@ -501,68 +499,115 @@ body.ch-studio-image-active .ch-studio-formatbar {
   .ch-data-summary-row .ch-data-continue .btn { width:100%; }
 }
 
-/* Phase 9 — Word Studio UI. Keep existing Shiny input/output identifiers. */
-.ch-word-quick-actions { display:flex; align-items:center; gap:.45rem; margin-left:auto; flex-wrap:wrap; }
-.ch-word-workspace { align-items:start; margin-top:.5rem; gap:.8rem; }
-.ch-word-workspace > * { min-width:0; }
-.ch-word-sidebar { display:flex; flex-direction:column; gap:.75rem;
-  max-height:calc(100dvh - 205px); overflow-y:auto; overflow-x:hidden;
-  padding:.15rem .35rem .8rem .15rem; scrollbar-gutter:stable;
-  overscroll-behavior:contain; }
-.ch-word-sidebar .card { flex:none; margin:0; }
-.ch-word-sidebar .card > .card-header.ch-title,
-.ch-word-preview-card > .card-header.ch-title {font-size:1.05rem; padding:.8rem 1rem .2rem;}
+/* Word sidebar fields and settings (scoped to Word only). */
+.ch-word-quick-actions {display:flex; align-items:center; gap:.45rem; margin-left:auto; flex-wrap:wrap;}
+.ch-word-sidebar .card {flex:none; margin:0;}
+.ch-word-sidebar .card > .card-header.ch-title {font-size:1.05rem; padding:.8rem 1rem .2rem;}
 .ch-word-sidebar .card-body {padding:.65rem .9rem .85rem;}
-.ch-word-template-card .shiny-input-container {width:100% !important; max-width:100%; margin-bottom:.55rem;}
+.ch-word-template-card .shiny-input-container {width:100%; max-width:100%; margin-bottom:.55rem;}
 .ch-word-template-card .btn-success {max-width:100%; white-space:normal;}
-.ch-word-section-note {color:#64748b; font-size:.78rem; line-height:1.4; margin-bottom:.8rem;}
-.ch-word-fields-list .campo-fila {display:block; padding:.6rem .7rem; margin-bottom:.5rem;}
-.ch-word-fields-list .campo-nombre {display:block; margin-bottom:.45rem;
-  padding:0; font-size:.8rem; overflow-wrap:anywhere;}
+.ch-word-section-note {color:#64748b; font-size:.78rem; line-height:1.4; margin-bottom:.4rem;}
+.ch-word-fields-list .campo-fila {display:block; padding:8px 10px; margin-bottom:.5rem;}
+.ch-word-fields-list .campo-nombre {display:block; margin-bottom:.35rem; padding:0; font-size:.8rem; overflow-wrap:anywhere;}
 .ch-word-fields-list .campo-fila > div:nth-child(2) {min-width:0;}
-.ch-word-fields-list .shiny-input-container {width:100% !important; max-width:100%;}
+.ch-word-fields-list .shiny-input-container {width:100%; max-width:100%; margin-bottom:.4rem;}
 .ch-word-fields-list .campo-fila .form-label,
-.ch-word-fields-list .campo-fila label.control-label {display:block; font-size:.75rem;
-  margin-bottom:.2rem; color:#475569;}
-.ch-word-fields-list .form-control, .ch-word-fields-list .form-select,
+.ch-word-fields-list .campo-fila label.control-label {display:block; font-size:.75rem; margin-bottom:.15rem; color:#475569;}
+.ch-word-fields-list .form-control,.ch-word-fields-list .form-select,
 .ch-word-fields-list .selectize-input {min-width:0; font-size:.85rem;}
 .ch-word-settings-actions {display:flex; flex-wrap:wrap; gap:.6rem; align-items:center; margin-top:.7rem;}
-.ch-word-settings-actions .shiny-input-container {flex:1 1 195px;
-  min-width:0; max-width:100%; margin:0 !important;}
+.ch-word-settings-actions .shiny-input-container {flex:1 1 195px; min-width:0; max-width:100%; margin:0;}
 .ch-word-settings-actions > a.btn {flex:0 0 auto;}
-.ch-word-settings-actions .input-group {min-width:0;}
-.ch-word-settings-actions .form-control {min-width:0;}
-.ch-word-preview {position:sticky; top:8px; min-width:0;}
-.ch-word-preview-card .card-body {padding:.75rem 1rem 1rem; min-width:0;}
-.ch-word-preview-controls {display:flex; align-items:end; gap:.65rem 1rem;
-  flex-wrap:wrap; padding-bottom:.65rem; border-bottom:1px solid #e2e8f0; margin-bottom:.7rem;}
-.ch-word-preview-controls .shiny-input-container {margin:0 !important;}
-.ch-word-preview-controls > .shiny-html-output {flex:1 1 250px; min-width:0;}
-.ch-word-preview-controls .shiny-options-group {display:flex; flex-wrap:wrap; gap:.3rem .85rem;}
-.ch-word-preview-controls .form-check {margin:0;}
-.ch-word-preview-controls .form-check-label {font-size:.81rem;}
-.ch-word-row-count {font-size:.78rem; color:#64748b; white-space:nowrap; margin-bottom:.4rem;}
-.ch-word-preview-notice {font-size:.78rem; color:#6b7280; line-height:1.4;
-  margin:0 0 .5rem;}
-.ch-word-preview-stage {min-width:0;}
-.ch-word-preview-stage .chasqui-docx-viewer {height:calc(100dvh - 390px);
-  min-height:280px; max-height:740px;}
-.ch-word-preview-stage .chasqui-pdf-viewer {height:calc(100dvh - 390px);
-  min-height:280px; max-height:740px;}
-.ch-word-preview-stage .hoja {max-height:calc(100dvh - 390px); min-height:280px;}
-.chasqui-preview-toolbar {justify-content:flex-end;}
-#ch_word_fields, #ch_studio_export_card { scroll-margin-top:80px; }
-@media(max-width:1100px) {
-  .ch-word-sidebar {max-height:none; overflow:visible; padding:.1rem;}
-  .ch-word-preview {position:relative; top:auto;}
-}
-@media(max-width:700px) {
-  .ch-word-quick-actions {margin-left:0; width:100%; justify-content:flex-start;}
-  .ch-word-preview-controls > .shiny-html-output {flex-basis:100%;}
-  .ch-word-preview-stage .chasqui-docx-viewer,
-  .ch-word-preview-stage .chasqui-pdf-viewer {height:60vh; min-height:280px;}
-}
-
+.ch-word-settings-actions .input-group,.ch-word-settings-actions .form-control {min-width:0;}
 .ch-word-fields-card #acc_word_qr {margin:.6rem 0;}
 .ch-word-fields-card #acc_word_qr .accordion-body {padding:.7rem;}
-.ch-word-fields-card #acc_word_qr .shiny-input-container {max-width:100%; width:100% !important;}
+.ch-word-fields-card #acc_word_qr .shiny-input-container {max-width:100%; width:100%;}
+#ch_word_fields,#ch_studio_export_card {scroll-margin-top:80px;}
+
+/* Word Studio workspace patch: independent inspector and full-height document canvas. */
+body.ch-studio-word-active .ch-template-workspace {min-width:0;}
+.ch-word-workspace {
+  --ch-word-sidebar-width:320px;
+  display:grid; grid-template-columns:var(--ch-word-sidebar-width) 7px minmax(0,1fr);
+  gap:0; height:calc(100dvh - 158px); min-height:470px;
+  overflow:hidden; border:1px solid #dce3eb; border-radius:12px;
+  background:#e8edf3; margin-top:4px; align-items:stretch;
+}
+.ch-word-workspace > * {min-width:0; min-height:0;}
+.ch-word-sidebar {
+  display:flex; flex-direction:column; gap:0; height:auto; min-height:0;
+  max-height:none; overflow:hidden; padding:0; background:#fff;
+}
+.ch-word-sidebar-tabs {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px;
+  flex:none; padding:9px; background:#fff; border-bottom:1px solid #e2e8f0;}
+.ch-word-tab {border:1px solid transparent; border-radius:7px; background:#f1f5f9;
+  color:#475569; padding:9px 3px; font-size:.82rem; font-weight:650;}
+.ch-word-tab.is-active {color:#146a40; background:#e7f2e5; border-color:#9ec88b;}
+.ch-word-tab:focus-visible,.ch-word-sidebar-splitter:focus-visible {outline:3px solid #3c86cf; outline-offset:-2px;}
+.ch-word-side-body {flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain;
+  padding:8px 10px 16px; scrollbar-gutter:stable;}
+.ch-word-pane:not(.is-active) {display:none !important;}
+.ch-word-pane .card {box-shadow:none; border:1px solid #e2e8f0; border-radius:10px;}
+.ch-word-sidebar-splitter {width:7px; background:#e4eaf0; cursor:col-resize;
+  border-inline:1px solid #d4dce5; touch-action:none;}
+.ch-word-sidebar-splitter:hover,.ch-word-sidebar-splitter:focus-visible {background:#8bbbdc;}
+.ch-word-preview {position:relative; top:auto; display:flex; flex-direction:column;
+  overflow:hidden; min-height:0; padding:0; background:#e8edf3;}
+.ch-word-preview-card {flex:1; min-height:0; margin:0; border-radius:0; box-shadow:none;
+  display:flex; flex-direction:column; background:#f9fbfd;}
+.ch-word-preview-card > .card-header.ch-title {flex:none; padding:.6rem .95rem .2rem; font-size:.95rem;}
+.ch-word-preview-card > .card-body {flex:1; min-height:0; min-width:0; display:flex;
+  flex-direction:column; overflow:hidden; padding:0;}
+.ch-word-preview-card > .card-body > .shiny-html-output {flex:none;}
+.ch-word-preview-stage {flex:1 1 auto; min-height:0; overflow:hidden; display:flex; flex-direction:column;}
+.ch-word-preview-stage > .shiny-html-output {min-height:0; flex:1 1 auto;
+  display:flex; flex-direction:column; overflow:hidden;}
+.ch-word-preview-stage #chasqui_preview_status {flex:none; font-size:.73rem; margin:0 0 3px;}
+.ch-word-preview-stage .chasqui-pdf-viewer {flex:1 1 auto; min-height:0;}
+body.ch-studio-word-active .ch-studio-export {display:none;}
+body.ch-studio-word-active .ch-studio-export.is-studio-drawer {display:block;}
+body.ch-studio-word-active.ch-studio-export-open .ch-word-workspace {margin-right:0;}
+body.ch-studio-word-active .ch-studio-export.is-studio-drawer .card-body {display:block;}
+body.ch-studio-word-active .ch-studio-export.is-studio-drawer .ch-studio-export-close {display:block;}
+body.ch-studio-word-active .ch-studio-export.is-studio-drawer .card-header {padding-right:60px;}
+/* The shared export drawer inherits identical positioning in either Studio mode. */
+body.ch-studio-word-active .ch-studio-export.is-studio-drawer {
+  position:fixed; z-index:1050; right:14px; top:95px;
+  width:min(490px,calc(100vw - 28px)); max-height:calc(100dvh - 110px);
+  overflow:auto; box-shadow:0 12px 45px #1e293b45; border:1px solid #cbd5e1;
+}
+@media(max-width:900px) {
+  .ch-word-workspace {height:calc(100dvh - 180px); min-height:450px;
+    grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(145px,32%) minmax(0,1fr);}
+  .ch-word-sidebar-splitter {display:none;}
+  .ch-word-sidebar {height:auto; min-height:0; max-height:none; overflow:hidden; padding:0;
+    border-bottom:1px solid #dbe3ec;}
+  .ch-word-preview {position:relative; min-height:0;}
+}
+@media(max-width:700px) {
+  .ch-word-workspace {height:calc(100dvh - 195px);}
+}
+
+/* Word row belongs to the shared header, not to the PDF viewport. */
+.ch-word-quick-actions .ch-word-preview-controls {display:flex; align-items:center; gap:5px;}
+.ch-word-quick-actions .ch-word-row-label {margin:0; font-size:.77rem; font-weight:600;}
+.ch-word-quick-actions .ch-word-preview-controls .shiny-input-container {margin:0;}
+.ch-word-quick-actions .ch-word-preview-controls input.form-control {height:29px;
+  min-height:29px; padding:2px 6px; font-size:.8rem;}
+.ch-word-quick-actions .ch-word-row-count {font-size:.73rem; color:#64748b; white-space:nowrap;}
+.ch-word-quick-actions .ch-word-row-count .shiny-text-output {display:inline;}
+.ch-word-preview-stage {position:relative;}
+.ch-word-preview-stage #chasqui_preview_status,
+.ch-word-preview-stage #chasqui_preview_busy {position:absolute; z-index:2; top:8px;
+  right:12px; max-width:min(440px,90%); border-radius:6px;
+  padding:5px 9px; background:#fff; box-shadow:0 2px 9px #33415524;}
+.ch-word-preview-stage #chasqui_preview_status {color:#a52e2e; border:1px solid #f2cac4;}
+.ch-word-preview-stage #chasqui_preview_busy {font-size:.76rem; color:#475569;}
+.ch-word-preview-stage #chasqui_preview_status[hidden],
+.ch-word-preview-stage #chasqui_preview_busy[hidden] {display:none;}
+.ch-word-pdf-setup {padding:1.4rem; margin:auto; max-width:520px; text-align:center; color:#475569;}
+.ch-word-pdf-setup .btn {margin:.5rem 0;}
+.ch-word-pdf-setup p {margin:.4rem 0;}
+@media(max-width:700px) {
+  .ch-word-quick-actions {justify-content:flex-end; width:100%;}
+}
