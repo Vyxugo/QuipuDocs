@@ -78,5 +78,5 @@ Automatic fields: `{{hoy}}` (today's date in Spanish) and `{{n}}` (row number).
 ## Authors
 
 - **Victor-Hugo Baldera-Chapoñan**, author, maintainer ([ORCID](https://orcid.org/0009-0003-4321-7103))
-- **Flavio Lozano-Isla**, author ([ORCID](https://orcid.org/0000-0002-0714-669X)), creator of [huito](https://huito.inkaverse.com/)
-- **Yoel Diaz-Saucedo**, author ([ORCID](https://orcid.org/0009-0003-9765-136X))
+- - **Yoel Diaz-Saucedo**, author,  maintainer ([ORCID](https://orcid.org/0009-0003-9765-136X))
+- **Flavio Lozano-Isla**, author ([ORCID](https://orcid.org/0000-0002-0714-669X))
