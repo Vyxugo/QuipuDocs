@@ -1,60 +1,89 @@
-# Phase 9: Word UI and preview must retain the tested generation pipeline.
-# These tests are static on purpose: no browser, LibreOffice or Google needed.
-
+# Phase 9: one Word PDF preview, with explicit local Windows setup.
+# Static checks do not install external software or require Internet.
 .phase9_app_file <- function(path) {
   filename <- system.file("app", path, package = "chasqui")
   stopifnot(nzchar(filename))
   paste(readLines(filename, warn = FALSE, encoding = "UTF-8"), collapse = "\n")
 }
 
-test_that("Word Studio retains its existing Shiny bindings and certificate isolation", {
+test_that("Word Studio retains data bindings and certificate isolation", {
   ui <- .phase9_app_file("ui.R")
   for (id in c("up_docx", "usar_oficio", "mapeo", "fila_prev_word",
-               "modo_vista_ui", "vista_ui", "pie_vista_word", "up_config",
-               "dl_config", "acc_campos", "ed_campo", "ed_renombrar",
-               "ed_quitar", "ag_agregar", "ch_studio_export_card",
-               "formatos", "generar", "dl_zip", "dl_uno", "studio_canvas_shell")) {
+               "vista_ui", "pie_vista_word", "up_config", "dl_config",
+               "acc_campos", "ed_campo", "ed_renombrar", "ed_quitar",
+               "ag_agregar", "ch_studio_export_card", "formatos", "generar",
+               "dl_zip", "dl_uno", "studio_canvas_shell")) {
     expect_true(grepl(paste0('"', id, '"'), ui, fixed = TRUE),
                 info = paste("Missing Word/certificate control:", id))
   }
   expect_match(ui, 'class = "ch-word-workspace"', fixed = TRUE)
-  expect_match(ui, 'id = "ch_word_fields"', fixed = TRUE)
   expect_match(ui, 'id = "ch_word_export_jump"', fixed = TRUE)
   expect_match(ui, 'id = "ch_word_fields_jump"', fixed = TRUE)
-  expect_match(ui, 'col_widths = c(4, 8)', fixed = TRUE)
+  expect_match(ui, 'id = "ch_word_sidebar_splitter"', fixed = TRUE)
+  expect_false(grepl('ch-word-preview-topbar', ui, fixed = TRUE))
+  expect_match(ui, 'class = "ch-word-quick-actions"', fixed = TRUE)
+  expect_match(ui, '`data-word-pane` = "fields"', fixed = TRUE)
+  expect_match(ui, '`data-word-pane` = "settings"', fixed = TRUE)
   expect_match(ui, 'uiOutput("word_qr_options")', fixed = TRUE)
-  expect_match(ui, 'uiOutput("estado_lo")', fixed = TRUE)
 })
 
-test_that("Word preview prefers local PDF when available and warns about browser fidelity", {
+test_that("Only generated, private PDFs appear in the Word preview", {
+  ui <- .phase9_app_file("ui.R")
   server <- .phase9_app_file("server.R")
-  expect_match(server, 'if (hay_lo) c("PDF (layout check)" = "pdf")', fixed = TRUE)
-  expect_match(server, 'if (hay_visual) c("Browser (approximate)" = "visual")', fixed = TRUE)
-  expect_match(server, 'if (hay_lo) "pdf" else if (hay_visual) "visual"', fixed = TRUE)
-  expect_match(server, 'Pictures, QR codes and text boxes can move', fixed = TRUE)
-  expect_match(server, '"Text only" = "rapida"', fixed = TRUE)
-  expect_match(server, 'rellenar_docx(a$tpl, a$v, candidate', fixed = TRUE)
-  expect_match(server, '"Cache-Control" = "no-store"', fixed = TRUE)
-  expect_match(server, 'session$registerDataObj(', fixed = TRUE)
-  expect_match(server, 'output$word_qr_options <- renderUI', fixed = TRUE)
-  expect_match(server, '"QR size & appearance", uiOutput("qr_cm_ui")', fixed = TRUE)
-  expect_match(server, '"qr_cm", "QR size outside shapes (cm)"', fixed = TRUE)
-})
-
-test_that("Browser preview isolates asynchronous render and offers fit width", {
   js <- .phase9_app_file(file.path("www", "chasqui.js"))
-  expect_match(js, "const staging = document.createElement('div');", fixed = TRUE)
-  expect_match(js, 'window.docx.renderAsync(data, staging', fixed = TRUE)
-  expect_match(js, 'if (current !== generation) return;', fixed = TRUE)
-  expect_match(js, 'viewer.replaceChildren(...Array.from(staging.childNodes))', fixed = TRUE)
-  expect_match(js, "#chasqui_zoom_fit", fixed = TRUE)
-  expect_match(js, "#ch_word_export_jump", fixed = TRUE)
+  css <- .phase9_app_file(file.path("www", "chasqui.css"))
+  expect_false(grepl('uiOutput("modo_vista_ui")', ui, fixed = TRUE))
+  expect_false(grepl('docx-preview.min.js', ui, fixed = TRUE))
+  expect_false(grepl('input$modo_vista', server, fixed = TRUE))
+  expect_false(grepl('output$vista_html <-', server, fixed = TRUE))
+  expect_false(grepl('chasqui_docx_viewer', server, fixed = TRUE))
+  expect_false(grepl('window.docx', js, fixed = TRUE))
+  expect_match(server, 'docx_a_pdf(candidate, preview_dir)', fixed = TRUE)
+  expect_match(server, 'preview_files$old_files', fixed = TRUE)
+  expect_match(server, 'cached <- identical(preview_files$args, a)', fixed = TRUE)
+  expect_match(server, 'preview_pdf_url <- session$registerDataObj(', fixed = TRUE)
+  expect_match(server, '"Cache-Control" = "no-store"', fixed = TRUE)
+  expect_match(server, 'tags$iframe(id = "chasqui_pdf_viewer"', fixed = TRUE)
+  expect_match(js, '#toolbar=1&navpanes=0&zoom=100', fixed = TRUE)
+  expect_match(css, '.ch-word-preview-stage .chasqui-pdf-viewer {flex:1 1 auto; min-height:0;}', fixed = TRUE)
 })
 
-test_that("Word CSS remains scoped instead of changing certificate canvas sizing", {
+test_that("Initial engine setup requires local user approval", {
+  server <- .phase9_app_file("server.R")
+  description <- readLines(system.file("DESCRIPTION", package = "chasqui"), warn = FALSE)
+  expect_true(any(grepl("processx", description, fixed = TRUE)))
+  expect_match(server, 'session$request$REMOTE_ADDR', fixed = TRUE)
+  expect_match(server, 'observeEvent(input$ch_pdf_install_confirm', fixed = TRUE)
+  expect_match(server, 'showModal(modalDialog(', fixed = TRUE)
+  expect_match(server, 'TheDocumentFoundation.LibreOffice', fixed = TRUE)
+  expect_match(server, 'processx::process$new(', fixed = TRUE)
+  expect_match(server, 'pdf_install_process(proc)', fixed = TRUE)
+  expect_match(server, 'soffice_path(path)', fixed = TRUE)
+  expect_match(server, 'observeEvent(input$ch_pdf_check', fixed = TRUE)
+  expect_false(grepl('download.file(', server, fixed = TRUE))
+})
+
+test_that("PDF conversion failure never silently switches to HTML", {
+  server <- .phase9_app_file("server.R")
+  js <- .phase9_app_file(file.path("www", "chasqui.js"))
+  expect_match(server, 'list(error = conditionMessage(e))', fixed = TRUE)
+  expect_match(server, 'session$sendCustomMessage("chasqui_preview_error"', fixed = TRUE)
+  expect_false(grepl('updateRadioButtons(session, "modo_vista"', server, fixed = TRUE))
+  expect_false(grepl('frame.removeAttribute(\'src\')', js, fixed = TRUE))
+  expect_match(js, 'busy(false)', fixed = TRUE)
+})
+
+test_that("Template navbar spacing stays scoped to Word and Certificate", {
   css <- .phase9_app_file(file.path("www", "chasqui.css"))
-  expect_match(css, '.ch-word-sidebar {', fixed = TRUE)
-  expect_match(css, '.ch-word-preview-stage .chasqui-docx-viewer', fixed = TRUE)
-  expect_match(css, '@media(max-width:700px)', fixed = TRUE)
-  expect_match(css, '.ch-word-quick-actions', fixed = TRUE)
+  expect_match(css,
+    'body.bslib-page-navbar:has(> .container-fluid > .tab-content > .tab-pane.active[data-value="template"]) > nav.navbar {',
+    fixed = TRUE)
+})
+
+test_that("An invalid soffice option does not count as an installed program", {
+  prior <- getOption("chasqui.soffice")
+  on.exit(options(chasqui.soffice = prior), add = TRUE)
+  nonexistent <- file.path(tempdir(), "missing-chasqui-soffice-executable-90771")
+  options(chasqui.soffice = nonexistent)
+  expect_false(identical(buscar_soffice(), nonexistent))
 })

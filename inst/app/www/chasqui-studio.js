@@ -319,7 +319,9 @@
   function syncWorkspaceMode() {
     const type = document.querySelector('input[name="tipo"]:checked')?.value;
     const active = type === 'imagen' && !!document.querySelector('.ch-studio');
+    const word = type === 'word' && !!document.querySelector('.ch-word-workspace');
     document.body.classList.toggle('ch-studio-image-active', active);
+    document.body.classList.toggle('ch-studio-word-active', word);
     if (active && !wasCertificateActive) switchTab('data');
     wasCertificateActive = active;
     if (!active) toggleExport(false);
@@ -329,11 +331,13 @@
     const card = $id('ch_studio_export_card');
     const button = $id('studio_export_toggle');
     if (!card) return;
-    const active = document.body.classList.contains('ch-studio-image-active');
+    const active = document.body.classList.contains('ch-studio-image-active') ||
+      document.body.classList.contains('ch-studio-word-active');
     card.classList.toggle('is-studio-drawer', !!open && active);
     document.body.classList.toggle('ch-studio-export-open', !!open && active);
     requestAnimationFrame(applyZoom);
     if (button) button.setAttribute('aria-expanded', String(!!open));
+    $id('ch_word_export_jump')?.setAttribute('aria-expanded', String(!!open && active));
   }
   function startSidebarResize(event) {
     const splitter = event.target.closest('#studio_sidebar_splitter');
@@ -805,7 +809,7 @@
     }
     const tab = e.target.closest('.ch-studio-tab');
     if (tab) { switchTab(tab.dataset.studioTab); return; }
-    if (e.target.closest('#studio_export_toggle')) {
+    if (e.target.closest('#studio_export_toggle, #ch_word_export_jump')) {
       const card = $id('ch_studio_export_card');
       toggleExport(!card?.classList.contains('is-studio-drawer')); return;
     }
