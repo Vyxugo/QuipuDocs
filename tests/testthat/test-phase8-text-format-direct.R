@@ -73,5 +73,5 @@ test_that("editor toolbar is scoped to certificates and preserves Word", {
   expect_match(ui, 'id = "studio_formatbar"', fixed = TRUE)
   expect_match(ui, 'id = "studio_font_size"', fixed = TRUE)
   expect_match(ui, 'id = "studio_font_color"', fixed = TRUE)
-  expect_match(ui, 'Word retains its established workflow', fixed = TRUE)
+  expect_match(ui, 'Word retains its established workflow and field IDs', fixed = TRUE)
 })

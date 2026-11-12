@@ -299,7 +299,7 @@ test_that("Google errors are short and ANSI-free", {
   expect_match(env$ch_google_error_message(simpleError("(429) RESOURCE_EXHAUSTED quota")),
                "limit reached", fixed = TRUE)
   expect_match(env$ch_google_error_message(simpleError("(403) API has not been enabled")),
-               "Google Sheets API enabled", fixed = TRUE)
+               "Can't access Google Sheets", fixed = TRUE)
   expect_match(env$ch_google_error_message(simpleError("network timeout")),
                "internet connection", fixed = TRUE)
   expect_match(env$ch_google_error_message(simpleError("internal odd error")),

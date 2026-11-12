@@ -16,7 +16,7 @@ test_that("Google Sheets errors explain how to resolve access issues", {
   expect_match(formatted(simpleError("Worksheet 'Data' not found")),
                "selected sheet tab", fixed = TRUE)
   expect_match(formatted(simpleError("(403) API has not been enabled")),
-               "Google Sheets API enabled", fixed = TRUE)
+               "Can't access Google Sheets", fixed = TRUE)
   expect_match(formatted(simpleError("network timeout")),
                "internet connection", fixed = TRUE)
   expect_match(formatted(simpleError("(429) quota exceeded")),
