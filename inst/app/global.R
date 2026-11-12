@@ -7,6 +7,10 @@ suppressPackageStartupMessages({
   library(chasqui)
 })
 
+# Desktop-only Google OAuth helpers, bundled inside the installed application.
+source(file.path(system.file("app", package = "chasqui"), "google-auth.R"),
+       local = TRUE)
+
 # Internal Shiny UI constants. These are not data-processing responsibilities.
 .oculto <- c("hoy", "n")
 MANUAL <- "__manual__"

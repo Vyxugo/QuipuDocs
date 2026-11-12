@@ -7,26 +7,28 @@
 leer_datos(
   fuente, hoja = 1, privada = FALSE, nombre_archivo = NULL,
   sheets_images = FALSE, sheets_deployment_id = NULL,
-  sheets_token_provider = NULL
+  sheets_token_provider = NULL, sheets_token = NULL
 )
 }
 \arguments{
-\item{fuente}{Path to a .xlsx, .xls or .csv file, or URL of a Google Sheet.}
+\item{fuente}{Path to an .xlsx, .xls or .csv file, or URL of a Google Sheet.}
 
 \item{hoja}{Sheet name or number.}
 
-\item{privada}{If \code{TRUE}, opens the Google sign-in (private sheets).}
+\item{privada}{If \code{TRUE}, reads a private Google Sheet using authentication.}
 
 \item{nombre_archivo}{Optional original filename for temporary uploads from Shiny.}
 
-\item{sheets_images}{Experimental API only: opt in to native Google Sheets
-cell-image inspection using a separately configured Apps Script bridge.
-Not supported in the Shiny interface; default \code{FALSE}. In the supported
-Google Sheets workflow, enter direct HTTPS image URLs as cell text.}
+\item{sheets_images}{Experimental API for native Google Sheets cell-image
+inspection using a separately configured Apps Script bridge. Default \code{FALSE}.
+The Shiny workflow supports direct HTTPS image URLs as cell text.}
 
 \item{sheets_deployment_id}{Experimental Apps Script API deployment ID.}
 
 \item{sheets_token_provider}{Experimental per-user OAuth token provider.}
+
+\item{sheets_token}{Optional previously authorized OAuth token for private
+Google Sheets. Prevents opening a console sign-in when supplied.}
 }
 \value{
 data.frame with one row per document.
@@ -34,9 +36,9 @@ data.frame with one row per document.
 \description{
 Reads a table with one row per document. Everything is read as text to keep
 leading zeros ("0190") and formats. Real Excel dates are converted to Spanish
-long dates ("13 de octubre de 2026"). Empty rows and columns are dropped, except rows containing embedded Excel
-cell images. Image cells are indexed as metadata without downloading or
-extracting binary resources until requested.
+long dates ("13 de octubre de 2026"). Empty rows and columns are dropped,
+except rows containing embedded Excel cell images. Image cells are indexed
+as metadata without downloading binary resources until requested.
 }
 \examples{
 

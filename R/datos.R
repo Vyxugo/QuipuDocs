@@ -2,27 +2,28 @@
 #'
 #' Reads a table with one row per document. Everything is read as text to keep
 #' leading zeros ("0190") and formats. Real Excel dates are converted to Spanish
-#' long dates ("13 de octubre de 2026"). Empty rows and columns are dropped, except rows containing embedded Excel
-#' cell images. Image cells are indexed as metadata without downloading or
-#' extracting binary resources until requested.
+#' long dates ("13 de octubre de 2026"). Empty rows and columns are dropped,
+#' except rows containing embedded Excel cell images. Image cells are indexed
+#' as metadata without downloading binary resources until requested.
 #'
-#' @param fuente Path to a .xlsx, .xls or .csv file, or URL of a Google Sheet.
+#' @param fuente Path to an .xlsx, .xls or .csv file, or URL of a Google Sheet.
 #' @param hoja Sheet name or number.
-#' @param privada If `TRUE`, opens the Google sign-in (private sheets).
+#' @param privada If `TRUE`, reads a private Google Sheet using authentication.
 #' @param nombre_archivo Optional original filename for temporary uploads from Shiny.
-#' @param sheets_images Experimental API only: opt in to native Google Sheets
-#'   cell-image inspection using a separately configured Apps Script bridge.
-#'   Not supported in the Shiny interface; default `FALSE`. In the supported
-#'   Google Sheets workflow, enter direct HTTPS image URLs as cell text.
+#' @param sheets_images Experimental API for native Google Sheets cell-image
+#'   inspection using a separately configured Apps Script bridge. Default `FALSE`.
+#'   The Shiny workflow supports direct HTTPS image URLs as cell text.
 #' @param sheets_deployment_id Experimental Apps Script API deployment ID.
 #' @param sheets_token_provider Experimental per-user OAuth token provider.
+#' @param sheets_token Optional previously authorized OAuth token for private
+#'   Google Sheets. Prevents opening a console sign-in when supplied.
 #' @return data.frame with one row per document.
 #'
 #' @name leer_datos
 #' @usage leer_datos(
 #'   fuente, hoja = 1, privada = FALSE, nombre_archivo = NULL,
 #'   sheets_images = FALSE, sheets_deployment_id = NULL,
-#'   sheets_token_provider = NULL
+#'   sheets_token_provider = NULL, sheets_token = NULL
 #' )
 #' @export
 #'
@@ -146,7 +147,7 @@ NULL
 # Shiny's extensionless `datapath` with `nombre_archivo = input$archivo$name`.
 leer_datos <- function(fuente, hoja = 1, privada = FALSE, nombre_archivo = NULL,
                        sheets_images = FALSE, sheets_deployment_id = NULL,
-                       sheets_token_provider = NULL) {
+                       sheets_token_provider = NULL, sheets_token = NULL) {
   if (is.null(fuente) || !nzchar(fuente)) stop("Give a file or a URL.", call. = FALSE)
   imagenes_celda <- NULL
   filas_excel <- NULL
@@ -157,7 +158,18 @@ leer_datos <- function(fuente, hoja = 1, privada = FALSE, nombre_archivo = NULL,
     # HTTPS image URLs. Native CellImage / IMAGE() cell objects are not read.
     # The opt-in native bridge below is experimental, not exposed by Shiny.
     if (!isTRUE(sheets_images)) {
-      if (isTRUE(privada)) googlesheets4::gs4_auth() else googlesheets4::gs4_deauth()
+      if (isTRUE(privada)) {
+        if (!is.null(sheets_token)) {
+          # Shiny supplies the previously authorized local user credential;
+          # never trigger an interactive console dialog during data loading.
+          googlesheets4::gs4_auth(token = sheets_token, scopes = "spreadsheets.readonly")
+        } else {
+          # Preserve the documented direct R API for non-Shiny callers.
+          googlesheets4::gs4_auth(cache = gargle::gargle_oauth_cache())
+        }
+      } else {
+        googlesheets4::gs4_deauth()
+      }
     }
     if (is.character(hoja) && !nzchar(hoja)) hoja <- 1
     if (isTRUE(sheets_images)) {

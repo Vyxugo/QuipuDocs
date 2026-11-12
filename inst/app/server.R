@@ -24,6 +24,8 @@ server <- function(input, output, session) {
                        studio_sources = list(), studio_explicit = character(),
                        studio_manuals = list(), studio_last_seq = list(),
                        studio_epoch = 0L, studio_latest_field = NULL)
+  # Errors are reported in DATA; importing never changes the selected tab.
+  data_error <- reactiveVal(NULL)
   S <- req
   hay_lo <- nzchar(buscar_soffice())
   # The optional viewer's third-party code must be bundled locally. Never
@@ -155,19 +157,184 @@ server <- function(input, output, session) {
   # -----------------------------------------------------------------------
   # DATA
   # -----------------------------------------------------------------------
+  # Local desktop Google account. Saved accounts are used first; without one,
+  # public Sheets can be read anonymously.
+  # Restore this OS user's saved credential on each fresh local Shiny session;
+  # never read a machine-local token in a hosted/multi-user Shiny session.
+  google_token <- reactiveVal(NULL)
+  google_busy <- reactiveVal(FALSE)
+  google_error <- reactiveVal(NULL)
+  google_auth_required <- reactiveVal(FALSE)
+  google_loaded_private <- reactiveVal(FALSE)
+  google_verified <- reactiveVal(FALSE)
+
+  google_is_local <- function() {
+    ch_google_local_browser(session$clientData$url_hostname)
+  }
+  observeEvent(session$clientData$url_hostname, {
+    if (google_is_local()) {
+      google_token(ch_google_read_token())
+      # An RDS token on disk is not proof of an active Google connection.
+      google_verified(FALSE)
+    }
+  }, once = TRUE)
+
+  output$google_login_ui <- renderUI({
+    token <- google_token()
+    needed <- google_auth_required()
+    error <- google_error()
+    verified <- google_verified()
+    if (!google_is_local()) {
+      return(div(class = "ch-google-auth-info", role = "status",
+        "Google sign-in is available in local Chasqui only. Public sheets require no sign-in."))
+    }
+    if (isTRUE(google_busy())) {
+      return(div(class = "ch-google-auth-info", role = "status",
+        icon("spinner"), " Sign in to Google in your browser."))
+    }
+    state <- ch_google_auth_status(token, verified = verified, required = needed)
+    div(class = "ch-google-auth-info", role = "status",
+      div(class = "ch-google-auth-line",
+        switch(state,
+          disconnected = tagList(icon("circle-user"), " Google not connected"),
+          required = tagList(icon("lock"), " Google access needed"),
+          saved = tagList(icon("circle-user"), " Google authorization saved"),
+          access_problem = tagList(icon("triangle-exclamation"), " Google access not confirmed"),
+          connected = tagList(span(class = "ch-google-connected",
+            icon("circle-check"), " Google connected"))),
+        div(class = "ch-google-auth-actions",
+          # Never hide this button when disconnected. Public sheets still load
+          # without authentication, and private ones may request it on demand.
+          actionButton("google_connect",
+            if (is.null(token)) "Connect with Google" else
+              if (isTRUE(needed)) "Reconnect / change" else "Change account",
+            class = if (is.null(token)) "btn btn-primary btn-sm" else "btn btn-outline-primary btn-sm"),
+          actionButton("google_rstudio", "Use RStudio account",
+            class = "btn btn-outline-secondary btn-sm",
+            title = "Reuse a Google Sheets authorization already saved by RStudio"),
+          if (!is.null(token)) actionButton("google_disconnect", "Disconnect",
+            class = "btn btn-outline-secondary btn-sm"))),
+      if (is.null(token)) tags$small(class = "ch-google-public-hint",
+        "Public sheets load without sign-in."),
+      if (!is.null(error)) div(class = "ch-google-auth-error", error))
+  })
+
+  observeEvent(input$google_connect, {
+    if (!google_is_local()) return(aviso("Google sign-in requires local Chasqui."))
+    if (isTRUE(google_busy())) return()
+    google_error(NULL)
+    google_busy(TRUE)
+    # Paint the status before the local OAuth browser handshake. onFlushed()
+    # is *outside* a reactive consumer: all reactive reads there need isolate().
+    session$onFlushed(function() {
+      on.exit(google_busy(FALSE), add = TRUE)
+      if (session$isClosed()) return(invisible(NULL))
+      result <- tryCatch(ch_google_authorize_interactive(),
+                         error = identity, interrupt = identity)
+      if (inherits(result, "interrupt")) {
+        google_error("Google sign-in was interrupted. Choose Connect to retry.")
+        return(invisible(NULL))
+      }
+      if (inherits(result, "error")) {
+        google_error(paste("Google sign-in failed:", ch_google_clean_error(result)))
+        return(invisible(NULL))
+      }
+      # Inspect the previous data source BEFORE changing authorization.
+      had_private_data <- shiny::isolate(google_loaded_private())
+      google_token(result)
+      # OAuth completion confirms authorization, not successful Sheets access.
+      google_verified(FALSE)
+      google_auth_required(FALSE)
+      google_error(NULL)
+      # Account may have changed: do not display another account's private data.
+      if (isTRUE(had_private_data)) rv$datos <- NULL
+      google_loaded_private(FALSE)
+      invisible(NULL)
+    }, once = TRUE)
+  })
+  # This action is explicit, since the cached RStudio account may differ from
+  # the account previously selected in Chasqui. No automatic cache adoption.
+  observeEvent(input$google_rstudio, {
+    if (!google_is_local()) return(aviso("Use the RStudio account only in local Chasqui."))
+    if (isTRUE(google_busy())) return()
+    google_error(NULL)
+    google_busy(TRUE)
+    session$onFlushed(function() {
+      on.exit(google_busy(FALSE), add = TRUE)
+      if (session$isClosed()) return(invisible(NULL))
+      result <- tryCatch(ch_google_authorize_cached(),
+                         error = identity, interrupt = identity)
+      if (inherits(result, "interrupt")) {
+        google_error("RStudio account selection was interrupted. Try again.")
+        return(invisible(NULL))
+      }
+      if (inherits(result, "error")) {
+        google_error(paste("Could not use the RStudio account:",
+                           ch_google_clean_error(result)))
+        return(invisible(NULL))
+      }
+      had_private_data <- shiny::isolate(google_loaded_private())
+      google_token(result)
+      # OAuth completion confirms authorization, not successful Sheets access.
+      google_verified(FALSE)
+      google_auth_required(FALSE)
+      google_error(NULL)
+      if (isTRUE(had_private_data)) rv$datos <- NULL
+      google_loaded_private(FALSE)
+      invisible(NULL)
+    }, once = TRUE)
+  })
+
+  observeEvent(input$google_disconnect, {
+    if (isTRUE(google_busy())) return()
+    result <- tryCatch(ch_google_forget_token(), error = identity)
+    if (inherits(result, "error")) {
+      google_error(ch_google_clean_error(result))
+      return(invisible(NULL))
+    }
+    # Clear the process-level googlesheets4 authorization as well as the file.
+    # Even if the library-level reset fails, clear Chasqui's own credentials.
+    try(googlesheets4::gs4_deauth(), silent = TRUE)
+    google_token(NULL)
+    google_verified(FALSE)
+    google_auth_required(FALSE)
+    google_error(NULL)
+    # Clear data read with Google credentials; anonymous Sheets and uploaded
+    # Excel are unaffected.
+    if (isTRUE(google_loaded_private())) rv$datos <- NULL
+    google_loaded_private(FALSE)
+  })
+  observeEvent(input$url, {
+    google_auth_required(FALSE)
+    google_error(NULL)
+  }, ignoreInit = TRUE)
+
   cargar <- function() {
+    google_loaded_private(FALSE)
     d <- switch(input$origen,
       archivo = { S(input$archivo); leer_datos(input$archivo$datapath, hoja = hoja_val(),
                                                nombre_archivo = input$archivo$name) },
-      google  = {
-        # Supported Sheets workflow: ordinary cell values (including direct
-        # HTTPS image URLs). Never activate the experimental native-image
-        # Apps Script bridge from a Shiny session.
-        leer_datos(input$url, hoja = hoja_val(), privada = isTRUE(input$privada))
+      google = {
+        # Prefer an explicitly saved account. Public sheets remain readable
+        # without a token, and an access failure may fall back to anonymous.
+        token <- if (google_is_local()) google_token() else NULL
+        result <- ch_google_read_auto(input$url, hoja = hoja_val(), token = token)
+        if (isTRUE(result$authenticated)) {
+          google_verified(TRUE)
+          google_loaded_private(TRUE)
+          # The Token2.0 object may have refreshed itself during the request.
+          # Persist it so reopening RStudio can reuse the refreshed token.
+          saved <- tryCatch(ch_google_store_token(token), error = identity)
+          if (inherits(saved, "error")) {
+            google_error("Google connected, but the session could not be saved for next time.")
+          }
+        }
+        result$data
       },
-      pegar   = datos_desde_texto(input$pegado),
-      manual  = { S(rv$manual); rv$manual })
+      pegar = datos_desde_texto(input$pegado),
+      manual = { S(rv$manual); rv$manual })
     rv$datos <- d
+    google_auth_required(FALSE)
   }
   # A new spreadsheet defines a new mapping generation. Late responses from
   # selectors belonging to the previous table must never change this table.
@@ -178,23 +345,69 @@ server <- function(input, output, session) {
   observeEvent(input$cargar, {
     # A failed reload must not silently leave a previous spreadsheet active.
     rv$datos <- NULL
-    r <- tryCatch({ withProgress(message = "Reading data...", cargar()); NULL }, error = function(e) conditionMessage(e))
-    if (!is.null(r)) aviso(r) else updateTabsetPanel(session, "nav", selected = "template")
+    data_error(NULL)
+    google_error(NULL)
+    r <- tryCatch({
+      withProgress(message = "Reading data...", cargar())
+      NULL
+    }, error = identity)
+    if (inherits(r, "error")) {
+      if (identical(input$origen, "google")) google_verified(FALSE)
+      if (inherits(r, c("ch_google_signin_required", "ch_google_access_denied"))) {
+        google_auth_required(TRUE)
+        google_verified(FALSE)
+        google_error(ch_google_error_message(r))
+      } else if (identical(input$origen, "google")) {
+        # One concise inline error, not a second red toast with raw ANSI codes.
+        data_error(ch_google_error_message(r))
+      } else {
+        data_error(conditionMessage(r))
+        aviso(conditionMessage(r))
+      }
+    }
+    # Never navigate automatically. The user chooses when to open the editor.
   })
   # Switching data sources never silently keeps a previously loaded table.
-  observeEvent(input$origen, { rv$datos <- NULL }, ignoreInit = TRUE)
-  observeEvent(input$archivo, { rv$datos <- NULL }, ignoreInit = TRUE)
+  observeEvent(input$origen, {
+    rv$datos <- NULL
+    data_error(NULL)
+    google_error(NULL)
+    google_auth_required(FALSE)
+    google_loaded_private(FALSE)
+  }, ignoreInit = TRUE)
+  observeEvent(input$archivo, {
+    rv$datos <- NULL
+    data_error(NULL)
+  }, ignoreInit = TRUE)
 
   observeEvent(input$ej_oficios, {
+    google_loaded_private(FALSE)
+    data_error(NULL)
     rv$datos <- leer_datos(ruta_ej("datos_ejemplo.xlsx"), hoja = "oficios")
     poner_plantilla(ruta_ej("oficio_invitacion.docx"), "word")
-    updateTabsetPanel(session, "nav", selected = "template")
   })
   observeEvent(input$ej_certs, {
+    google_loaded_private(FALSE)
+    data_error(NULL)
     rv$datos <- leer_datos(ruta_ej("datos_ejemplo.xlsx"), hoja = "certificados")
     rv$elementos <- leer_diseno(ruta_ej("certificado_diseno.json"))
     poner_plantilla(ruta_ej("certificado_fondo.png"), "imagen")
+  })
+  observeEvent(input$ir_plantilla, {
+    S(rv$datos)
     updateTabsetPanel(session, "nav", selected = "template")
+  })
+  output$continuar_datos <- renderUI({
+    if (is.null(rv$datos)) return(NULL)
+    div(class = "ch-data-continue",
+      actionButton("ir_plantilla", tagList("Continue to template ", icon("arrow-right")),
+        class = "btn-primary btn-sm"))
+  })
+  output$datos_error <- renderUI({
+    error <- data_error()
+    if (is.null(error)) return(NULL)
+    div(class = "ch-data-error", role = "alert", icon("triangle-exclamation"),
+      " ", error)
   })
   output$tabla <- DT::renderDT({
     S(rv$datos)
@@ -209,17 +422,22 @@ server <- function(input, output, session) {
       }
     }
     DT::datatable(tabla, rownames = FALSE,
-                  options = list(pageLength = 6, scrollX = TRUE, dom = "tip"))
+      options = list(pageLength = 10, scrollX = TRUE, scrollY = "54vh",
+        scrollCollapse = TRUE, autoWidth = TRUE, dom = "tip",
+        columnDefs = list(list(targets = "_all", className = "ch-data-cell"))))
   })
   output$msg_datos <- renderUI({
-    if (is.null(rv$datos)) return(p(class = "text-muted", "No data loaded yet (optional)."))
+    if (is.null(rv$datos))
+      return(div(class = "ch-data-empty", icon("table"),
+        " No data yet. Choose a source and select Load data."))
     fotos <- attr(rv$datos, "chasqui_embedded_images")
-    n_fotos <- if (is.data.frame(fotos)) sum(fotos$status == "available") else 0L
-    tagList(p(strong(nrow(rv$datos)), " rows · ", strong(ncol(rv$datos)),
-              " columns: ", paste(names(rv$datos), collapse = ", ")),
-            if (n_fotos > 0L) p(class = "text-muted",
-              paste0(n_fotos, " embedded cell image(s) detected. ",
-                     "These pictures can be mapped to Word or certificate Image fields.")))
+    n_fotos <- if (is.data.frame(fotos) && "status" %in% names(fotos))
+      sum(fotos$status == "available", na.rm = TRUE) else 0L
+    div(class = "ch-data-summary", role = "status",
+      div(class = "ch-data-metric", strong(nrow(rv$datos)), span("Rows")),
+      div(class = "ch-data-metric", strong(ncol(rv$datos)), span("Columns")),
+      div(class = "ch-data-metric", strong(n_fotos), span("Cell images")),
+      span(class = "ch-data-loaded", icon("circle-check"), " Loaded"))
   })
   observeEvent(rv$datos, {
     n <- nrow(rv$datos)
@@ -262,7 +480,8 @@ server <- function(input, output, session) {
     d <- isolate(rv$manual)
     if (is.null(d)) d <- tabla_vacia(strsplit(isolate(input$man_cols) %||% "", ",")[[1]])
     DT::datatable(d, rownames = FALSE, editable = list(target = "cell"), selection = "multiple",
-                  options = list(pageLength = 10, scrollX = TRUE, dom = "tp"))
+      options = list(pageLength = 10, scrollX = TRUE, scrollY = "54vh",
+        scrollCollapse = TRUE, dom = "tp"))
   })
   observeEvent(input$tabla_manual_cell_edit, {
     S(rv$manual)

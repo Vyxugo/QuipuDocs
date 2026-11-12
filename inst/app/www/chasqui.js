@@ -79,3 +79,9 @@ Shiny.addCustomMessageHandler('setColor', function(c) { $('#el_color').val(c); S
     }
   });
 }());
+
+// DATA preview: expose full values on hover even when long cells are truncated.
+// This does not touch the underlying spreadsheet or DataTables edit events.
+$(document).on('mouseenter', '.ch-data-table-area table.dataTable tbody td', function () {
+  if (!this.hasAttribute('title')) this.title = (this.textContent || '').trim();
+});
