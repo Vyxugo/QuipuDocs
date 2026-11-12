@@ -33,5 +33,9 @@ test_that("Shiny uses googlesheets4 without offering a native image bridge", {
   expect_false(grepl('input\\$google_images', server))
   expect_false(grepl('CHASQUI_SHEETS_DEPLOYMENT_ID', server, fixed = TRUE))
   expect_false(grepl('session_token_provider', server, fixed = TRUE))
-  expect_match(server, 'leer_datos(input$url, hoja = hoja_val(), privada = isTRUE(input$privada))', fixed = TRUE)
+  helper <- paste(readLines(system.file("app", "google-auth.R", package = "chasqui"),
+                            warn = FALSE, encoding = "UTF-8"), collapse = "\n")
+  expect_match(server, 'ch_google_read_auto(input$url, hoja = hoja_val(), token = token)', fixed = TRUE)
+  expect_match(helper, 'read_fn(url, hoja = hoja, privada = TRUE,', fixed = TRUE)
+  expect_match(helper, 'read_fn(url, hoja = hoja, privada = FALSE)', fixed = TRUE)
 })
