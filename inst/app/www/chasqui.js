@@ -16,6 +16,7 @@ Shiny.addCustomMessageHandler('setColor', function(c) { $('#el_color').val(c); S
   'use strict';
   let generation = 0;
   let zoom = 100;
+  let fitWidth = true;
   function status(text, failed) {
     const node = document.getElementById('chasqui_preview_status');
     if (node) {
@@ -25,12 +26,28 @@ Shiny.addCustomMessageHandler('setColor', function(c) { $('#el_color').val(c); S
   }
   function applyZoom() {
     const viewer = document.getElementById('chasqui_docx_viewer');
-    if (viewer) viewer.style.zoom = `${zoom}%`;
+    if (!viewer) return;
+    const wrapper = viewer.querySelector('.docx-wrapper');
+    if (!wrapper) return;
+    if (fitWidth) {
+      // Scale rendered pages rather than the scroll container itself.
+      wrapper.style.zoom = '100%';
+      const page = wrapper.querySelector('.docx');
+      if (page && page.offsetWidth > 0) {
+        const usable = Math.max(1, viewer.clientWidth - 28);
+        zoom = Math.max(40, Math.min(150, Math.floor(usable / page.offsetWidth * 100)));
+      }
+    }
+    wrapper.style.zoom = `${zoom}%`;
     const label = document.getElementById('chasqui_zoom_label');
     if (label) label.textContent = `${zoom}%`;
   }
-  $(document).on('click', '#chasqui_zoom_in, #chasqui_zoom_out', function () {
-    zoom = Math.max(50, Math.min(150, zoom + (this.id === 'chasqui_zoom_in' ? 10 : -10)));
+  $(document).on('click', '#chasqui_zoom_in, #chasqui_zoom_out, #chasqui_zoom_fit', function () {
+    if (this.id === 'chasqui_zoom_fit') fitWidth = true;
+    else {
+      fitWidth = false;
+      zoom = Math.max(40, Math.min(150, zoom + (this.id === 'chasqui_zoom_in' ? 10 : -10)));
+    }
     applyZoom();
   });
   Shiny.addCustomMessageHandler('chasqui_preview_error', function (msg) {
@@ -63,14 +80,18 @@ Shiny.addCustomMessageHandler('setColor', function(c) { $('#el_color').val(c); S
       if (!response.ok) throw new Error('Document request failed (HTTP ' + response.status + ').');
       const data = await response.arrayBuffer();
       if (current !== generation) return;
-      await window.docx.renderAsync(data, viewer, undefined, {
+      // Render away from the live preview. An older asynchronous response must
+      // never overwrite a newer row or add stale QR/picture nodes to the DOM.
+      const staging = document.createElement('div');
+      await window.docx.renderAsync(data, staging, undefined, {
         inWrapper: true, breakPages: true, ignoreWidth: false,
         ignoreHeight: false, ignoreLastRenderedPageBreak: false,
         renderHeaders: true, renderFooters: true, useBase64URL: true
       });
       if (current !== generation) return;
+      viewer.replaceChildren(...Array.from(staging.childNodes));
       applyZoom();
-      status('DOCX preview. Word layout may differ for complex shapes.', false);
+      status('Browser preview (approximate).', false);
     } catch (err) {
       if (current === generation) {
         viewer.replaceChildren();
@@ -78,7 +99,17 @@ Shiny.addCustomMessageHandler('setColor', function(c) { $('#el_color').val(c); S
       }
     }
   });
+  // Fit the Word page when its right pane changes width without a new upload.
+  window.addEventListener('resize', function () { if (fitWidth) applyZoom(); });
 }());
+
+// Word Studio quick navigation: same IDs and generation handlers as before.
+// These controls only navigate; they never generate a document implicitly.
+$(document).on('click', '#ch_word_fields_jump, #ch_word_export_jump', function () {
+  const target = document.getElementById(this.id === 'ch_word_fields_jump'
+    ? 'ch_word_fields' : 'ch_studio_export_card');
+  if (target) target.scrollIntoView({behavior: 'smooth', block: 'start'});
+});
 
 // DATA preview: expose full values on hover even when long cells are truncated.
 // This does not touch the underlying spreadsheet or DataTables edit events.

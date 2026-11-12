@@ -99,6 +99,12 @@ ui <- bslib::page_navbar(
         div(class = "ch-workspace-brand", icon("layer-group"), "Chasqui Studio"),
         div(class = "ch-workspace-type-switch",
           radioButtons("tipo", NULL, c("Word" = "word", "Certificate" = "imagen"), inline = TRUE)),
+        conditionalPanel("input.tipo == 'word'",
+          div(class = "ch-word-quick-actions",
+            tags$button(type = "button", id = "ch_word_fields_jump",
+              class = "btn btn-outline-primary btn-sm", icon("list"), " Fields"),
+            tags$button(type = "button", id = "ch_word_export_jump",
+              class = "btn btn-primary btn-sm", icon("download"), " Export options"))),
         conditionalPanel("input.tipo == 'imagen'",
           div(class = "ch-studio-toolbar",
             div(class = "ch-studio-tools",
@@ -119,17 +125,22 @@ ui <- bslib::page_navbar(
         )
       ),
 
-      # Word retains its established workflow and preview unchanged.
+      # Word retains its established workflow and field IDs; only the layout
+      # changes. The Word template remains the authority for page formatting.
       conditionalPanel("input.tipo == 'word'",
-        bslib::layout_columns(col_widths = c(5, 7),
-          div(
-            bslib::card(titulo("file-lines", "Choose the Word template"),
+        bslib::layout_columns(col_widths = c(4, 8), class = "ch-word-workspace",
+          div(class = "ch-word-sidebar",
+            bslib::card(class = "ch-word-template-card", titulo("file-lines", "Word template"),
               fileInput("up_docx", NULL, accept = ".docx",
                 buttonLabel = "Browse .docx...", placeholder = "No file selected"),
               verde("usar_oficio", "Use the example letter")
             ),
-            bslib::card(titulo("sliders", "Word fields and data sources"),
-              uiOutput("mapeo"),
+            bslib::card(id = "ch_word_fields", class = "ch-word-fields-card",
+              titulo("sliders", "Fields & data sources"),
+              p(class = "ch-word-section-note",
+                "Link fields to table columns or enter a value. The Word template controls the layout."),
+              div(class = "ch-word-fields-list", uiOutput("mapeo")),
+              uiOutput("word_qr_options"),
               bslib::accordion(open = FALSE, id = "acc_campos",
                 bslib::accordion_panel("Edit the Word fields (rename, remove, add)",
                   h6("Rename or remove a field"),
@@ -148,18 +159,20 @@ ui <- bslib::page_navbar(
                     downloadButton("dl_plantilla", "Save edited Word", class = "btn-outline-primary btn-sm"))
                 )
               ),
-              div(class = "d-flex gap-2 mt-2 align-items-center",
+              div(class = "ch-word-settings-actions",
                 downloadButton("dl_config", "Save settings", class = "btn-outline-primary btn-sm"),
-                fileInput("up_config", NULL, accept = ".json", buttonLabel = "Load settings", placeholder = "", width = "60%"))
+                fileInput("up_config", NULL, accept = ".json", buttonLabel = "Load settings", placeholder = ""))
             )
           ),
-          div(class = "sticky-vista",
-            bslib::card(titulo("eye", "Preview of your document"),
-              div(class = "d-flex gap-4 align-items-end flex-wrap",
-                numericInput("fila_prev_word", "Row", 1, min = 1, width = "120px"),
-                uiOutput("modo_vista_ui")),
-              uiOutput("vista_ui"),
-              p(class = "text-muted small mb-0", textOutput("pie_vista_word"))
+          div(class = "ch-word-preview",
+            bslib::card(class = "ch-word-preview-card",
+              titulo("eye", "Document preview"),
+              div(class = "ch-word-preview-controls",
+                numericInput("fila_prev_word", "Row", 1, min = 1, width = "108px"),
+                uiOutput("modo_vista_ui"),
+                div(class = "ch-word-row-count", textOutput("pie_vista_word"))),
+              uiOutput("estado_lo"),
+              div(class = "ch-word-preview-stage", uiOutput("vista_ui"))
             )
           )
         )
@@ -369,7 +382,7 @@ ui <- bslib::page_navbar(
                                "QR is optional. In background images add QR or Image elements, link {{fields}} to Source, then adjust position and size. QR squares use relative image sizing."),
                        tags$li("Automatic fields: ", code("{{hoy}}"), " (today's date, written in Spanish) and ", code("{{n}}"), " (row number)."),
                        tags$li("'Save settings' remembers which column goes in each field and the typed values, so you do not repeat it."),
-                       tags$li("The 'Visual' preview uses a bundled document viewer; the optional PDF preview needs LibreOffice. Both display the selected row. Quick preview is schematic."),
+                       tags$li("For Word layout checks, use PDF preview when LibreOffice is installed. Browser preview may move shapes, QR codes and images. Always verify the exported DOCX in Microsoft Word before distribution."),
                        tags$li("PDF from Word also needs LibreOffice. Image certificates do not need it.")
                      )
                    )

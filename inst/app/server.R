@@ -1303,9 +1303,11 @@ server <- function(input, output, session) {
   })
   output$modo_vista_ui <- renderUI({
     if (!identical(rv$tipo, "word")) return(NULL)
-    ch <- c(if (hay_visual) c("Visual (Word document)" = "visual"),
-            if (hay_lo) c("PDF (all pages)" = "pdf"),
-            c("Quick (text only)" = "rapida"))
+    # LibreOffice renders the filled DOCX more reliably for positioned objects
+    # than docx-preview in a browser. Neither is identical to Microsoft Word.
+    ch <- c(if (hay_lo) c("PDF (layout check)" = "pdf"),
+            if (hay_visual) c("Browser (approximate)" = "visual"),
+            c("Text only" = "rapida"))
     prev <- isolate(input$modo_vista)
     radioButtons("modo_vista", NULL, ch,
       selected = if (!is.null(prev) && prev %in% ch) prev else ch[[1L]],
@@ -1316,25 +1318,28 @@ server <- function(input, output, session) {
     if (identical(rv$tipo, "imagen"))
       return(div(p(class = "text-muted small", "Preview is read-only; edit objects in Certificate studio."),
                  imageOutput("vista", height = "auto")))
-    modo <- input$modo_vista %||% (if (hay_visual) "visual" else if (hay_lo) "pdf" else "rapida")
+    modo <- input$modo_vista %||% (if (hay_lo) "pdf" else if (hay_visual) "visual" else "rapida")
     if (identical(modo, "visual") && hay_visual)
       return(tagList(
-        p(class = "text-muted small mb-2", "Browser rendering can differ from Microsoft Word for complex shapes."),
+        p(class = "ch-word-preview-notice",
+          "Browser view is approximate. Pictures, QR codes and text boxes can move. Use PDF to check layout."),
         div(class = "chasqui-preview-toolbar",
           tags$button(type = "button", id = "chasqui_zoom_out", class = "btn btn-outline-secondary btn-sm", "−"),
-          tags$span(id = "chasqui_zoom_label", "100%"),
-          tags$button(type = "button", id = "chasqui_zoom_in", class = "btn btn-outline-secondary btn-sm", "+")),
+          tags$span(id = "chasqui_zoom_label", "Fit"),
+          tags$button(type = "button", id = "chasqui_zoom_in", class = "btn btn-outline-secondary btn-sm", "+"),
+          tags$button(type = "button", id = "chasqui_zoom_fit", class = "btn btn-outline-secondary btn-sm", "Fit width")),
         div(id = "chasqui_preview_status", class = "text-muted small", "Preparing document..."),
         div(id = "chasqui_docx_viewer", class = "chasqui-docx-viewer")))
     if (identical(modo, "pdf") && hay_lo)
       return(tagList(
-        p(class = "text-muted small mb-2", "PDF rendering uses LibreOffice and may differ from Microsoft Word."),
+        p(class = "ch-word-preview-notice",
+          "Layout check: converted locally with LibreOffice. Final DOCX layout may still differ in Microsoft Word."),
         div(id = "chasqui_preview_status", class = "text-muted small", "Preparing pages..."),
         tags$iframe(id = "chasqui_pdf_viewer", title = "Word PDF preview",
                     class = "chasqui-pdf-viewer")))
     tagList(
-      p(class = "text-muted small mb-2",
-        "Quick preview is schematic: images, shapes and page layout are not drawn."),
+      p(class = "ch-word-preview-notice",
+        "Text only: pictures, QR codes, shapes and page layout are not displayed."),
       htmlOutput("vista_html"))
   })
   preview_row_label <- reactive({
@@ -1365,7 +1370,7 @@ server <- function(input, output, session) {
   )), 700)
   observe({
     S(identical(rv$tipo, "word"), rv$plantilla)
-    modo <- input$modo_vista %||% (if (hay_visual) "visual" else if (hay_lo) "pdf" else "rapida")
+    modo <- input$modo_vista %||% (if (hay_lo) "pdf" else if (hay_visual) "visual" else "rapida")
     if (!modo %in% c("visual", "pdf") ||
         (identical(modo, "visual") && !hay_visual) ||
         (identical(modo, "pdf") && !hay_lo)) return()
@@ -1538,7 +1543,8 @@ server <- function(input, output, session) {
   })
   output$estado_lo <- renderUI({
     if (identical(rv$tipo, "word") && !hay_lo)
-      p(class = "small text-danger", "LibreOffice not found: you can only create Word files. For PDF and the exact preview install it (free) from libreoffice.org.")
+      p(class = "ch-word-preview-notice text-warning",
+        "LibreOffice not found. PDF preview and export are unavailable; browser preview is approximate.")
   })
   qr_ubicaciones <- reactive({
     req(rv$plantilla, identical(rv$tipo, "word"))
@@ -1549,6 +1555,13 @@ server <- function(input, output, session) {
       # control. Actual generation still validates the document separately.
       list(en_forma = FALSE, fuera_forma = TRUE)
     })
+  })
+  # QR controls existed in the server but were not mounted in the Word UI.
+  # Expose them only when a Word field is actually configured as a QR code.
+  output$word_qr_options <- renderUI({
+    if (!identical(rv$tipo, "word") || !any(render_as_campos() == "qr")) return(NULL)
+    bslib::accordion(open = FALSE, id = "acc_word_qr",
+      bslib::accordion_panel("QR size & appearance", uiOutput("qr_cm_ui")))
   })
   output$qr_cm_ui <- renderUI({
     if (!identical(rv$tipo, "word") || !any(render_as_campos() == "qr")) return(NULL)
