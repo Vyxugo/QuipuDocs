@@ -1,0 +1,13 @@
+pandoc: '3.10'
+pkgdown: 2.2.1
+pkgdown_sha: ~
+articles:
+  app: app.html
+  certificates: certificates.html
+  package: package.html
+  qr: qr.html
+  word: word.html
+last_built: 2026-10-15T21:45Z
+urls:
+  reference: https://vyxugo.github.io/chasqui/reference
+  article: https://vyxugo.github.io/chasqui/articles

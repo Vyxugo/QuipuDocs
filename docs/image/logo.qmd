@@ -1,0 +1,118 @@
+---
+title: "logo"
+author: "quipu"
+format: html
+editor_options: 
+  chunk_output_type: console
+---
+
+```{r}
+library(huito)
+
+font <- c("Rubik Wet Paint")
+huito_fonts(font)
+```
+
+You can add options to executable code like this 
+
+```{r}
+label <- label_layout(size = c(5.08, 5.08)
+                      , border_width = 0
+                      , background = "white"
+                      ) %>% 
+  include_image(value = "docs/image/quipu.jpeg"
+                , size = c(4, 4.7)
+                , position = c(2.5,2.5)
+                , opts = 'image_convert(type = "Grayscale") %>% image_threshold(type = "black")'
+                ) %>%
+    include_text(value = "Q"
+               , size = 30 
+               , position = c(1.1, 2.54)
+               , color = "#D6A52C"
+               , font = font[1]
+               ) %>%
+  include_text(value = "U"
+               , size = 30
+               , position = c(2,2.54)
+               , color = "#286A8A"
+               , font = font[1]
+               ) %>%
+  include_text(value = "I"
+               , size = 30
+               , position = c(2.7, 2.54)
+               , color = "#801B36"
+               , font = font[1]
+               ) %>%
+  include_text(value = "P"
+               , size = 30 
+               , position = c(3.3, 2.54)
+               , color = "#858585"
+               , font = font[1]
+               ) %>%
+    include_text(value = "U"
+                , size = 30
+                , position = c(4.06,2.54)
+                , color = "#A32929"
+                , font = font[1]
+               ) |> 
+  include_shape(size = 5.08
+                , border_width = 3
+                , border_color = "black"
+                , position = c(2.54, 2.54)
+                , panel_color = "blue"
+                ) %>%
+  include_text(value = "inkaverse.com"
+               , size = 6
+               , position = c(3.6, 0.75)
+               , angle = 30
+               , color = "white"
+               , font = font
+               ) 
+label %>% 
+  label_print(mode = "preview")
+```
+
+
+```{r}
+sticker <- label %>% 
+  label_print(filename = "docs/image/quipu-"
+              , margin = 0
+              , paper = c(5.5, 5.5)
+              , mode = "complete"
+              )
+```
+
+```{r}
+sticker %>% 
+  image_read_pdf()  %>% 
+  image_transparent("blue") %>% 
+  image_crop(geometry = "600x600+40") %>%
+  image_crop(geometry = "560x600-40") %>%
+  
+  image_write("docs/image/quipu-.png")
+```
+
+```{r}
+# Crear tamaños web reducidos desde el PNG original (520 x 600 px).
+# No se amplía ni se deforma el logo.
+logo_original <- image_read("docs/image/quipu-.png") %>%
+  image_transparent("blue")
+
+guardar_logo_web <- function(lado, archivo) {
+  logo_original %>%
+    image_resize(paste0(lado, "x", lado)) %>%
+    image_extent(
+      geometry = paste0(lado, "x", lado),
+      gravity = "center",
+      color = "none"
+    ) %>%
+    image_write(path = archivo, format = "png")
+}
+
+guardar_logo_web(512, "docs/image/quipu-icon-512.png")
+guardar_logo_web(192, "docs/image/quipu-icon-192.png")
+guardar_logo_web(180, "docs/image/quipu-apple-touch-icon-180.png")
+guardar_logo_web(96, "docs/image/quipu-favicon-96.png")
+guardar_logo_web(32, "docs/image/quipu-favicon-32.png")
+```
+
