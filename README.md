@@ -1,5 +1,5 @@
 
-# quipu <img src="man/figures/logo.png" align="right" height="139" alt="quipu logo"/>
+# quipu <img src="docs/image/quipu-.png" align="right" height="139" alt="quipu logo"/>
 
 The **quipu** package is an open-source R package that creates one document (Word, PDF or image) for each row of a spreadsheet. It uses Word templates with `{{field}}` placeholders, or a background image with text and QR codes placed by the user. The *quipus* were the messengers of the Inca: they carried every message to its recipient. This package does the same with your **letters, official documents and certificates**.
 
