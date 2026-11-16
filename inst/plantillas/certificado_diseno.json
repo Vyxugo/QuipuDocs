@@ -1,0 +1,138 @@
+{
+  "imagen": "certificado_fondo.png",
+  "elementos": [
+    {
+      "texto": "CERTIFICADO",
+      "x": 50,
+      "y": 27,
+      "tam": 56,
+      "color": "#0B5D66",
+      "alineacion": "centro",
+      "fuente": "serif",
+      "negrita": true,
+      "cursiva": false,
+      "ancho": 0
+    },
+    {
+      "texto": "Se otorga la presente constancia a:",
+      "x": 50,
+      "y": 37,
+      "tam": 21,
+      "color": "#000000",
+      "alineacion": "centro",
+      "fuente": "serif",
+      "negrita": false,
+      "cursiva": false,
+      "ancho": 0
+    },
+    {
+      "texto": "{{participante}}",
+      "x": 50,
+      "y": 45,
+      "tam": 38,
+      "color": "#5A1410",
+      "alineacion": "centro",
+      "fuente": "serif",
+      "negrita": true,
+      "cursiva": false,
+      "ancho": 0
+    },
+    {
+      "texto": "por su participación en calidad de {{rol}} en la capacitación denominada:",
+      "x": 50,
+      "y": 53,
+      "tam": 19,
+      "color": "#000000",
+      "alineacion": "centro",
+      "fuente": "serif",
+      "negrita": false,
+      "cursiva": false,
+      "ancho": 0
+    },
+    {
+      "texto": "“{{capacitacion}}”",
+      "x": 50,
+      "y": 59.5,
+      "tam": 24,
+      "color": "#000000",
+      "alineacion": "centro",
+      "fuente": "serif",
+      "negrita": true,
+      "cursiva": false,
+      "ancho": 0
+    },
+    {
+      "texto": "{{detalle}}",
+      "x": 50,
+      "y": 68.5,
+      "tam": 16,
+      "color": "#222222",
+      "alineacion": "centro",
+      "fuente": "serif",
+      "negrita": false,
+      "cursiva": false,
+      "ancho": 68
+    },
+    {
+      "texto": "Chachapoyas, {{fecha}}",
+      "x": 88,
+      "y": 79.5,
+      "tam": 17,
+      "color": "#000000",
+      "alineacion": "derecha",
+      "fuente": "serif",
+      "negrita": false,
+      "cursiva": false,
+      "ancho": 0
+    },
+    {
+      "texto": "______________________________",
+      "x": 50,
+      "y": 83.5,
+      "tam": 19,
+      "color": "#000000",
+      "alineacion": "centro",
+      "fuente": "serif",
+      "negrita": false,
+      "cursiva": false,
+      "ancho": 0
+    },
+    {
+      "texto": "{{firmante}}",
+      "x": 50,
+      "y": 86.5,
+      "tam": 19,
+      "color": "#000000",
+      "alineacion": "centro",
+      "fuente": "serif",
+      "negrita": true,
+      "cursiva": false,
+      "ancho": 0
+    },
+    {
+      "texto": "{{cargo_firmante}}",
+      "x": 50,
+      "y": 89.3,
+      "tam": 12.5,
+      "color": "#000000",
+      "alineacion": "centro",
+      "fuente": "serif",
+      "negrita": false,
+      "cursiva": false,
+      "ancho": 0
+    },
+    {
+      "texto": "{{enlace}}",
+      "x": 15,
+      "y": 77,
+      "tam": 95,
+      "color": "#0B5D66",
+      "alineacion": "centro",
+      "fuente": "serif",
+      "negrita": false,
+      "cursiva": false,
+      "ancho": 0,
+      "tipo": "qr"
+    }
+  ]
+}

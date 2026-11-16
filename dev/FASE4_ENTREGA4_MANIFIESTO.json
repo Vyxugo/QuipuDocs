@@ -1,0 +1,17 @@
+{
+  "base": "quipu_fase4_entrega3.zip",
+  "sha256_base": "c7e1b0743d9e3d4242de1d7ab337bfc315378d126a682bbff5801262e367b766",
+  "archivo_modificado": "inst/app/server.R",
+  "modulos_nuevos": [
+    "inst/app/modulos/servidor/archivos_sesion.R",
+    "inst/app/modulos/servidor/mapeo_interfaz.R",
+    "inst/app/modulos/servidor/mapeo_valores.R",
+    "inst/app/modulos/servidor/generacion_documentos.R"
+  ],
+  "lineas_server_antes": 1455,
+  "lineas_server_despues": 1226,
+  "modulos_en_mismo_entorno": true,
+  "api_publica_cambiada": false,
+  "interfaz_cambiada": false,
+  "motor_pdf_cambiado": false
+}

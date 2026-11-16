@@ -1,0 +1,86 @@
+{
+  "fase": "5",
+  "entrega": 2,
+  "base": "quipu_fase5_entrega1_corregida.zip",
+  "base_sha256": "5e3e2291e66662685b6c2064db8e0b607dd8be11feef3c8b6884459f44f7e59d",
+  "validacion_base_en_RStudio": {
+    "aprobadas": 1389,
+    "fallos": 0,
+    "advertencias": 0,
+    "omitidas": 0
+  },
+  "archivos_base": 240,
+  "archivos_conservados_sin_cambios": 230,
+  "archivos_cambiados": [
+    {
+      "ruta": "quipu/DESCRIPTION",
+      "estado": "modificado",
+      "sha256": "19cf485ce797c438f9e7a1b22018d17b0e9b32a88147597f8ea3fd383fd5c4c5"
+    },
+    {
+      "ruta": "quipu/NEWS.md",
+      "estado": "modificado",
+      "sha256": "15d450d159e0c59e2b5fa600b28cd440c42a8a9cd4400997998f9957165afe2b"
+    },
+    {
+      "ruta": "quipu/R/datos_sheets_imagenes.R",
+      "estado": "modificado",
+      "sha256": "7a08819119365e45802e7e8daff399c4d1635f7a833a05f8916087994a1b1285"
+    },
+    {
+      "ruta": "quipu/README.md",
+      "estado": "modificado",
+      "sha256": "6b49cd2870b3422d14d7fb5e47d02667a25c37b5e55a92ad49d6165669efc993"
+    },
+    {
+      "ruta": "quipu/dev/FASE5_ENTREGA2_CAMBIOS.md",
+      "estado": "nuevo",
+      "sha256": "b84864adbe7ed6685b9a977fa7305bdf1f0a641cc84e3b554de914332199b056"
+    },
+    {
+      "ruta": "quipu/docs/ESTADO_DE_MIGRACION.md",
+      "estado": "modificado",
+      "sha256": "fed1e2e892cdcc4812427416701b2661a4ab15f0ff6cad82e582e864ed34cbbe"
+    },
+    {
+      "ruta": "quipu/docs/REFERENCIAS_HISTORICAS.md",
+      "estado": "nuevo",
+      "sha256": "8f48797bc8371c779ce55480cb247ed0033ab315a3807834da1b7fd6986559d0"
+    },
+    {
+      "ruta": "quipu/man/leer_imagenes_sheets.Rd",
+      "estado": "modificado",
+      "sha256": "4a11e85211eededfced344dd2241b420979593f3cc8dfb5bf249c9c67a63b42f"
+    },
+    {
+      "ruta": "quipu/pkgdown/_pkgdown.yml",
+      "estado": "modificado",
+      "sha256": "d629e63b4c5b2ff2f655333e81751a21f4f8e7400571d9e8770a625c94c292bb"
+    },
+    {
+      "ruta": "quipu/tests/testthat/test-fase5-entrega2.R",
+      "estado": "nuevo",
+      "sha256": "e65bb94bf99905cc0ce92c560b93bdae2c00a26f206a306a738c8ebf22bd0c63"
+    },
+    {
+      "ruta": "quipu/vignettes/package.Rmd",
+      "estado": "modificado",
+      "sha256": "7b7fc5f2cbe1c7b83d8d0ec27d3c21ae2496ce1dbb1bd3519720d595de619cdf"
+    },
+    {
+      "ruta": "quipu/vignettes/qr.Rmd",
+      "estado": "modificado",
+      "sha256": "0960e07887822f8d4aa010fb61e51ddfe4e5d969b6368948135ce71a867f23da"
+    },
+    {
+      "ruta": "quipu/vignettes/word.Rmd",
+      "estado": "modificado",
+      "sha256": "e8db4aee9ea1b8754a4ba7feb7a9b4125bddeb3a73902c7da21dec3d80e72074"
+    }
+  ],
+  "archivos_eliminados": [],
+  "interfaz_shiny_js_css": "sin cambios",
+  "motores_pdf": "sin cambios",
+  "pruebas_R_entrega2": "pendientes de ejecutar en RStudio",
+  "descripcion": "Documentación de Quipu y lista de referencias heredadas; la única edición en un R preexistente es un comentario roxygen."
+}

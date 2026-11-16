@@ -1,0 +1,61 @@
+{
+  "entrega": "Fase 4 - entrega 2",
+  "fuente": "quipu_fase4_entrega1.zip",
+  "sha256_fuente": "4f4a8c3bc60657dbe3226fb9117efc9e943d560044f4f21aa92bda27b7b3e49e",
+  "modulos_extraidos": [
+    {
+      "archivo": "inst/app/modulos/servidor/auxiliares_sesion.R",
+      "responsabilidad": "Funciones auxiliares de la sesión",
+      "lineas_origen": 53
+    },
+    {
+      "archivo": "inst/app/modulos/servidor/datos_manuales.R",
+      "responsabilidad": "Edición de tablas manuales",
+      "lineas_origen": 38
+    },
+    {
+      "archivo": "inst/app/modulos/servidor/plantillas_entrada.R",
+      "responsabilidad": "Carga de plantillas Word e imágenes",
+      "lineas_origen": 19
+    },
+    {
+      "archivo": "inst/app/modulos/servidor/plantillas_campos.R",
+      "responsabilidad": "Edición de campos de plantillas Word",
+      "lineas_origen": 53
+    },
+    {
+      "archivo": "inst/app/modulos/servidor/configuracion_documentos.R",
+      "responsabilidad": "Asignación final de datos y configuración de documentos",
+      "lineas_origen": 94
+    },
+    {
+      "archivo": "inst/app/modulos/servidor/descargas_individuales.R",
+      "responsabilidad": "Descarga de un documento individual",
+      "lineas_origen": 41
+    }
+  ],
+  "archivos_modificados": [
+    "quipu/inst/app/server.R",
+    "quipu/inst/app/ui.R"
+  ],
+  "archivos_agregados": [
+    "quipu/dev/FASE4_ENTREGA2_QUIPU.md",
+    "quipu/inst/app/modulos/servidor/auxiliares_sesion.R",
+    "quipu/inst/app/modulos/servidor/configuracion_documentos.R",
+    "quipu/inst/app/modulos/servidor/datos_manuales.R",
+    "quipu/inst/app/modulos/servidor/descargas_individuales.R",
+    "quipu/inst/app/modulos/servidor/plantillas_campos.R",
+    "quipu/inst/app/modulos/servidor/plantillas_entrada.R",
+    "quipu/tests/testthat/test-fase4-entrega2.R"
+  ],
+  "sin_cambios": [
+    "DESCRIPTION",
+    "NAMESPACE",
+    "inst/app/www/chasqui-studio.js",
+    "inst/app/www/chasqui.js",
+    "inst/app/www/chasqui.css",
+    "quipu.Rproj"
+  ],
+  "pruebas_r": "No ejecutadas en este entorno (R no instalado).",
+  "conversion_pdf": "No alterada ni verificada en esta entrega"
+}

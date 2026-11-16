@@ -1,0 +1,422 @@
+{
+  "base": "quipu_fase4_figuras_pdf_corregidas.zip",
+  "target": "quipu_fase5_entrega1.zip",
+  "version": "0.3.0.9004",
+  "modified_files": {
+    "DESCRIPTION": {
+      "before_sha256": "ea70feb56a4392c8753524a87bde7e84b131e7db033379852bbd99a203accf1e",
+      "after_sha256": "a014b3964febb022c279d415fa554b22665e63558e359a3ad42c18a5be809484"
+    },
+    "R/entrada_aplicacion.R": {
+      "before_sha256": "1777b225e231d825a670fdf75608a3c6202b6ecdcbc72c15819a0d21d7f3cd0d",
+      "after_sha256": "d9ed8992c0789d2ce7d5519c6781a280fae3f59d9982b70b26c4e6f32cbadd6d"
+    },
+    "NAMESPACE": {
+      "before_sha256": "48af3fec7704fecafe00ea5be1a113aa9066de509ca7df658991ce615bf327d5",
+      "after_sha256": "86ad9e63f06e156ba02006c25bc42c8eb36d71be0f5722a8075dc1f568d6bc0d"
+    },
+    "inst/app/google-auth.R": {
+      "before_sha256": "78d11354884f1983c6ea52dab21bcbd78bfc2f7613b917f7dafb48395c58992c",
+      "after_sha256": "eecd6526ff347de03d1501cec4db3b0987f9659f80190faa80808a554f39ffbe"
+    },
+    "inst/app/server.R": {
+      "before_sha256": "9877fa4ba57b3d7141112b4931f2356c033d540720ac0beb1c1f8a7679374efe",
+      "after_sha256": "6c9e109a73625e43093ddc75855f8fb3b4da8282919ea9b20041416b2688ae52"
+    },
+    "inst/app/ui.R": {
+      "before_sha256": "5e80b2548d99eca52a702e4918183a53dd4bb6d44aacbdd97225ff5fd0e828cc",
+      "after_sha256": "e870716896d20d04abd7678335048a73cbd7187f0d1b09e3e7431b5c6c9d6b81"
+    },
+    "inst/app/global.R": {
+      "before_sha256": "107bf97cc73b71687e87449c3399a7f569363363420f2567f1bbb86046699f42",
+      "after_sha256": "83e6673468d085a53e8f19240076ef268d6e9582ef03f57380f8457d182dcff9"
+    },
+    "inst/app/modulos/servidor/certificados_formato.R": {
+      "before_sha256": "60fc10827c6007048b71530b31c12dd57a61353c21572bd5d868768a9f19346c",
+      "after_sha256": "5ccbb58300ce07a1f6d3914a27032fcc6967263a02ca4da13625b1481f57df68"
+    },
+    "inst/app/modulos/servidor/mapeo_interfaz.R": {
+      "before_sha256": "266199c1704a882c2ecc65b0d5283eaceba147dd48b1852a76c1b42dcc6e5265",
+      "after_sha256": "9dd3aecc377c3daa5762a2273312d61162fa55526e5f95fc9bab0d5075ce02ba"
+    },
+    "inst/app/modulos/servidor/opciones_qr_word.R": {
+      "before_sha256": "beabaf6a8c4225c3c73e1ea27f3b275ed0de966cc0058aab40b67a8739eb7fa9",
+      "after_sha256": "428360d37312eaa2d216361f18f53bcea094ae74ed25055944b280aa960ca596"
+    },
+    "inst/app/modulos/servidor/mapeo_valores.R": {
+      "before_sha256": "aabbf3abf0345cad19e2986a06aead638c6443e56c727a7578012df2c5415379",
+      "after_sha256": "213af06ed54d0858303b9294b975e43b4fb17cc796fa0ac5e07b4919b259f38b"
+    },
+    "inst/app/modulos/servidor/previsualizacion_certificados.R": {
+      "before_sha256": "2291196ba9f2f65207bc876f81a625d71103730d13abb01573ffbe05799d7d89",
+      "after_sha256": "8d8fd817bd5b65809c27c35ac34daa927e22afa9e8d1d8fe207d03a9ecec603b"
+    },
+    "inst/app/modulos/servidor/previsualizacion_pdf.R": {
+      "before_sha256": "58d1b5badc76f28351f2b61eb6a263617956266a48727f50d38cdb721aa7ee18",
+      "after_sha256": "b3327c3056ea40c456c9573c4a0cd8cb4978ba5449ce2175941f6bebc54d4a56"
+    },
+    "inst/app/modulos/servidor/campos_renderizado.R": {
+      "before_sha256": "9839a87b7e325ab98700d516d1cf9a72deaeb8641cd413da42d1c83d7234da6a",
+      "after_sha256": "f601809471e62281581360aa65433beb555f0e5c8382b9c7a285a2f8d7e0c0f6"
+    },
+    "inst/app/modulos/servidor/configuracion_pdf.R": {
+      "before_sha256": "3184636510864be8c6212c398385dfcd6523e4af83868333b77b1b889f1fd702",
+      "after_sha256": "bae0d06e3d4be50fea742ff0ae43c7abeacf974ac8df5c8548ad86c11745ab41"
+    },
+    "inst/app/modulos/servidor/auxiliares_sesion.R": {
+      "before_sha256": "b03d901fadb19bb241012d0eee8344753e0fecaedad3c305c43c864015ee50b8",
+      "after_sha256": "d131635b13d696d34dea774338ef8f2c07bb73a7e5c1debcb021b461d080b565"
+    },
+    "inst/app/modulos/servidor/certificados_objetos.R": {
+      "before_sha256": "745fdc769e95b71fa072a4260cc8f611866c803a8336da27078a31580a19e546",
+      "after_sha256": "c8229c9374edc759a7d634118c05acb9daa14c2db3d69eac6661e059ed7c858e"
+    },
+    "inst/app/modulos/servidor/configuracion_documentos.R": {
+      "before_sha256": "a39c897b49a7a28b85cc97f72af25f46f11c4f87646ab7172fbf653a4144292b",
+      "after_sha256": "b9b1117c90830a9fa97e5edfb98e6284ae6ac79171030cb24268c57d533c3256"
+    },
+    "R/docx_documentacion.R": {
+      "before_sha256": "8781728dfdda216c867a7ccdc43326e9ac1f0d1367c0b8e07493d44f5efec7cc",
+      "after_sha256": "e02bb83236638a2f4cf5aae93ab76d14b60f2171ced0c427db11ca5fe9e687cc"
+    },
+    "R/qr_generacion.R": {
+      "before_sha256": "55d83dd92a93040967c836a70e02f139d6f963a6137cf3665798c56d2cdf7781",
+      "after_sha256": "68423049ba219363d4baf0203dad12100aec1ddcd47eed83d27a81e2ccf5f634"
+    },
+    "R/datos_mapeo.R": {
+      "before_sha256": "c7eea0354c621ac15011ae1376eaddac0ad4cfa21bcd34cfe45b8d84dcce2505",
+      "after_sha256": "7f293d2884e297a7d142fbf9b7bcf816431f4bafd59edf39ee78840431cfb350"
+    },
+    "R/certificados_diseno.R": {
+      "before_sha256": "0cb86aea2077c766354521a86200c914b67a570a7d6f9303e7e295a77c46dc31",
+      "after_sha256": "41b3c4b9b0bf6fec71f0406f6db0c4288142a33e06d05c5b7ec2a2a033f455f6"
+    },
+    "R/utilidades_texto.R": {
+      "before_sha256": "ce0bec3cb27f81fb04bbf881b7d9961ed5eeef81c0544c4c0991733c059a0dfa",
+      "after_sha256": "1ba3947138d2add26269e227bfafa157539cb3c2bd62842aa33514de84e4ac11"
+    },
+    "R/generacion_lotes.R": {
+      "before_sha256": "adedab47b234f25019efd292c9365c4ef937884cf4bc8c0afdbc56a5a032407f",
+      "after_sha256": "ec82e1596a71e8aae56d2ab4ca9817c125cfe616cbfb0fa2c1a8310f65ef4720"
+    },
+    "R/datos_lectura.R": {
+      "before_sha256": "e10ea139d38def7bb812a9429a5143fc7d37b82c4a6871dc8873a9285849688d",
+      "after_sha256": "a7e188e28fe774d183ef9912bca3b130d17bbc3162c27b87d34c7617d1598a71"
+    },
+    "tests/testthat.R": {
+      "before_sha256": "80935acbe086510d52acdf1902f8d7b803e0ad486789c2d948326ffacca1d627",
+      "after_sha256": "5e7eb2bf540486224c60ec04f051011c223368d5427ac10387d16640a3233434"
+    },
+    "tests/testthat/test-phase8-data-import-ui.R": {
+      "before_sha256": "e198d89336847292b7a95e3e2e0739fa62c2bb288963f05e6e36af93cf75c553",
+      "after_sha256": "25d4e7fc7eb3c99d1746470009030445c0d23403f5837b10f4c12926c26eeee8"
+    },
+    "tests/testthat/test-phase8-text-format-direct.R": {
+      "before_sha256": "a73ffd361b4fe8e9dce632be6dd62c521a153bd8746dfa203f663f435777cde1",
+      "after_sha256": "22d24c1e88a9a24135df52baad4dc3d73c2e38cd1a9492bc6af1a98e0ace9d3e"
+    },
+    "tests/testthat/test-phase2.R": {
+      "before_sha256": "e97acf6944e37d70b6cc36e678cbaa6fe3b3c077ed359828799326a707c94b67",
+      "after_sha256": "ac5a1933ae65a935b80b5f225502084dd4ee5d0e4b7c03e9ce8e9d20d26e233c"
+    },
+    "tests/testthat/test-entrypoint-chasqui.R": {
+      "before_sha256": "fc3ab3d4bcc0c0ed5c4438b2890b21d1a772f49f15b68ccc661dbcf314c4d8ae",
+      "after_sha256": "f06f546aaded13eec05cae48b23f287d4c70edc8b0609e4d84a5bd71cd328bf4"
+    },
+    "tests/testthat/test-phase9-word-studio-ui.R": {
+      "before_sha256": "0473f182a0f8816c7feec3bc8c4adc775844944b61f373b367f0d2c77e69a4a0",
+      "after_sha256": "1ac4db3eb77e5b9e0f18bb089a6dcb7e1b86e571a6e6f26e4ea26c3ae07b3ad0"
+    },
+    "tests/testthat/test-phase7-editor-objects.R": {
+      "before_sha256": "23ca5af7dc01f22cc6c4600ce5a23da9c14e767ce5a06271fd75b800672a8fed",
+      "after_sha256": "a2fc360273941036b0242c50fcf40fcb7731377cf9f3b76dc7ce26972d840765"
+    },
+    "tests/testthat/test-phase3.R": {
+      "before_sha256": "1f35ce5689e61474afcfe05f9e8553268d54ab523f48fe6ba154f3d533e64116",
+      "after_sha256": "daf11635e0980be0fcef181f3776925209374ba50d38395efe32dcd7902cf0a4"
+    },
+    "tests/testthat/test-phase8-source-integrity.R": {
+      "before_sha256": "c15187e8e510a148198115475bf18946162151479011d391d3a48f7fff0d14ab",
+      "after_sha256": "c5d82147ed3502db2ad5bc0017730fc0202763b3fcbaeb8b2841ccf947859e58"
+    },
+    "tests/testthat/test-package-installation.R": {
+      "before_sha256": "b00ddef5a48267e37dfdbe2853629b2b0ef57d9a0588d14197f6da3813b45015",
+      "after_sha256": "2a56e22ee3ff9c2ecb40b3b9180b7c17c90b8eba4da34a090e6879ee7cef487b"
+    },
+    "tests/testthat/test-phase8-google-friendly-errors.R": {
+      "before_sha256": "e40626758c4dc090b8a46fcaf81d9961366534419e7e34beeda55dcac519289d",
+      "after_sha256": "40220826953cdce2f324191a1eb272a6644a8e231eb2d6080376eca456392d45"
+    },
+    "tests/testthat/test-phase8-data-sync.R": {
+      "before_sha256": "2774a13e6e5ac727ad35c3df7d2a63d0d11c5daee1e994de5a2420c4e85681b3",
+      "after_sha256": "87aec8bad10e94f5d2c4eddb87d0e261f56e3737bee41c983aae554db85b9cd8"
+    },
+    "tests/testthat/test-phase6-preview-border.R": {
+      "before_sha256": "808ab56d12fbcb57a124cf8523acf1580edb31ae2c99eeccf6f95b69670d4169",
+      "after_sha256": "7659e44e71af020bb036379e5697d8b95bf3c1a07260f6d54cf39f5747a00afa"
+    },
+    "tests/testthat/test-fase4-entrega4.R": {
+      "before_sha256": "580301bcfe6e42783c365ebfff036d4e789a5718708fe2778649286e17928993",
+      "after_sha256": "015481b947d1d6ef80dff3b7219e6f4491ffb1b90393c6f5589701842bae81f7"
+    },
+    "tests/testthat/test-phase8-google-oauth-local.R": {
+      "before_sha256": "72346de6418dbcdc0a0b5be1a114352da44cc65fca042721951f3ec3c68345f5",
+      "after_sha256": "00cf8424ff622169c80f209c95e19ccf25fd1db47bcb40a32a522e479b9df063"
+    },
+    "tests/testthat/test-fase4-organizacion.R": {
+      "before_sha256": "12e042532b9da270365a5eddbc5c64abd348146a777e32cd41d3ef39b3f1ba62",
+      "after_sha256": "2a6717de3134a222c0496cfc3707401ddf7d06e1c0ec2df040455a26b5812271"
+    },
+    "tests/testthat/helper-servidor-modular.R": {
+      "before_sha256": "b6ed3f6ebddf7ac9e244b3ebccd10c201b45158863e473e0b7f858b33289fd1e",
+      "after_sha256": "8c1199d5210db775129df484dda2019ca109c625ed47c31796bc9333542be976"
+    },
+    "tests/testthat/test-fase4-entrega3.R": {
+      "before_sha256": "63554ddc81b8cc310dd1468010913ccb6398a8b7deac35b3e6a22ff26a82af8f",
+      "after_sha256": "864ad5470b8354fd6fb50138d363ac72f111fb788c1f5fd7d193fccea3bb9915"
+    },
+    "tests/testthat/test-phase8-certificate-studio.R": {
+      "before_sha256": "fc9acd7a683ef22204df4baee3eab0d8c33c1e5f2edccbacf4d1c654e6882053",
+      "after_sha256": "d9ebcf1f1a577ed229d12b4dff4a94d3250852f3b8aee148c17866849536b0c4"
+    },
+    "tests/testthat/test-fase4-entrega5.R": {
+      "before_sha256": "20d7cd8204a7f71e2b06c716eafa585eff6e55d0beaacda5ff04b2ddc599f73d",
+      "after_sha256": "0429b8685e93cd2dd626e1bb3b766e6d9de362db759ba1331dd21167bfd584b8"
+    },
+    "tests/testthat/test-phase7-certificates.R": {
+      "before_sha256": "0503cc255866511798fc54abe0e30aa97e419c41a9279afc8230948b28f431f3",
+      "after_sha256": "fd6c910e087a7c858eaee73361b0bce990b23eb5e5277e3d9c9f56f880b09549"
+    },
+    "tests/testthat/test-phase2-render-word.R": {
+      "before_sha256": "5f429a6f17421d2c07503105153f75d2d47971d11001b828d5f18cb2af9b429e",
+      "after_sha256": "0d6b19f5c56d89f59a6941bba433f96796704b180cb8a8eb8f567fb6ea912195"
+    },
+    "tests/testthat/test-fase4-figuras-pdf.R": {
+      "before_sha256": "0965c061e4c62b14cdd161adf35215c2702653801945125bfa3db2bb2a8a01b7",
+      "after_sha256": "3848ea30a8568db6a0fcf857b2c78e6e5025d7f117855ce3907c7032ff0884ad"
+    },
+    "tests/testthat/test-phase8-workspace-performance.R": {
+      "before_sha256": "cb876f507b4539a309c9e212f13c054d2ee7bdc07794afce3c7b24a286b1ff52",
+      "after_sha256": "a3ab2900acc55512e9306b9dfccb3d278ef747c408829c1c932e25651702f279"
+    },
+    "tests/testthat/test-fase4-entrega6.R": {
+      "before_sha256": "7a692457e5e1de5ae36a06f06b8937e6cf8e80eac981ab9242e2ffaecd858854",
+      "after_sha256": "e389844af806553390976bb1cf473826e9ac28ec1ea9d552b0d01528cf8ef225"
+    },
+    "tests/testthat/test-phase8-resize-box.R": {
+      "before_sha256": "ebe5fd183959acbda4e22e18abc1ead64d574463460a9161542820971c90dd58",
+      "after_sha256": "a4c1f217710800be1b0bf6f237c2f2d84769e63326d90f80f14d54dd513378ef"
+    },
+    "tests/testthat/test-fase4-entrega2.R": {
+      "before_sha256": "a95f2931d2560ff921204f9e434041aead3ac3d1711f987f31a0f9d2102fa004",
+      "after_sha256": "4860e4b5e2e1d1e9e984c1a5f7d76accf61f23a3bcd019ed29904519099269e7"
+    },
+    "tests/testthat/test-phase8-source-dropdown.R": {
+      "before_sha256": "6cca72eb802cc6415664ab89eb155f03e92c57fcf334beb63aec0b9448a72f9a",
+      "after_sha256": "ccae61ecee52c2d946d11e48faf3fe51d083ff4b0fd7f7557446a66ae8e4f883"
+    },
+    "tests/testthat/test-phase5-sheets-url-mode.R": {
+      "before_sha256": "6e784fe3a5705e2c188d9717a1c5531a83ea0d119bfae825c0c64003097fc58f",
+      "after_sha256": "4b367818dd9d86d48b10c98a9d4b27252eddcb940dcbbcce6738340c20470e1b"
+    },
+    "tests/testthat/test-chasqui.R": {
+      "before_sha256": "7a75b82cedc022efbb91008c7b154a390dad35b796f5e6e486cb0b34fa17dac9",
+      "after_sha256": "f3b9a6aa00554cae12b47e76ea2d73b94e147035f1c0784034e0efd8fd6e1e8e"
+    },
+    "tests/testthat/test-phase5-sheets-cell-images.R": {
+      "before_sha256": "fbad2d2e2f7b2c63e2b5e095690f569faa4c9c1e30181465ef2a11c944c1f409",
+      "after_sha256": "ad6b919ac8ef0112c36bbe31840b631eddd64acf369582d97e46b357a45e2328"
+    },
+    "tests/testthat/test-phase8-selection-format-export.R": {
+      "before_sha256": "a0cea8ea6d8e7c0faa601ce7c8b39fb4d6192651606c1892c3e989e203248085",
+      "after_sha256": "c78e7109d9e98c1f4e5aa84f5ea598d39ec8b84e3491aa8c40306129dfd8d9f1"
+    },
+    "tests/testthat/test-phase8-workspace-zoom-justify.R": {
+      "before_sha256": "3bdfa437f100db0a9e3988bbea6bdc2d45174885aa14e4dfb65ff60abe04add9",
+      "after_sha256": "cf039735ca27282e3fb3a6890a6cd5d24a7bc85b393a2cc50e7b96972569fbc9"
+    },
+    "man/renderizar_imagen.Rd": {
+      "before_sha256": "e0f8b2b847dd8c31c508b27faaa2741841e204b76d82f3f4cab260381fa52ff9",
+      "after_sha256": "dd7d4deea586928840f9806045f5d7cbfbe6bc6029725f89d7be31e229525d31"
+    },
+    "man/diseno_imagen.Rd": {
+      "before_sha256": "f3c0cdb4a1057fd5bf104049cfd6fbe91a8b10426d93394e4795d0e3b8408059",
+      "after_sha256": "db5e0fb37774e7de6e58b63f2b791b2c3ecc2e789e1c474a1d3878f4501659db"
+    },
+    "man/imagen_a_pdf.Rd": {
+      "before_sha256": "d9844113dce116ba81d7ada54516c569a63f7300804d13c84c910f84c2d156e5",
+      "after_sha256": "95c09e6309289348584292585c8f1db8365c8743a42b6abc2c4438dd9e81b05d"
+    },
+    "man/excel_modelo.Rd": {
+      "before_sha256": "3f4b1640964cdb3802ecb0ac12e724c2d2aa04080521e1bdb80e3f29c9ff7947",
+      "after_sha256": "9030d49ba5a27def25c2c930b76b680095579f605bf8d336194cc1e2c6e9fa6f"
+    },
+    "man/normalizar_nombre.Rd": {
+      "before_sha256": "774bdc14b7e0fa81cded4e0c16cad73f9efe038abe676b7ef3f8280454c9bc49",
+      "after_sha256": "f74ca0b8a01d3f2f5f0935eaac959ee55e56c285faca310dfe9516ffa1526615"
+    },
+    "man/docx_a_png.Rd": {
+      "before_sha256": "9e45b97c776f7f78891fe663ce7054d61a6ee21dfb396d94ec23736ef04bbdef",
+      "after_sha256": "8dd14fba59a9cda63c8cf0c826de0cea9b764c2b30c925e14d7a23d06e27f053"
+    },
+    "man/generar_uno.Rd": {
+      "before_sha256": "1d398a96596ae95cfd6892836703a271f988686dc01a3e122499d8942b213a3e",
+      "after_sha256": "ad67f45c5a7c67fe99c238292894a21b5ae6643fa9c059ce65dc3df20a0d9915"
+    },
+    "man/leer_config.Rd": {
+      "before_sha256": "d2f97f7f88f3a88e2fbc43d3ccb06ced51b20b7cb34e520dadc5b1917bea504e",
+      "after_sha256": "0c126d16c24934012c465ce4c204c2968f327e9dccd65a58b473a78a9bb6a5ee"
+    },
+    "man/docx_a_pdf.Rd": {
+      "before_sha256": "31798c8a4534246e978f2a4a38fe79944c886f19b3e0d138d01f5a13aecee457",
+      "after_sha256": "64c0cebd1c8a38cf56ef96f45f66994fef2a373c17d7c039de263ff1820b3f28"
+    },
+    "man/datos_desde_texto.Rd": {
+      "before_sha256": "fd5aa8b6cedfb1480dfc22a4f17fa078328088a449c1ef7a0be12eb2021c6085",
+      "after_sha256": "e831e59e478d72ce01d13617c8cb0c3d7fc1b28160f86bfd373aaf5339452174"
+    },
+    "man/mapear_datos.Rd": {
+      "before_sha256": "ac83c1e887904cd669071a60eac3f8c59ffb63c82312b813b5d961dfc82627a0",
+      "after_sha256": "dedd66ff2d518317b8bee510ce4c91ae7811b8df2a7c5f638b3849a551292df2"
+    },
+    "man/vista_previa_docx.Rd": {
+      "before_sha256": "f7f5db14bfc9247176cdbb56dbd9d3badb4198d77e89aad4529135c0cb5bb8eb",
+      "after_sha256": "21cd92b2c78efd9dd8f1cb9fc9750d01a73f45cef7d48f1c148e9ffe2f9cd07a"
+    },
+    "man/campos_plantilla.Rd": {
+      "before_sha256": "5e9c6abec7d18bdae7f1aaa99b26a88947964681bc5eb95ba21a05c0e6fd6d76",
+      "after_sha256": "888e47255e071edf53b914235bb8126bb33832e0d26c69b9fbd1c1e79adc71f2"
+    },
+    "man/fecha_es.Rd": {
+      "before_sha256": "837c0be0ead80141f6bbe767d97daddc5535dc1fefa744f2917898b14d309272",
+      "after_sha256": "54e70edd3091ef07edd34d351225001c1f3300e2f32558ec3a245435b77828ed"
+    },
+    "man/chasqui_ejemplos.Rd": {
+      "before_sha256": "3fff0132c306a0e8b7bc84032750dafdd79b434387d44c2ef7963564292fcc9c",
+      "after_sha256": "d1ed2217f6f184987a45c6d6796ac94eaa25349bcb5310d3801d5ae9ec12a22e"
+    },
+    "man/parrafos_docx.Rd": {
+      "before_sha256": "9d80c2adace80793dd8c17c910de0f4985735492493e70c120df3712f2ae16f9",
+      "after_sha256": "4aa10deab14645d392ca3cdb263972715b373ee76706896c97b087445020992b"
+    },
+    "man/vista_html_docx.Rd": {
+      "before_sha256": "ac185bee5b143a2918bd45d22d6231496eb3208cef45add755f053db261da044",
+      "after_sha256": "aa4465e97220102fbd665fac52c56cc2ebc66fe43f216c8b88704f859b341b04"
+    },
+    "man/rellenar_docx.Rd": {
+      "before_sha256": "8b8c13662b4452e0f2f097a56ddbf1e59e1b8a991e89ce7062623796833596bb",
+      "after_sha256": "f9a4943c5d40d68615b873f94fcf3a5715932a357fb35f05329180f39954ee97"
+    },
+    "man/guardar_config.Rd": {
+      "before_sha256": "cdec5104a94e6a82ad95cad9cf5245622cfcb271841ec3b796ceb79d6167bb7b",
+      "after_sha256": "432723cea91a828c5fb472cf80f7ee51a3933a5026095773a48b8e5b90f3a5a3"
+    },
+    "man/leer_diseno.Rd": {
+      "before_sha256": "ca737dde35e604a93b20220f117738d7fd78e3147d1a4c71f54203f413065265",
+      "after_sha256": "a27493bf8d167ef0a5c9d2b05a1655cf130ac0dcf1987a39760bf895fad73912"
+    },
+    "man/guardar_diseno.Rd": {
+      "before_sha256": "676150a19aef4b54447f121ff0041b5b01f0899ec14a43b9abe30bada1f68129",
+      "after_sha256": "f173d305a6362d08d1b68a706fd9ca8f3f75270ec7468c39b0330d4600c037f8"
+    },
+    "man/rellenar_texto.Rd": {
+      "before_sha256": "70b2b4a92f83697b8cef22be2e033913f70e6100f7e0d87f6fa1620a169167c8",
+      "after_sha256": "f45e7d1023bc23ddb108822d4a6c7528e81a828a41d06bfad888ec2ad9214317"
+    },
+    "man/leer_datos.Rd": {
+      "before_sha256": "0e482c965b4527c3f18d5b2642cfe0606b4fa4ae2fd49aa2068932add6e90b90",
+      "after_sha256": "18cf88432e9de0e3e82a5a336cd301ff95f38500193f6b30dda593e9cfb9a57a"
+    },
+    "man/buscar_soffice.Rd": {
+      "before_sha256": "2c3c8c7797395c8f8f2ce8e9dc53fb8ceca4170545bd6b0098376e1407f4f926",
+      "after_sha256": "37bb4b24b8e722a0d252a26ac2b4d889a4fb5ccdcfe7f3a8804d2d0f63b5f614"
+    },
+    "man/es_campo_qr.Rd": {
+      "before_sha256": "f59f5837927e5ddc0fb4b4eee770d696de1a9d4cdd3ff1a2323d26e9b2f58bb5",
+      "after_sha256": "6332691bc38ee5793795d69a2d772fb26c20387fa818bb5003702e6b0ec4bee2"
+    },
+    "man/generar_qr.Rd": {
+      "before_sha256": "4bf4f45185df3559b89f603c85a1fba23290118faf8de5b53a60b0989efc0b40",
+      "after_sha256": "aea86906578e4da0beb285a7fa0ed39684f1e0970713426a4415bd764a43ee93"
+    },
+    "man/campos_en_texto.Rd": {
+      "before_sha256": "cfed1acc641b6cdd4b127d08304f8147a3033a66bc4c7c724bb5265c2cca0749",
+      "after_sha256": "0566bbb8633e4144f37791af10c66ca6258fb15073f26a9eadfdead408f6f362"
+    },
+    "man/valores_fila.Rd": {
+      "before_sha256": "4594137ed1519ba294133bb75cd0199c884c705359ad095a0a166ef17c25d480",
+      "after_sha256": "ec9410ee675c0e6e1b358d25249554e37e02836d5b9f7c144c5dcccc26c65a93"
+    },
+    "man/mapeo_automatico.Rd": {
+      "before_sha256": "ff7f8752fe6cd02c7bb590c873647d7c3e6113bb707ee2a4938dbe9c4b618220",
+      "after_sha256": "9c078765ab724363d25c7862629ed336146f79196e1038c2a2f32984c1bf4ee6"
+    },
+    "man/validar_datos.Rd": {
+      "before_sha256": "0799ed958d4595afe14fd30eb14e3841ff57671d109c49a54e8ba0722eaf51e0",
+      "after_sha256": "f696d970d50aa7d512c53dd8d5d48493ceafa65949ef8cd543be35703fdbfa2b"
+    },
+    "man/generar_lote.Rd": {
+      "before_sha256": "9f19c148b9b1536c8842ce3a5a1db2599c6886ab5e06a9d31d7cb558b485b0b3",
+      "after_sha256": "d7b4405aa687e21c9df73c7ec6efbfb6d8bc97c12544f51f377d1df0d7d956f6"
+    },
+    "man/editar_campos_docx.Rd": {
+      "before_sha256": "657bff9f8ae0b05523c0215ead21359de0a267451f031b562a342974be8fbc96",
+      "after_sha256": "018a6840389b2bcd48314f7e54c5d0d768eace5b6ff24711b62fbf505fa19390"
+    },
+    "vignettes/certificates.Rmd": {
+      "before_sha256": "9dd49f8fc3c6e0f01d90c130ce6b2d1519c88399a6a32cda2c66cd04acb86b20",
+      "after_sha256": "81ac29d5070de187d1d0a3bce62694716470f73848581553ecd61f2af737ccc6"
+    },
+    "vignettes/word.Rmd": {
+      "before_sha256": "a88357781b17aa0bf290b284ade47a27aca021855af59af99cd30cf483c966c8",
+      "after_sha256": "ed84ca6d225d558dcb888feeab26ef44966ef8dd6ccdda6d0f3f8f417f81a886"
+    },
+    "vignettes/app.Rmd": {
+      "before_sha256": "6d18e81e4cf27a45c584ab31eeeb186fe5a826f60090014bf38d2b9ae7920d1b",
+      "after_sha256": "0690089b70fbfd799cb1b6819421cd7a39c29ce79a2fba6b330c0a607a3b4e01"
+    },
+    "vignettes/package.Rmd": {
+      "before_sha256": "67fa7fa7f83fcab9f60be158400478ff2b5aaee7445a2d3897bae71d03774fe3",
+      "after_sha256": "0bb42aaa755ac36d25cbccd081867706aa50dbe9771feca0ce12fb92762f26af"
+    },
+    "man/chasqui.Rd": {
+      "before_sha256": "3d62bafef9555b94221111a929e4b1bbe7b761af1533ad5b15660adc35ce4223",
+      "after_sha256": "1b47e6c28c4d19140d7553710cc66f41e90f9e3f83f772b612b40160484dd3fe"
+    },
+    "man/quipu.Rd": {
+      "added": true,
+      "after_sha256": "a55fae0d230e4b8f4bbcf85ab4a7c50f88bd7de43104364a72a12a076bc3ef4f"
+    },
+    "README.md": {
+      "before_sha256": "69e0cfc438a31e659134047f1879c6e54791c53fa75a0d6b76df81b11bddd69a",
+      "after_sha256": "3d13eb45efd0599c84643cbaf12dcf50663115d20a7347c86df5af8583820792"
+    },
+    "pkgdown/_pkgdown.yml": {
+      "before_sha256": "5a9f61401a56a784e5bd4b0eecf17157202e65685a05e2e4b6f7243aae078da4",
+      "after_sha256": "fdeab35133bf97b0d8e51a97a42ac86588049ec3314eeb0810133ce1c35cd57c"
+    },
+    "prueba_qr_imagen_dxpdf.R": {
+      "before_sha256": "cb2ae397b799647c2e91a5cb3f8e646b81729f75db0b39a1eb261974d14f8d5f",
+      "after_sha256": "a3db643555965751a0b429b5cde527892b6ac41264d24a93294bbed17b9fd63a"
+    },
+    "tests/testthat/test-fase5-entrega1.R": {
+      "added": true,
+      "after_sha256": "fed0fc9a054c3b316997224bebcae6e793e36306fc283f864c1b37b773d8eee7"
+    },
+    "dev/FASE5_ENTREGA1_MIGRACION_TECNICA.md": {
+      "added": true,
+      "after_sha256": "5602830642e6fbe5406263e9e019df68ce3bea9b3964d1535d2de922ab5aacbe"
+    }
+  },
+  "checks": {
+    "zip_integrity": "pending",
+    "static_legacy_namespaces": "passed",
+    "R_testthat": "PENDING (R not available in this environment)",
+    "R_parse": "PENDING (R not available)",
+    "shiny_runtime": "PENDING Windows"
+  },
+  "notes": [
+    "Existing external repository URLs are unchanged.",
+    "User settings and browser IDs remain compatible."
+  ]
+}

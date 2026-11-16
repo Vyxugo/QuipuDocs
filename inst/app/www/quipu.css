@@ -1,0 +1,1759 @@
+/* Identidad visual principal de Quipu */
+/* Basado en los estilos originales de Víctor-Hugo Baldera Chapoñan y Flavio Lozano-Isla. */
+/* Los ocho colores de marca se centralizan aquí. */
+:root {
+  --qp-oro: #D6A52C;
+  --qp-plata: #F2EFE6;
+  --qp-rojo: #A32929;
+  --qp-azul: #286A8A;
+  --qp-celeste: #78B8CC;
+  --qp-negro: #211F1C;
+  --qp-gris: #858585;
+  --qp-carmesi: #801B36;
+  --qp-azul-oscuro: #20516A;
+  --qp-celeste-claro: #E8F3F7;
+  --qp-oro-oscuro: #B6861D;
+}
+/* Toda la página tiene un único fondo: sin degradado ni franja al terminar el contenido. */
+html {
+  min-height:100%;
+  min-height:100dvh;
+  background:var(--qp-plata);
+}
+body {
+  font-family:Roboto,"Segoe UI",system-ui,sans-serif;
+  color:var(--qp-negro);
+  min-height:100vh;     /* Respaldo para navegadores sin unidades dinámicas. */
+  min-height:100dvh;
+  margin:0;
+  background:var(--qp-plata);
+}
+
+/* top bar */
+.navbar { background:var(--qp-plata) !important; box-shadow:0 1px 0 #E6E1D8; padding-top:.25rem; padding-bottom:0; }
+.navbar .marca { color:var(--qp-azul); font-weight:800; font-size:1.48rem; text-decoration:none;
+  letter-spacing:.06em; }
+.navbar .marca img { vertical-align:-4px; }
+.navbar .navbar-brand { margin-right:1.2rem; }
+.navbar .nav-link { color:var(--qp-negro) !important; text-transform:uppercase; font-size:.85rem; font-weight:500; padding:.9rem .9rem !important;
+                    border-bottom:3px solid transparent; border-radius:0; }
+.navbar .nav-link:hover { color:var(--qp-azul) !important; }
+.navbar .nav-link.active { font-weight:700; border-bottom-color:var(--qp-oro); background:transparent !important; color:var(--qp-azul) !important; }
+.navbar .nav-link .fa, .navbar .nav-link svg { margin-right:.25rem; }
+
+/* cards */
+.card { border:0; border-radius:1.1rem; box-shadow:0 4px 20px rgba(62,63,58,.09); background:#fff; }
+.card > .card-header.ch-title { background:transparent; border:0; padding:1.1rem 1.25rem .4rem; color:var(--qp-azul);
+        font-size:1.35rem; font-weight:700; }
+.card > .card-header.ch-title svg, .card > .card-header.ch-title .fa { margin-right:.2rem; }
+.card-body { padding:.9rem 1.25rem 1.2rem; }
+hr { border-color:#E6E1D8; opacity:1; }
+h4, h5, h6 { color:var(--qp-azul); font-weight:700; }
+
+/* buttons */
+.btn { text-transform:uppercase; font-weight:700; font-size:.78rem; letter-spacing:.03em; border-radius:.55rem; }
+.btn-success { background:var(--qp-oro); border-color:var(--qp-oro); color:var(--qp-negro); }
+.btn-success:hover, .btn-success:focus { background:var(--qp-oro-oscuro); border-color:var(--qp-oro-oscuro); color:var(--qp-negro); }
+.btn-primary { background:var(--qp-azul); border-color:var(--qp-azul); color:#fff; }
+.btn-primary:hover { background:var(--qp-azul-oscuro); border-color:var(--qp-azul-oscuro); }
+.btn-outline-primary { color:var(--qp-azul); border-color:var(--qp-azul); }
+.btn-outline-primary:hover { background:var(--qp-azul); color:#fff; }
+.btn-sm { padding:.35rem .9rem; }
+
+/* inputs */
+.form-control, .form-select, .selectize-input { border-radius:.75rem !important; border:1px solid #DDD8CE; min-height:2.6rem; }
+.form-control:focus, .form-select:focus, .selectize-input.focus { border-color:var(--qp-oro) !important; box-shadow:0 0 0 .2rem rgba(120,184,204,.3) !important; }
+.form-label, label.control-label { font-weight:500; color:var(--qp-negro); }
+.accordion-item { border-color:#E6E1D8; }
+.accordion-button:not(.collapsed) { background:var(--qp-celeste-claro); color:var(--qp-azul); box-shadow:none; font-weight:700; }
+.irs--shiny .irs-bar, .irs--shiny .irs-handle { background:var(--qp-oro); border-color:var(--qp-oro); }
+.irs--shiny .irs-single, .irs--shiny .irs-from, .irs--shiny .irs-to { background:var(--qp-azul); }
+.progress-bar { background-color:var(--qp-azul) !important; color:#fff !important; }
+table.dataTable thead th { background:var(--qp-celeste-claro); color:var(--qp-azul); border-bottom:2px solid var(--qp-azul) !important; }
+
+/* one card per field */
+.campo-fila { display:grid; grid-template-columns:9rem 1fr; gap:.25rem .8rem; align-items:start; background:#FBFAF7;
+              border:1px solid #EEE9DF; border-radius:.8rem; padding:.55rem .8rem; margin-bottom:.5rem; }
+.campo-fila .campo-nombre { font-family:monospace; font-size:.85em; padding-top:.45rem; color:var(--qp-azul); font-weight:700; word-break:break-all; }
+.campo-fila .form-group, .campo-fila .shiny-input-container { margin-bottom:.2rem; width:100% !important; }
+.campo-fila .form-label { display:none; }
+.campo-fila.campo-qr { border-color:var(--qp-oro); background:var(--qp-celeste-claro); }
+.campo-fila.campo-error { border-color:#E9A7A7; background:#FDF1F1; }
+.badge-qr { display:inline-block; margin-left:.4rem; background:var(--qp-oro); color:var(--qp-negro); font-size:.62rem; letter-spacing:.08em;
+            padding:.1rem .45rem; border-radius:999px; vertical-align:.1em; font-family:Roboto,sans-serif; }
+.sticky-vista { position:sticky; top:8px; }
+
+/* previews */
+#vista img { width:100%; border:1px solid #DDD8CE; border-radius:.6rem; cursor:crosshair; }
+#vista_word img { width:100%; border:1px solid #DDD8CE; border-radius:.4rem; background:#fff; box-shadow:0 2px 10px rgba(0,0,0,.12); }
+.hoja { background:#fff; border:1px solid #DDD8CE; border-radius:.6rem; padding:1.2rem 1.6rem; font-family:Georgia,serif;
+        font-size:.92rem; max-height:70vh; overflow:auto; }
+.hoja p { margin:0 0 .45rem 0; }
+.hoja mark { background:var(--qp-celeste-claro); color:var(--qp-azul); padding:0 3px; border-radius:3px; }
+.hoja mark.qr { background:var(--qp-azul); color:#fff; font-family:monospace; font-size:.8em; padding:1px 6px; }
+.hoja mark.vacio { background:#FADBD8; color:#842029; }
+
+/* Fin de estilos base de Quipu */
+
+/* Word preview uses the browser's native PDF viewer only. */
+.chasqui-pdf-viewer {width:100%; height:100%; border:0; background:#e8edf3;}
+
+/* Template & generate: match navbar spacing to the 12px horizontal gutter.
+   The rule applies to Word and Certificate, but not DATA or HELP. */
+body.bslib-page-navbar:has(> .container-fluid > .tab-content > .tab-pane.active[data-value="template"]) > nav.navbar {
+  margin-bottom: 0px;
+}
+.ch-template-workspace { margin:0 auto; max-width:2000px; }
+.ch-format-switch { display:flex; gap:1rem; align-items:center; padding:.35rem .8rem;
+  background:#fff; border:1px solid #e5e7eb; border-radius:.65rem; margin-bottom:.6rem; }
+.ch-format-label { font-size:.78rem; color:#64748b; font-weight:700; }
+.ch-format-switch .shiny-input-container { margin-bottom:0 !important; width:auto !important; }
+.ch-format-switch .form-check { display:inline-flex; align-items:center; margin-bottom:0; }
+.ch-studio { border:1px solid #e2e8f0; border-radius:.85rem; background:#f7f9fc; }
+.ch-studio-toolbar { position:sticky; top:55px; z-index:25; display:flex; flex-wrap:wrap;
+  align-items:center; gap:.7rem; justify-content:space-between; padding:.65rem .9rem;
+  background:#fff; border-bottom:1px solid #e1e6ed; border-radius:.85rem .85rem 0 0;
+  box-shadow:0 3px 12px rgba(15,23,42,.06); }
+.ch-studio-brand { font-weight:750; color:var(--qp-azul); white-space:nowrap; }
+.ch-studio-tools,.ch-studio-toolbar-right { display:flex; flex-wrap:wrap; align-items:center; gap:.3rem; }
+.ch-studio-toolbar .shiny-input-container { width:auto !important; margin:0 !important; }
+.ch-studio-toolbar .form-check { display:inline-block; margin:0 .4rem 0 0; }
+.ch-studio-grid { display:grid; grid-template-columns:minmax(275px,315px) minmax(0,1fr);
+  align-items:start; gap:0; min-height:70vh; }
+.ch-studio-sidebar { position:sticky; top:67px; height:calc(100vh - 145px); min-height:380px;
+  overflow:auto; overscroll-behavior:contain; padding:.75rem; background:#fff;
+  border-right:1px solid #e2e8f0; }
+.ch-studio-section { padding:.55rem .15rem 1rem; margin-bottom:.5rem; border-bottom:1px solid #e2e8f0; }
+.ch-studio-section h5 { color:#334155; font-size:.92rem; margin-bottom:.65rem; }
+.ch-studio-section .shiny-input-container { max-width:100%; width:100% !important; }
+.ch-studio-section .radio { margin-bottom:.15rem; }
+.ch-studio-section label { font-size:.78rem; }
+.ch-studio-section textarea { font-size:.9rem; }
+.ch-studio-two { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.55rem; }
+.ch-studio-field-actions { border-radius:.55rem; padding:.6rem; background:#f8fafc; margin-bottom:.7rem; }
+.ch-studio-color-row { display:flex; align-items:center; justify-content:space-between; }
+.ch-studio-details { padding:.6rem 0; border-bottom:1px solid #e2e8f0; }
+.ch-studio-details summary { font-size:.85rem; font-weight:700; cursor:pointer; }
+.ch-studio-main { min-width:0; padding:1rem 1.2rem; }
+.ch-studio-canvas-head { display:flex; align-items:end; justify-content:space-between;
+  flex-wrap:wrap; gap:.7rem; margin-bottom:.8rem; color:#475569; font-size:.85rem; }
+.ch-studio-canvas-head .shiny-input-container { margin:0; }
+.ch-studio-zoom { display:flex; align-items:center; gap:.35rem; }
+.ch-studio-viewport { min-height:380px; overflow:auto; background:#e8edf3;
+  border:1px solid #d4dce5; border-radius:.7rem; padding:1.2rem;
+  display:flex; flex-direction:column; align-items:center; }
+.ch-studio-canvas-shell { width:100%; max-width:1500px; margin:auto; }
+.ch-studio-canvas { position:relative; width:100%; aspect-ratio: 16 / 9;
+  background:#fff; box-shadow:0 2px 18px #27364b30; overflow:hidden;
+  user-select:none; touch-action:none; }
+.ch-studio-background { position:absolute; inset:0; width:100%; height:100%; object-fit:fill;
+  pointer-events:none; user-select:none; }
+.ch-studio-object { position:absolute; z-index:1; box-sizing:border-box; padding:0;
+  cursor:grab; touch-action:none; user-select:none; border:1px solid transparent; }
+.ch-studio-object:hover { border-color:#78B8CC99; }
+.ch-studio-object.selected { border:1.5px dashed var(--qp-azul); z-index:9; cursor:grab; }
+.ch-studio-object:active { cursor:grabbing; }
+.ch-studio-object-text { display:block; width:100%; white-space:pre-wrap; overflow-wrap:anywhere;
+  line-height:1.15; pointer-events:none; min-width:1em; min-height:1.1em; }
+.ch-studio-object-image { display:block; width:100%; height:100%; object-fit:fill; pointer-events:none; }
+.ch-studio-missing { display:flex; align-items:center; justify-content:center; width:100%; height:100%;
+  min-height:30px; min-width:60px; background:#f1f5f9d9; border:1px dashed #94a3b8;
+  color:#475569; font-size:12px; }
+.ch-studio-handle { position:absolute; width:11px; height:11px; border-radius:2px;
+  background:#fff; border:2px solid var(--qp-azul); z-index:20; }
+.ch-studio-handle-nw { top:-6px; left:-6px; cursor:nwse-resize; }
+.ch-studio-handle-ne { top:-6px; right:-6px; cursor:nesw-resize; }
+.ch-studio-handle-sw { bottom:-6px; left:-6px; cursor:nesw-resize; }
+.ch-studio-handle-se { bottom:-6px; right:-6px; cursor:nwse-resize; }
+.ch-studio-handle-n { top:-6px; left:50%; transform:translateX(-50%); cursor:ns-resize; }
+.ch-studio-handle-s { bottom:-6px; left:50%; transform:translateX(-50%); cursor:ns-resize; }
+.ch-studio-handle-w { left:-6px; top:50%; transform:translateY(-50%); cursor:ew-resize; }
+.ch-studio-handle-e { right:-6px; top:50%; transform:translateY(-50%); cursor:ew-resize; }
+.ch-studio-object.selected { touch-action:none; }
+
+.ch-studio-exact-preview { display:none; width:100%; max-width:1500px; margin:auto; }
+.ch-studio-exact-preview img { width:100% !important; height:auto !important; display:block; }
+.ch-studio-hint { color:#64748b; font-size:.77rem; padding:.6rem 0; }
+.ch-studio-export { margin-top:1.2rem; }
+.ch-studio-export .card-body { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.6rem 1rem; }
+.ch-studio-export .card-header { grid-column:1/-1; }
+.ch-studio-export .card-body > .shiny-html-output,
+.ch-studio-export .card-body > pre,
+.ch-studio-export .card-body > table { grid-column:1/-1; }
+@media(max-width:900px) {
+  .ch-studio-grid { grid-template-columns:1fr; }
+  .ch-studio-sidebar { position:relative; height:auto; max-height:45vh; top:0;
+    border-right:0; border-bottom:1px solid #e2e8f0; }
+  .ch-studio-viewport { padding:.4rem; min-height:300px; }
+  .ch-studio-main { padding:.7rem; }
+  .ch-studio-export .card-body { display:block; }
+}
+
+.ch-studio-exact-preview #vista img { cursor:default; }
+
+/* Phase 8.1.1: self-contained, non-overlapping Studio workspace.
+   Word cards and their DOCX preview keep their original layout. */
+.ch-studio {
+  display:flex; flex-direction:column; min-height:520px;
+  height:calc(100dvh - 188px); max-height:1150px; overflow:hidden;
+}
+.ch-studio-toolbar {
+  position:relative; top:auto; flex:0 0 auto; z-index:2;
+  border-radius:.85rem .85rem 0 0; box-shadow:none;
+}
+.ch-studio-grid {
+  --ch-studio-sidebar-width:350px;
+  flex:1 1 auto; min-height:0; overflow:hidden; align-items:stretch;
+  grid-template-columns:var(--ch-studio-sidebar-width) 7px minmax(0,1fr);
+}
+.ch-studio-sidebar {
+  position:relative; top:auto; min-height:0; height:auto; padding:0;
+  display:flex; flex-direction:column; overflow:hidden;
+}
+.ch-studio-sidebar-tabs {
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px;
+  flex:0 0 auto; padding:10px 10px 6px; background:white;
+  border-bottom:1px solid #e2e8f0;
+}
+.ch-studio-tab {
+  appearance:none; border:1px solid transparent; background:#f1f5f9;
+  border-radius:7px; padding:8px 2px; color:#475569;
+  font-size:.81rem; font-weight:650; cursor:pointer; white-space:nowrap;
+}
+.ch-studio-tab.is-active {background:var(--qp-celeste-claro); border-color:var(--qp-celeste); color:var(--qp-azul);}
+.ch-studio-tab:focus-visible, .ch-studio-sidebar-splitter:focus-visible {
+  outline:3px solid var(--qp-azul); outline-offset:-2px;
+}
+.ch-studio-sidebar-body {flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; padding:10px 12px 18px;}
+.ch-studio-pane:not(.is-active) {display:none !important;}
+.ch-studio-sidebar-splitter {
+  width:7px; min-height:0; cursor:col-resize; background:#e4eaf0;
+  border-left:1px solid #d4dce5; border-right:1px solid #d4dce5;
+}
+.ch-studio-sidebar-splitter:hover, .ch-studio-sidebar-splitter:focus-visible {background:var(--qp-celeste);}
+.ch-studio-main {
+  display:flex; flex-direction:column; min-height:0;
+  overflow:hidden; padding:10px 14px 5px;
+}
+.ch-studio-canvas-head {flex:0 0 auto; margin-bottom:7px;}
+.ch-studio-viewport {
+  flex:1 1 auto; min-height:0; overflow:auto; padding:10px;
+  justify-content:flex-start;
+}
+.ch-studio-canvas-shell {flex:0 0 auto;}
+.ch-studio-exact-preview {flex:0 0 auto;}
+.ch-studio-hint {flex:0 0 auto; padding:5px 0 2px; font-size:.72rem;}
+.ch-studio-section {padding:.55rem .1rem .85rem;}
+/* Full-width native selects remain usable without wrapping or collapsing
+   when the user opens Source in the narrow Data sidebar. */
+.ch-studio-sidebar .campo-fila {
+  grid-template-columns:minmax(0,1fr); gap:.35rem;
+  overflow-wrap:anywhere;
+}
+.ch-studio-sidebar .campo-fila .campo-nombre {padding-top:0;}
+.ch-studio-sidebar .campo-fila .shiny-input-container select {width:100%;}
+.ch-studio-sidebar .form-control,
+.ch-studio-sidebar .form-select,
+.ch-studio-sidebar .selectize-input {min-width:0;}
+.ch-studio-sidebar .ch-studio-section .shiny-input-container {min-width:0;}
+.ch-studio-sidebar .ch-studio-section .campo-fila select {width:100%; min-width:0;}
+/* One export card is reused. Word keeps this card in the ordinary document flow. */
+.ch-studio-export-close {display:none;}
+body.ch-studio-image-active .ch-studio-export {display:none;}
+body.ch-studio-image-active .ch-studio-export.is-studio-drawer {
+  display:block; position:fixed; z-index:1050;
+  right:14px; top:95px; width:min(490px,calc(100vw - 28px));
+  max-height:calc(100dvh - 110px); overflow:auto;
+  box-shadow:0 12px 45px #1e293b45; border:1px solid #cbd5e1;
+}
+body.ch-studio-image-active .ch-studio-export.is-studio-drawer .card-body {display:block;}
+body.ch-studio-image-active .ch-studio-export.is-studio-drawer .ch-studio-export-close {
+  display:block; position:absolute; right:10px; top:9px; z-index:3;
+}
+body.ch-studio-image-active .ch-studio-export.is-studio-drawer .card-header {padding-right:60px;}
+@media(max-width:900px) {
+  .ch-studio {height:calc(100dvh - 170px); min-height:490px;}
+  .ch-studio-grid {grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(160px,34%) minmax(0,1fr);}
+  .ch-studio-sidebar {min-height:0; height:auto; max-height:none; border-right:0; border-bottom:1px solid #e2e8f0;}
+  .ch-studio-sidebar-splitter {display:none;}
+  .ch-studio-main {min-height:0; padding:7px;}
+  .ch-studio-viewport {min-height:0;}
+  .ch-studio-toolbar {gap:.4rem; padding:.45rem .6rem;}
+  .ch-studio-tools .btn, .ch-studio-toolbar-right .btn {padding:.28rem .5rem;}
+}
+/* Phase 8.1.2: one compact source editor for every marker in a text object. */
+.ch-studio-sources-heading {
+  font-size:.84rem; font-weight:650; color:var(--qp-azul);
+  margin:12px 0 8px; display:flex; gap:7px; align-items:center;
+}
+.ch-studio-source-item {
+  padding:10px 11px 2px; margin-bottom:8px;
+  border:1px solid #e1e8ed; border-radius:9px; background:#f8fafc;
+  min-width:0;
+}
+.ch-studio-source-label {
+  font-family:ui-monospace,monospace; color:var(--qp-azul);
+  font-size:.79rem; font-weight:650; overflow-wrap:anywhere; margin-bottom:5px;
+}
+.ch-studio-source-item .shiny-input-container {width:100% !important; max-width:100%;}
+.ch-studio-field-actions {min-width:0;}
+
+/* Phase 8.2: contextual Office-like formatting; certificate editor only. */
+.ch-studio-formatbar {
+  display:none; flex:0 0 auto; align-items:center; gap:7px;
+  min-height:51px; padding:7px 12px; background:#f8fafc;
+  border-bottom:1px solid #e2e8f0; flex-wrap:wrap;
+}
+.ch-studio-formatbar.is-visible {display:flex;}
+.ch-studio-format-label {color:var(--qp-azul); font-weight:700; font-size:.8rem; margin-right:4px;}
+.ch-studio-format-font {width:175px !important; max-width:40vw; min-height:34px !important; padding:4px 26px 4px 8px; font-size:.84rem;}
+.ch-studio-format-size {width:72px !important; min-height:34px !important; padding:4px 7px; font-size:.84rem;}
+.ch-studio-format-btn {background:white; color:#334155; border:1px solid #cbd5e1;
+  border-radius:6px; min-width:34px; height:34px; cursor:pointer; display:inline-flex;
+  justify-content:center; align-items:center; padding:4px 8px;}
+.ch-studio-format-btn:hover {background:var(--qp-celeste-claro);}
+.ch-studio-format-btn.is-active, .ch-studio-format-btn[aria-pressed="true"] {
+  background:var(--qp-celeste-claro); border-color:var(--qp-celeste); color:var(--qp-azul-oscuro);
+}
+.ch-studio-format-btn:focus-visible, .ch-studio-formatbar select:focus-visible,
+.ch-studio-formatbar input:focus-visible {outline:2px solid var(--qp-azul);outline-offset:2px;}
+.ch-studio-format-separator {height:25px; border-left:1px solid #cbd5e1; margin:0 3px;}
+.ch-studio-format-color-label {font-size:.8rem; font-weight:600; margin:0;}
+#studio_font_color {width:34px;height:34px;cursor:pointer;border:1px solid #cbd5e1;border-radius:6px;padding:2px;background:white;}
+.ch-studio-format-hint {margin-left:auto; font-size:.73rem;color:#64748b;}
+.ch-studio-sr-only {position:absolute !important; width:1px;height:1px; padding:0;
+  margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}
+.ch-studio-object.is-editing {cursor:text; touch-action:auto; border:1.5px solid var(--qp-azul);z-index:25;}
+.ch-studio-object.is-editing .ch-studio-object-text {
+  pointer-events:auto; user-select:text; cursor:text; touch-action:auto;
+  white-space:pre-wrap; outline:none; min-width:1.5em; min-height:1.15em;
+  background:#78B8CC44; caret-color:var(--qp-azul-oscuro);
+}
+.ch-studio-object.is-editing .ch-studio-handle {display:none;}
+@media(max-width:900px) {
+  .ch-studio-formatbar {gap:5px; padding:5px 8px;}
+  .ch-studio-format-font {width:140px !important;}
+  .ch-studio-format-hint {display:none;}
+}
+
+/* Phase 8.2.1 — Shared mode switch and maximum workspace for certificates.
+   Word keeps its established cards; both share only the compact mode header. */
+.ch-template-workspace { max-width:none; }
+.ch-workspace-header {
+  display:flex; align-items:center; flex-wrap:wrap; gap:.35rem .9rem;
+  background:#fff; border:1px solid #e2e8f0; border-radius:.75rem .75rem 0 0;
+  padding:.3rem .65rem; margin-bottom:0; min-height:44px;
+}
+.ch-workspace-brand { font-size:.9rem; color:var(--qp-azul); font-weight:750; white-space:nowrap; }
+.ch-workspace-type-switch .shiny-input-container {width:auto !important; margin:0 !important;}
+.ch-workspace-type-switch .shiny-options-group {display:flex; gap:3px;}
+.ch-workspace-type-switch .form-check {padding:0; margin:0 !important;}
+.ch-workspace-type-switch .form-check-input {position:absolute; opacity:0; width:1px;height:1px;}
+.ch-workspace-type-switch .form-check-label {display:block; cursor:pointer; padding:5px 10px;
+  border-radius:6px; border:1px solid transparent; background:#f1f5f9; color:#334155;
+  font-weight:650; font-size:.8rem; white-space:nowrap;}
+.ch-workspace-type-switch .form-check-input:checked + .form-check-label {
+  background:var(--qp-celeste-claro); border-color:var(--qp-celeste); color:var(--qp-azul);
+}
+.ch-workspace-type-switch .form-check-input:focus-visible + .form-check-label {
+  outline:2px solid var(--qp-azul); outline-offset:2px;
+}
+.ch-workspace-header > div[data-display-if] {flex:1 1 auto; min-width:0;}
+.ch-workspace-header .ch-studio-toolbar {
+  border:0; border-radius:0; box-shadow:none; background:transparent;
+  padding:0; gap:.3rem .5rem; min-height:0; display:flex; flex:1;
+}
+.ch-workspace-header .ch-studio-tools {margin:auto; gap:4px;}
+.ch-workspace-header .ch-studio-toolbar-right {margin-left:auto; gap:4px;}
+.ch-workspace-header .ch-studio-tools .btn,
+.ch-workspace-header .ch-studio-toolbar-right .btn {padding:.3rem .55rem; font-size:.73rem;}
+.ch-workspace-header .ch-studio-toolbar-right .form-check {margin:0 .2rem 0 0; font-size:.85rem;}
+.ch-workspace-header .ch-studio-toolbar-right .shiny-input-container {margin:0 !important;}
+body.ch-studio-image-active .ch-studio {
+  height:calc(100dvh - 154px); max-height:none; min-height:480px;
+  border-top:0; border-radius:0 0 .75rem .75rem;
+}
+body.ch-studio-image-active .ch-studio-grid {
+  --ch-studio-sidebar-width:300px; min-height:0;
+}
+.ch-studio-sidebar-tabs {padding:6px 7px 5px; gap:4px;}
+.ch-studio-tab {padding:6px 2px;}
+.ch-studio-sidebar-body {padding:7px 10px 12px;}
+.ch-studio-section {padding:.4rem .1rem .65rem; margin-bottom:.35rem;}
+.ch-studio-main {padding:5px 8px 4px;}
+.ch-studio-canvas-head {align-items:center; margin-bottom:5px; gap:6px; min-height:36px;}
+.ch-studio-row-control {display:flex; align-items:center; gap:7px;}
+.ch-studio-row-control label {margin:0; font-size:.78rem; font-weight:650;}
+.ch-studio-row-control .shiny-input-container {margin:0 !important; width:74px !important;}
+.ch-studio-row-control input {min-height:32px; padding:4px 7px;}
+.ch-studio-row-control .shiny-text-output {font-size:.75rem;color:#64748b;}
+.ch-studio-zoom .btn {padding:.25rem .48rem; min-height:31px;}
+.ch-studio-viewport {
+  padding:6px; overscroll-behavior:contain; touch-action:pan-x pan-y;
+  scrollbar-gutter:stable; min-height:0;
+}
+.ch-studio-canvas-shell {max-width:none;}
+.ch-studio-exact-preview {max-width:none;}
+.ch-studio-formatbar {min-height:42px; padding:4px 10px; gap:5px;}
+.ch-studio-formatbar .ch-studio-format-hint {display:none;}
+.ch-studio-hint.ch-studio-sr-only {padding:0; margin:0;}
+.ch-studio-object-text {text-align-last:auto;}
+@media(max-width:1100px) {
+  .ch-workspace-header {gap:5px; padding:6px;}
+  .ch-workspace-header > div[data-display-if] {flex-basis:100%;}
+  body.ch-studio-image-active .ch-studio {height:calc(100dvh - 205px);}
+}
+@media(max-width:900px) {
+  body.ch-studio-image-active .ch-studio {height:calc(100dvh - 202px); min-height:480px;}
+  body.ch-studio-image-active .ch-studio-grid {grid-template-columns:minmax(0,1fr);
+    grid-template-rows:minmax(130px,30%) minmax(0,1fr);}
+  .ch-workspace-header .ch-studio-tools {margin:0;}
+}
+
+/* Phase 8.2.2: stable toolbar, selection and unobstructed export drawer. */
+body.ch-studio-image-active .ch-studio-formatbar {
+  display:flex; visibility:visible;
+}
+.ch-studio-formatbar[aria-disabled="true"] button,
+.ch-studio-formatbar[aria-disabled="true"] input,
+.ch-studio-formatbar[aria-disabled="true"] select {
+  opacity:.46; cursor:not-allowed;
+}
+/* Reserve space for generation results on wide displays rather than covering
+   the active certificate. Compact displays keep the existing overlay. */
+@media(min-width:1250px) {
+  body.ch-studio-image-active.ch-studio-export-open .ch-studio {
+    margin-right:390px;
+    transition:margin-right .12s ease-out;
+  }
+  body.ch-studio-image-active .ch-studio-export.is-studio-drawer {
+    width:375px; top:155px; right:12px;
+    max-height:calc(100dvh - 170px);
+  }
+}
+/* Explicitly separate the design and settings operations; retain native
+   Shiny file inputs and their ids (no hidden upload workflow). */
+.ch-studio-details:has(#up_diseno) {
+  padding:8px 10px 12px;
+  border:1px solid #e2e8f0;
+  border-radius:8px;
+}
+.ch-studio-details:has(#up_diseno) > .shiny-input-container,
+.ch-studio-details:has(#up_diseno) > a.btn {
+  display:block; width:100%; margin:12px 0 16px;
+}
+.ch-studio-details:has(#up_diseno) .input-group {min-width:0;}
+.ch-studio-details:has(#up_diseno) .form-control {min-width:0;}
+
+/* Phase 8 — DATA import: compact source panel and readable table preview. */
+.ch-data-page { padding-top:.85rem; }
+.ch-data-page > .bslib-grid { align-items:start; gap:.95rem; }
+.ch-data-import, .ch-data-preview { min-width:0; }
+.ch-data-page .card > .card-header.ch-title { font-size:1.08rem; padding:.85rem 1rem .15rem; }
+.ch-data-page .card-body { padding:.7rem 1rem 1rem; min-width:0; }
+.ch-data-import-intro { color:#64748b; font-size:.8rem; margin-bottom:.85rem; }
+.ch-data-sources .shiny-input-container { width:100% !important; margin-bottom:.7rem; }
+.ch-data-sources .control-label { display:block; font-size:.8rem; font-weight:700; margin-bottom:.35rem; }
+.ch-data-sources .shiny-options-group { display:flex; flex-wrap:wrap; gap:.35rem; }
+.ch-data-sources .form-check { position:relative; margin:0; padding:0; }
+.ch-data-sources .form-check-input { position:absolute; opacity:0; width:1px; height:1px; }
+.ch-data-sources .form-check-label { display:block; padding:.4rem .62rem; border:1px solid #dbe3e8;
+  border-radius:.5rem; background:#f8fafc; color:#415267; font-size:.78rem; cursor:pointer; }
+.ch-data-sources .form-check-input:checked + .form-check-label { color:var(--qp-azul);
+  border-color:var(--qp-celeste); background:var(--qp-celeste-claro); font-weight:700; }
+.ch-data-sources .form-check-input:focus-visible + .form-check-label { outline:2px solid var(--qp-azul); outline-offset:2px; }
+.ch-data-source-fields .shiny-input-container { width:100% !important; max-width:100%; margin-bottom:.75rem; }
+.ch-data-source-fields label { font-size:.8rem; font-weight:600; }
+.ch-data-source-fields .shiny-file-input-progress { margin-top:.3rem; }
+.ch-data-load-actions { padding-top:.2rem; }
+.ch-data-load-actions .shiny-input-container { margin-bottom:0; }
+.ch-data-load-actions .btn { min-height:39px; }
+.ch-data-error { border-radius:.55rem; background:#fff3f1; border:1px solid #ffd2cb;
+  color:var(--qp-rojo); padding:.55rem .65rem; font-size:.79rem; margin-top:.55rem; overflow-wrap:anywhere; }
+.ch-data-examples { margin-top:.9rem; padding:.65rem 0 .1rem; border-top:1px solid #e2e8f0; }
+.ch-data-examples summary { cursor:pointer; font-size:.8rem; font-weight:650; color:#475569; }
+.ch-data-examples summary:hover { color:var(--qp-azul); }
+.ch-data-example-buttons, .ch-data-manual-actions { display:flex; flex-wrap:wrap; gap:.4rem; margin-top:.6rem; }
+.ch-data-example-buttons .btn, .ch-data-manual-actions .btn { white-space:normal; }
+.ch-data-preview .card-body { overflow:hidden; }
+.ch-data-empty { padding:.75rem .9rem; background:#f8fafc; border:1px dashed #dce4ea;
+  border-radius:.6rem; color:#64748b; font-size:.85rem; }
+.ch-data-summary { display:flex; flex-wrap:wrap; align-items:stretch; gap:.55rem; padding:.25rem 0 .55rem; }
+.ch-data-metric { display:flex; align-items:baseline; gap:.35rem; padding:.4rem .7rem;
+  border-radius:.55rem; border:1px solid #e6ebee; background:#f8fafc; }
+.ch-data-metric strong { font-size:1.04rem; color:#334155; font-variant-numeric:tabular-nums; }
+.ch-data-metric span { font-size:.76rem; color:#64748b; }
+.ch-data-loaded { margin-left:auto; padding:.4rem .15rem; font-weight:700; color:var(--qp-azul); font-size:.8rem; }
+.ch-data-continue { display:flex; justify-content:flex-end; padding:0 0 .6rem; }
+.ch-data-table-area { min-width:0; width:100%; overflow:hidden; }
+.ch-data-table-area .dataTables_wrapper, .ch-data-table-area .dataTables_scroll { max-width:100%; min-width:0; }
+.ch-data-table-area .dataTables_scrollBody { overscroll-behavior:contain; }
+/* DataTables calcula el ancho de dos tablas (cabecera + cuerpo) cuando
+   scrollX está activo. No imponer !important sobre sus estilos en línea:
+   hacerlo deja una tabla al 100% del contenedor y la otra a su ancho real. */
+.ch-data-table-area table.dataTable { width:100%; font-size:.83rem; }
+.ch-data-table-area table.dataTable th, .ch-data-table-area table.dataTable td { padding:.5rem .65rem; }
+.ch-data-table-area table.dataTable td.ch-data-cell { white-space:nowrap; max-width:260px;
+  overflow:hidden; text-overflow:ellipsis; }
+.ch-data-table-area .dataTables_info, .ch-data-table-area .dataTables_paginate { font-size:.76rem; }
+@media(max-width:980px) {
+  .ch-data-page .bslib-grid { grid-template-columns:minmax(0,1fr) !important; }
+  .ch-data-table-area .dataTables_scrollBody { max-height:55vh; }
+}
+
+/* Google Sheets: keep the reconnection action visible even after sign-out. */
+.ch-data-google-note { display:block; color:#64748b; font-size:.76rem; margin:-.3rem 0 .65rem; }
+.ch-google-public-hint { display:block; color:#64748b; font-size:.76rem; margin:.4rem 0 0; }
+.ch-google-auth-info { padding:.52rem .65rem; margin:.1rem 0 .65rem;
+  border:1px solid #dbe4ea; background:#f8fafc; border-radius:.5rem;
+  font-size:.8rem; overflow-wrap:anywhere; }
+.ch-google-auth-line { display:flex; flex-wrap:wrap; align-items:center;
+  justify-content:space-between; gap:.5rem; }
+.ch-google-auth-info .btn { max-width:100%; white-space:normal; }
+.ch-google-auth-actions { display:flex; flex-wrap:wrap; gap:.35rem; }
+.ch-google-connected { color:var(--qp-azul); font-weight:700; }
+.ch-google-auth-error { color:var(--qp-rojo); font-size:.78rem; margin-top:.4rem; }
+/* Keep Continue alongside row, column, and image counts. */
+.ch-data-summary-row { display:flex; align-items:center; flex-wrap:wrap; gap:.65rem;
+  margin:.15rem 0 .75rem; }
+.ch-data-summary-row > .shiny-html-output:first-child { flex:1 1 auto; min-width:260px; }
+.ch-data-summary-row .ch-data-summary { padding:0; }
+.ch-data-summary-row .ch-data-continue { padding:0; }
+.ch-data-summary-row .ch-data-loaded { margin-left:.45rem; }
+@media(max-width:700px) {
+  .ch-data-summary-row { align-items:stretch; }
+  .ch-data-summary-row > .shiny-html-output { flex-basis:100%; }
+  .ch-data-summary-row .ch-data-continue .btn { width:100%; }
+}
+
+/* Word sidebar fields and settings (scoped to Word only). */
+.ch-word-quick-actions {display:flex; align-items:center; gap:.45rem; margin-left:auto; flex-wrap:wrap;}
+.ch-word-sidebar .card {flex:none; margin:0;}
+.ch-word-sidebar .card > .card-header.ch-title {font-size:1.05rem; padding:.8rem 1rem .2rem;}
+.ch-word-sidebar .card-body {padding:.65rem .9rem .85rem;}
+.ch-word-template-card .shiny-input-container {width:100%; max-width:100%; margin-bottom:.55rem;}
+.ch-word-template-card .btn-success {max-width:100%; white-space:normal;}
+.ch-word-section-note {color:#64748b; font-size:.78rem; line-height:1.4; margin-bottom:.4rem;}
+.ch-word-fields-list .campo-fila {display:block; padding:8px 10px; margin-bottom:.5rem;}
+.ch-word-fields-list .campo-nombre {display:block; margin-bottom:.35rem; padding:0; font-size:.8rem; overflow-wrap:anywhere;}
+.ch-word-fields-list .campo-fila > div:nth-child(2) {min-width:0;}
+.ch-word-fields-list .shiny-input-container {width:100%; max-width:100%; margin-bottom:.4rem;}
+.ch-word-fields-list .campo-fila .form-label,
+.ch-word-fields-list .campo-fila label.control-label {display:block; font-size:.75rem; margin-bottom:.15rem; color:#475569;}
+.ch-word-fields-list .form-control,.ch-word-fields-list .form-select,
+.ch-word-fields-list .selectize-input {min-width:0; font-size:.85rem;}
+.ch-word-settings-actions {display:flex; flex-wrap:wrap; gap:.6rem; align-items:center; margin-top:.7rem;}
+.ch-word-settings-actions .shiny-input-container {flex:1 1 195px; min-width:0; max-width:100%; margin:0;}
+.ch-word-settings-actions > a.btn {flex:0 0 auto;}
+.ch-word-settings-actions .input-group,.ch-word-settings-actions .form-control {min-width:0;}
+.ch-word-fields-card #acc_word_qr {margin:.6rem 0;}
+.ch-word-fields-card #acc_word_qr .accordion-body {padding:.7rem;}
+.ch-word-fields-card #acc_word_qr .shiny-input-container {max-width:100%; width:100%;}
+#ch_word_fields,#ch_studio_export_card {scroll-margin-top:80px;}
+
+/* Word Studio workspace patch: independent inspector and full-height document canvas. */
+body.ch-studio-word-active .ch-template-workspace {min-width:0;}
+.ch-word-workspace {
+  --ch-word-sidebar-width:320px;
+  display:grid; grid-template-columns:var(--ch-word-sidebar-width) 7px minmax(0,1fr);
+  gap:0; height:calc(100dvh - 158px); min-height:470px;
+  overflow:hidden; border:1px solid #dce3eb; border-radius:12px;
+  background:#e8edf3; margin-top:4px; align-items:stretch;
+}
+.ch-word-workspace > * {min-width:0; min-height:0;}
+.ch-word-sidebar {
+  display:flex; flex-direction:column; gap:0; height:auto; min-height:0;
+  max-height:none; overflow:hidden; padding:0; background:#fff;
+}
+.ch-word-sidebar-tabs {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px;
+  flex:none; padding:9px; background:#fff; border-bottom:1px solid #e2e8f0;}
+.ch-word-tab {border:1px solid transparent; border-radius:7px; background:#f1f5f9;
+  color:#475569; padding:9px 3px; font-size:.82rem; font-weight:650;}
+.ch-word-tab.is-active {color:var(--qp-azul); background:var(--qp-celeste-claro); border-color:var(--qp-celeste);}
+.ch-word-tab:focus-visible,.ch-word-sidebar-splitter:focus-visible {outline:3px solid var(--qp-azul); outline-offset:-2px;}
+.ch-word-side-body {flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain;
+  padding:8px 10px 16px; scrollbar-gutter:stable;}
+.ch-word-pane:not(.is-active) {display:none !important;}
+.ch-word-pane .card {box-shadow:none; border:1px solid #e2e8f0; border-radius:10px;}
+.ch-word-sidebar-splitter {width:7px; background:#e4eaf0; cursor:col-resize;
+  border-inline:1px solid #d4dce5; touch-action:none;}
+.ch-word-sidebar-splitter:hover,.ch-word-sidebar-splitter:focus-visible {background:var(--qp-celeste);}
+.ch-word-preview {position:relative; top:auto; display:flex; flex-direction:column;
+  overflow:hidden; min-height:0; padding:0; background:#e8edf3;}
+.ch-word-preview-card {flex:1; min-height:0; margin:0; border-radius:0; box-shadow:none;
+  display:flex; flex-direction:column; background:#f9fbfd;}
+.ch-word-preview-card > .card-header.ch-title {flex:none; padding:.6rem .95rem .2rem; font-size:.95rem;}
+.ch-word-preview-card > .card-body {flex:1; min-height:0; min-width:0; display:flex;
+  flex-direction:column; overflow:hidden; padding:0;}
+.ch-word-preview-card > .card-body > .shiny-html-output {flex:none;}
+.ch-word-preview-stage {flex:1 1 auto; min-height:0; overflow:hidden; display:flex; flex-direction:column;}
+.ch-word-preview-stage > .shiny-html-output {min-height:0; flex:1 1 auto;
+  display:flex; flex-direction:column; overflow:hidden;}
+.ch-word-preview-stage #chasqui_preview_status {flex:none; font-size:.73rem; margin:0 0 3px;}
+.ch-word-preview-stage .chasqui-pdf-viewer {flex:1 1 auto; min-height:0;}
+body.ch-studio-word-active .ch-studio-export {display:none;}
+body.ch-studio-word-active .ch-studio-export.is-studio-drawer {display:block;}
+body.ch-studio-word-active.ch-studio-export-open .ch-word-workspace {margin-right:0;}
+body.ch-studio-word-active .ch-studio-export.is-studio-drawer .card-body {display:block;}
+body.ch-studio-word-active .ch-studio-export.is-studio-drawer .ch-studio-export-close {display:block;}
+body.ch-studio-word-active .ch-studio-export.is-studio-drawer .card-header {padding-right:60px;}
+/* The shared export drawer inherits identical positioning in either Studio mode. */
+body.ch-studio-word-active .ch-studio-export.is-studio-drawer {
+  position:fixed; z-index:1050; right:14px; top:95px;
+  width:min(490px,calc(100vw - 28px)); max-height:calc(100dvh - 110px);
+  overflow:auto; box-shadow:0 12px 45px #1e293b45; border:1px solid #cbd5e1;
+}
+@media(max-width:900px) {
+  .ch-word-workspace {height:calc(100dvh - 180px); min-height:450px;
+    grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(145px,32%) minmax(0,1fr);}
+  .ch-word-sidebar-splitter {display:none;}
+  .ch-word-sidebar {height:auto; min-height:0; max-height:none; overflow:hidden; padding:0;
+    border-bottom:1px solid #dbe3ec;}
+  .ch-word-preview {position:relative; min-height:0;}
+}
+@media(max-width:700px) {
+  .ch-word-workspace {height:calc(100dvh - 195px);}
+}
+
+/* Word row belongs to the shared header, not to the PDF viewport. */
+.ch-word-quick-actions .ch-word-preview-controls {display:flex; align-items:center; gap:5px;}
+.ch-word-quick-actions .ch-word-row-label {margin:0; font-size:.77rem; font-weight:600;}
+.ch-word-quick-actions .ch-word-preview-controls .shiny-input-container {margin:0;}
+.ch-word-quick-actions .ch-word-preview-controls input.form-control {height:29px;
+  min-height:29px; padding:2px 6px; font-size:.8rem;}
+.ch-word-quick-actions .ch-word-row-count {font-size:.73rem; color:#64748b; white-space:nowrap;}
+.ch-word-quick-actions .ch-word-row-count .shiny-text-output {display:inline;}
+.ch-word-preview-stage {position:relative;}
+.ch-word-preview-stage #chasqui_preview_status,
+.ch-word-preview-stage #chasqui_preview_busy {position:absolute; z-index:2; top:8px;
+  right:12px; max-width:min(440px,90%); border-radius:6px;
+  padding:5px 9px; background:#fff; box-shadow:0 2px 9px #33415524;}
+.ch-word-preview-stage #chasqui_preview_status {color:var(--qp-rojo); border:1px solid #f2cac4;}
+.ch-word-preview-stage #chasqui_preview_busy {font-size:.76rem; color:#475569;}
+.ch-word-preview-stage #chasqui_preview_status[hidden],
+.ch-word-preview-stage #chasqui_preview_busy[hidden] {display:none;}
+.ch-pdf-settings {border-top:1px solid #e2e8f0; padding-top:12px; margin-top:12px;}
+.ch-pdf-settings .shiny-input-container {width:100%; max-width:none;}
+.ch-pdf-install-log {margin-top:10px; font-size:.78rem;}
+.ch-pdf-install-log pre {max-height:130px; overflow:auto; white-space:pre-wrap;
+  overflow-wrap:anywhere; font-size:.7rem; background:#f5f7fa; padding:8px; border-radius:6px;}
+.ch-word-pdf-setup {padding:1.4rem; margin:auto; max-width:520px; text-align:center; color:#475569;}
+.ch-word-pdf-setup .btn {margin:.5rem 0;}
+.ch-word-pdf-setup p {margin:.4rem 0;}
+@media(max-width:700px) {
+  .ch-word-quick-actions {justify-content:flex-end; width:100%;}
+}
+
+/* Fase 6: marca principal y accesibilidad */
+.navbar .marca:focus-visible,
+.navbar .nav-link:focus-visible { outline:2px solid var(--qp-azul); outline-offset:2px; }
+.navbar .marca img { width:26px; height:26px; }
+.navbar .nav-link.qp-version { color:var(--qp-azul) !important;
+  cursor:default; user-select:text; font-weight:700; letter-spacing:.025em; }
+.btn-primary:focus-visible, .btn-success:focus-visible,
+.btn-outline-primary:focus-visible { outline:3px solid var(--qp-celeste); outline-offset:2px; }
+.btn-outline-danger { color:var(--qp-rojo); border-color:var(--qp-rojo); }
+.btn-outline-danger:hover { color:#fff; background:var(--qp-rojo); }
+.ch-data-loaded, .ch-google-connected { color:var(--qp-azul); }
+.ch-studio-tab.is-active, .ch-word-tab.is-active,
+.ch-workspace-type-switch .form-check-input:checked + .form-check-label {font-weight:750;}
+
+
+/* Fase 6, entrega 2: consistencia de los controles de Quipu */
+:root {
+  --qp-borde-ui: #D9E1E5;
+  --qp-fondo-suave: #F6F8F8;
+  --qp-texto-secundario: #4B5B65;
+  --qp-foco: #286A8A;
+  --qp-error-fondo: #FFF1EF;
+  --qp-exito-fondo: #E8F3F7;
+}
+
+/* Estados, botones y accesibilidad */
+.btn, .ch-word-tab, .ch-studio-tab, .ch-studio-format-btn {
+  transition: background-color .14s ease, border-color .14s ease, color .14s ease;
+}
+.btn:not(.btn-sm) { min-height: 38px; }
+.btn-sm { min-height: 33px; }
+.btn-success:active, .btn-success.active,
+.btn-success:focus-visible { background:var(--qp-oro-oscuro); border-color:var(--qp-oro-oscuro); color:var(--qp-negro); }
+.btn-primary:active, .btn-primary.active { background:var(--qp-azul-oscuro); border-color:var(--qp-azul-oscuro); color:#fff; }
+.btn-outline-secondary:hover { background:var(--qp-celeste-claro); color:var(--qp-azul-oscuro); border-color:var(--qp-celeste); }
+.btn:disabled, .btn.disabled, fieldset:disabled .btn {
+  opacity:1; cursor:not-allowed; box-shadow:none;
+  color:#596871 !important; background:#E5E9EB !important; border-color:#D2D9DC !important;
+}
+:is(.btn, .ch-word-tab, .ch-studio-tab, .ch-studio-format-btn, .ch-studio-zoom button,
+    .ch-data-examples summary, .ch-studio-details summary, .navbar .nav-link):focus-visible {
+  outline:3px solid var(--qp-foco); outline-offset:2px;
+}
+:is(.ch-word-tab, .ch-studio-tab):hover:not(.is-active) {
+  background:var(--qp-celeste-claro); color:var(--qp-azul-oscuro);
+}
+:is(.ch-word-tab, .ch-studio-tab).is-active {
+  color:var(--qp-azul-oscuro); border-color:var(--qp-celeste);
+  background:var(--qp-celeste-claro);
+}
+
+/* Formularios, ayuda contextual y selección */
+:is(.form-control, .form-select, .selectize-input, .input-group-text) { border-color:var(--qp-borde-ui); }
+:is(.form-control, .form-select, .selectize-input):focus,
+.selectize-control.single .selectize-input.focus {
+  border-color:var(--qp-azul) !important;
+  box-shadow:0 0 0 .2rem rgba(120,184,204,.32) !important;
+}
+.form-check-input:checked { background-color:var(--qp-azul); border-color:var(--qp-azul); }
+.form-check-input:focus-visible, input[type="range"]:focus-visible {
+  outline:2px solid var(--qp-azul); outline-offset:3px;
+}
+:is(.ch-word-sidebar, .ch-studio-sidebar, .ch-data-import) :is(.form-control, .form-select, textarea, .selectize-input) {
+  max-width:100%; box-sizing:border-box;
+}
+:is(.ch-word-fields-list, .ch-studio-sidebar) .shiny-input-container,
+.ch-pdf-settings .shiny-input-container { min-width:0; }
+:is(.ch-word-section-note, .ch-data-google-note, .ch-google-public-hint) {
+  color:var(--qp-texto-secundario); line-height:1.5;
+}
+.ch-studio-sidebar .ch-studio-source-item, .ch-word-fields-list .campo-fila {
+  border-color:var(--qp-borde-ui); background:#FCFCFB;
+}
+
+/* Tablas, paginación y mensajes */
+.ch-data-preview .card-body { min-width:0; }
+.ch-data-table-area .dataTables_wrapper { min-width:0; }
+.ch-data-table-area .dataTables_scrollBody { overflow-x:auto !important; }
+.ch-data-table-area table.dataTable th,
+.ch-data-table-area table.dataTable td { vertical-align:middle; }
+.ch-data-table-area table.dataTable tbody tr:hover > * { background:var(--qp-celeste-claro); }
+.ch-data-table-area .dataTables_paginate .paginate_button.current,
+.ch-data-table-area .dataTables_paginate .paginate_button.current:hover {
+  background:var(--qp-azul) !important; border-color:var(--qp-azul) !important;
+  color:#fff !important;
+}
+.ch-data-table-area .dataTables_paginate .paginate_button:not(.disabled):not(.current):hover {
+  border-color:var(--qp-azul); background:var(--qp-celeste-claro); color:var(--qp-azul-oscuro) !important;
+}
+.ch-data-table-area .dataTables_paginate .paginate_button.disabled { opacity:.55; cursor:not-allowed; }
+.ch-data-empty, .ch-google-auth-info { color:var(--qp-texto-secundario); border-color:var(--qp-borde-ui); }
+.ch-data-error, .ch-google-auth-error, .alert-danger {
+  color:var(--qp-rojo); background:var(--qp-error-fondo); border-color:#E8B7B2;
+}
+.alert-success { color:var(--qp-azul-oscuro); background:var(--qp-exito-fondo); border-color:var(--qp-celeste); }
+.shiny-notification { border-radius:10px; border:1px solid var(--qp-borde-ui); box-shadow:0 8px 24px #211f1c18; }
+.shiny-notification-error { background:var(--qp-error-fondo); border-color:#E8B7B2; color:var(--qp-rojo); }
+.shiny-notification-message { background:#fff; color:var(--qp-negro); }
+.shiny-notification-warning { background:#FFF6DD; color:#654708; border-color:#D6A52C; }
+
+/* Paneles y barras de trabajo */
+.ch-workspace-header, .ch-studio-formatbar,
+.ch-word-sidebar-tabs, .ch-studio-sidebar-tabs { border-color:var(--qp-borde-ui); }
+.ch-workspace-header > div[data-display-if] { min-width:0; }
+.ch-workspace-header :is(.ch-studio-tools, .ch-studio-toolbar-right) { min-width:0; }
+.ch-studio-formatbar .ch-studio-format-btn { flex-shrink:0; }
+.ch-word-sidebar-tabs .ch-word-tab,
+.ch-studio-sidebar-tabs .ch-studio-tab { min-width:0; }
+.ch-word-sidebar .ch-word-side-body,
+.ch-studio-sidebar .ch-studio-sidebar-body { overscroll-behavior:contain; }
+.ch-studio-export.is-studio-drawer { overscroll-behavior:contain; }
+
+/* Tabletas y ventanas medianas */
+@media (max-width:1100px) {
+  .navbar .nav-link { padding:.65rem .6rem !important; }
+  .ch-workspace-header .ch-studio-tools { margin-left:0; }
+  .ch-workspace-header .ch-studio-toolbar-right { margin-left:auto; }
+  .ch-word-quick-actions { max-width:100%; }
+  .ch-data-summary-row { gap:.45rem; }
+}
+@media (max-width:900px) {
+  .navbar .navbar-collapse, .navbar .container-fluid { min-width:0; }
+  .ch-workspace-header { align-items:flex-start; }
+  .ch-workspace-header > div[data-display-if] { min-width:0; }
+  .ch-studio-tools, .ch-studio-toolbar-right { row-gap:.45rem; }
+  .ch-studio-canvas-head { align-items:center; }
+  .ch-word-side-body, .ch-studio-sidebar-body { scrollbar-gutter:stable; }
+  .ch-data-table-area .dataTables_wrapper { overflow-wrap:anywhere; }
+}
+
+/* Teléfonos: herramientas accesibles sin desplazar el documento de su contenedor */
+@media (max-width:700px) {
+  .navbar .marca { font-size:1.22rem; letter-spacing:.035em; }
+  .navbar .navbar-brand { margin-right:.4rem; }
+  .navbar .nav-link { padding:.48rem .52rem !important; font-size:.8rem; }
+  .ch-template-workspace, .ch-workspace-header, .ch-word-workspace, .ch-studio { min-width:0; }
+  .ch-workspace-header { padding:7px 8px; gap:5px 8px; }
+  .ch-workspace-type-switch .form-check-label { padding:6px 8px; }
+  .ch-workspace-header .ch-studio-toolbar { flex-wrap:wrap; justify-content:flex-start; }
+  .ch-workspace-header .ch-studio-tools { margin:0; }
+  .ch-workspace-header .ch-studio-toolbar-right { margin-left:0; }
+  .ch-workspace-header :is(.ch-studio-tools, .ch-studio-toolbar-right) { width:100%; justify-content:flex-start; }
+  .ch-word-quick-actions { justify-content:flex-start; width:100%; gap:.35rem; margin-left:0; }
+  .ch-word-quick-actions .ch-word-preview-controls { margin-right:auto; }
+  .ch-word-sidebar-tabs, .ch-studio-sidebar-tabs { padding:6px; }
+  .ch-word-tab, .ch-studio-tab { font-size:.78rem; padding:8px 2px; }
+  .ch-studio-formatbar.is-visible { flex-wrap:nowrap; overflow-x:auto; overflow-y:hidden; scrollbar-width:thin; }
+  .ch-studio-formatbar :is(.ch-studio-format-font, .ch-studio-format-size) { flex-shrink:0; }
+  .ch-studio-canvas-head { gap:6px; }
+  .ch-studio-zoom { flex-wrap:wrap; justify-content:flex-end; }
+  .ch-studio-zoom .btn { min-width:32px; }
+  .ch-data-summary-row > .shiny-html-output:first-child { min-width:0; }
+  .ch-data-table-area .dataTables_length, .ch-data-table-area .dataTables_filter,
+  .ch-data-table-area .dataTables_info, .ch-data-table-area .dataTables_paginate { float:none; text-align:left; margin:.25rem 0; }
+  .ch-data-table-area .dataTables_paginate { display:flex; flex-wrap:wrap; gap:.2rem; }
+  body.ch-studio-image-active .ch-studio-export.is-studio-drawer,
+  body.ch-studio-word-active .ch-studio-export.is-studio-drawer {
+    top:8px; right:8px; width:calc(100vw - 16px); max-height:calc(100dvh - 16px);
+  }
+}
+@media (max-width:480px) {
+  .ch-data-page .card-body { padding:.7rem .7rem .9rem; }
+  .ch-data-example-buttons .btn { flex:1 1 125px; }
+  .ch-data-sources .form-check-label { padding:.42rem .48rem; }
+  .ch-word-workspace { grid-template-rows:minmax(155px,38%) minmax(0,1fr); }
+  body.ch-studio-image-active .ch-studio-grid { grid-template-rows:minmax(160px,38%) minmax(0,1fr); }
+  .ch-word-side-body { padding:6px 7px 10px; }
+  .ch-studio-sidebar-body { padding:6px 7px 10px; }
+  .ch-studio-canvas-head { align-items:flex-start; }
+  .ch-studio-viewport { padding:4px; }
+  .ch-studio-formatbar .ch-studio-format-label { display:none; }
+  .ch-workspace-header .btn, .ch-word-quick-actions .btn { white-space:normal; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .btn, .ch-word-tab, .ch-studio-tab, .ch-studio-format-btn { transition:none; }
+}
+
+/* Fase 6.3: panel de fuentes compacto, tabla protagonista y carga sin solapamientos. */
+.qp-icon {
+  display:inline-block; width:1.12em; height:1.12em; flex:none;
+  vertical-align:-.18em; background-color:currentColor;
+  -webkit-mask:var(--qp-icon) no-repeat center / contain;
+  mask:var(--qp-icon) no-repeat center / contain;
+}
+.navbar .marca img.qp-logo { width:auto; height:29px; max-width:34px; object-fit:contain; }
+.qp-data-page > .bslib-grid { align-items:stretch; gap:1rem; }
+.qp-data-page .qp-data-import { align-self:start; }
+.qp-data-page .qp-data-preview { min-width:0; min-height:420px; }
+.qp-data-page .ch-title { display:flex; align-items:center; gap:.32rem; color:var(--qp-azul); }
+.qp-data-caption { color:var(--qp-texto-secundario); font-size:.79rem; line-height:1.45; margin:.1rem 0 1rem; }
+.qp-data-source-picker { border-bottom:1px solid var(--qp-borde-ui); padding-bottom:.85rem; margin-bottom:.95rem; }
+.qp-data-source-picker .shiny-options-group { gap:.45rem; }
+.qp-data-source-picker .form-check-label { min-height:35px; display:flex; align-items:center; justify-content:center; }
+.qp-data-field-heading { display:flex; align-items:center; gap:.45rem; margin-bottom:.65rem;
+  font-size:.82rem; font-weight:750; color:var(--qp-azul); }
+.qp-data-field-heading .qp-icon { width:18px; height:18px; }
+.qp-data-upload { background:var(--qp-fondo-suave); border:1px solid var(--qp-borde-ui);
+  border-radius:.7rem; padding:.85rem; margin:0 0 .9rem; min-width:0; }
+.qp-data-upload .shiny-input-container { width:100% !important; max-width:100%; margin:0 !important; }
+.qp-data-upload .control-label { display:none; }
+.qp-data-upload .input-group { display:flex; width:100%; }
+.qp-data-upload .input-group-btn, .qp-data-upload .input-group-prepend { display:block; flex:1 1 100%; width:100%; }
+.qp-data-upload .input-group > .form-control:not([type="file"]),
+.qp-data-upload .input-group > input[type="text"] { display:none !important; }
+.qp-data-upload .input-group > .btn-file,
+.qp-data-upload .input-group .btn-file,
+.qp-data-upload .input-group > .btn,
+.qp-data-upload .btn-file { width:100%; border-radius:.48rem !important;
+  background:var(--qp-azul); border:1px solid var(--qp-azul);
+  color:#fff; font-weight:750; padding:.63rem .75rem; text-align:center;
+  cursor:pointer; min-height:40px; box-shadow:none; position:relative; overflow:hidden; }
+.qp-data-upload .btn-file::before { content:""; display:inline-block;
+  width:17px; height:17px; margin-right:.45rem; vertical-align:-.23rem;
+  background:currentColor;
+  -webkit-mask:url("iconos/upload.svg") no-repeat center / contain;
+  mask:url("iconos/upload.svg") no-repeat center / contain; }
+.qp-data-upload .btn-file input[type="file"] {
+  position:absolute !important; inset:0; width:100%; height:100%;
+  opacity:0 !important; cursor:pointer; }
+.qp-data-upload .btn-file:hover { background:var(--qp-azul-oscuro); border-color:var(--qp-azul-oscuro); }
+.qp-data-upload .btn-file:focus-within { outline:3px solid var(--qp-celeste); outline-offset:2px; }
+.qp-data-upload input[type="file"] { max-width:100%; font-size:0; cursor:pointer; }
+.qp-data-upload input[type="file"]::file-selector-button {
+  background:var(--qp-azul); color:#fff; border:0; border-radius:.5rem;
+  padding:.62rem .75rem; font-size:.83rem; font-weight:750; cursor:pointer;
+}
+.qp-data-upload .shiny-file-input-progress { display:none !important; margin:.6rem 0 0; }
+.qp-data-upload.is-uploading .shiny-file-input-progress { display:block !important; }
+.qp-data-upload-status { display:flex; align-items:center; gap:.42rem; margin:.65rem 0 0;
+  padding:.48rem .62rem; border-radius:.4rem; border:1px solid #d3e5ed;
+  background:var(--qp-exito-fondo); color:var(--qp-azul-oscuro);
+  font-size:.78rem; font-weight:650; overflow-wrap:anywhere; }
+.qp-data-upload-status[hidden] { display:none !important; }
+.qp-data-upload.is-uploading .qp-data-upload-status { background:var(--qp-fondo-suave); }
+.qp-data-upload.is-ready .qp-data-upload-status::before { content:"✓"; font-weight:900; }
+.qp-data-google-card, .qp-data-paste-card, .qp-data-manual-card { padding:.8rem .82rem;
+  background:var(--qp-fondo-suave); border:1px solid var(--qp-borde-ui);
+  border-radius:.7rem; margin:0 0 .9rem; min-width:0; }
+.qp-data-google-card .shiny-input-container,
+.qp-data-paste-card .shiny-input-container,
+.qp-data-manual-card .shiny-input-container { width:100% !important; max-width:100%; }
+.qp-data-google-card .ch-google-auth-info { background:#fff; margin:.3rem 0 .65rem;
+  padding:.65rem; }
+.qp-data-google-card .ch-google-auth-actions { gap:.4rem; margin-top:.35rem; }
+.qp-data-google-card .ch-google-auth-actions .btn { flex:1 1 110px; font-size:.75rem; }
+.qp-data-google-card .ch-data-google-note { display:flex; gap:.35rem;
+  align-items:flex-start; margin:.2rem 0 0; line-height:1.4; }
+.qp-data-google-card .ch-data-google-note .qp-icon { margin-top:.1rem; }
+.qp-data-sheet-input { margin-bottom:.8rem; }
+.qp-data-sheet-input .shiny-input-container { margin-bottom:0; }
+.qp-data-manual-card .ch-data-manual-actions { margin:.2rem 0 .65rem; }
+.qp-data-manual-card .ch-data-manual-actions .btn { flex:1 1 118px; }
+.qp-data-help { color:var(--qp-texto-secundario); font-size:.75rem; }
+.qp-data-load-actions { margin:.3rem 0 .55rem; }
+.qp-data-load-actions #cargar { width:100%; min-height:42px; font-weight:750; }
+.qp-data-page .ch-data-examples { padding-top:.85rem; }
+.qp-data-page .ch-data-example-buttons .btn { flex:1 1 112px; }
+.qp-data-preview .card-body { display:flex; flex-direction:column; min-width:0; }
+.qp-data-preview .ch-data-summary-row { gap:.7rem; padding:.35rem 0 .6rem;
+  border-bottom:1px solid var(--qp-borde-ui); }
+.qp-data-preview .ch-data-table-area { flex:1 1 auto; min-height:250px;
+  width:100%; overflow-x:auto; margin-top:.65rem; }
+.qp-data-preview table.dataTable thead th { position:sticky; top:0; z-index:1; }
+.qp-data-preview .dataTables_scrollBody { max-height:min(60vh,750px); }
+.qp-data-preview .dataTables_wrapper { max-width:100%; }
+@media (max-width:1100px) {
+  .qp-data-page .card-body { padding:.7rem .8rem 1rem; }
+  .qp-data-source-picker .form-check-label { padding:.35rem .46rem; }
+}
+@media (max-width:980px) {
+  .qp-data-page .qp-data-preview { min-height:340px; }
+  .qp-data-preview .ch-data-table-area { min-height:230px; }
+}
+@media (max-width:700px) {
+  .qp-data-page .qp-data-import { align-self:stretch; }
+  .qp-data-page .qp-data-preview { min-height:300px; }
+  .qp-data-preview .ch-data-summary-row { align-items:stretch; }
+  .qp-data-page .ch-data-metric { flex:1 1 90px; }
+}
+@media (max-width:480px) {
+  .qp-data-source-picker .shiny-options-group { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .qp-data-page .qp-data-google-card .ch-google-auth-actions { display:flex; }
+  .qp-data-page .qp-data-google-card .ch-google-auth-actions .btn { flex:1 1 100%; }
+  .qp-data-page .qp-data-manual-card .ch-data-manual-actions .btn { flex:1 1 100%; }
+}
+
+/* Fase 6.4: encabezado fijo y compacto para las cuatro pantallas. */
+:root { --qp-navbar-height: 48px; }
+body.bslib-page-navbar > nav.navbar {
+  position:sticky !important;
+  top:0;
+  z-index:1050;
+  min-height:var(--qp-navbar-height);
+  padding-top:0 !important;
+  padding-bottom:0 !important;
+}
+body.bslib-page-navbar > nav.navbar .navbar-brand { padding-top:0; padding-bottom:0; }
+body.bslib-page-navbar > nav.navbar .nav-link {
+  padding:.63rem .7rem !important;
+  line-height:1.2;
+}
+body.bslib-page-navbar > nav.navbar .marca { font-size:1.33rem; }
+body.bslib-page-navbar > nav.navbar .marca img.qp-logo { height:26px; max-width:31px; }
+/* Controles del editor Word / certificados siempre por debajo de navegación. */
+.ch-studio-toolbar { top:var(--qp-navbar-height); }
+.ch-studio-sidebar { top:calc(var(--qp-navbar-height) + 12px); }
+.sticky-vista { top:calc(var(--qp-navbar-height) + 8px); }
+.qp-data-sheet-input .form-group, .qp-data-sheet-input .shiny-input-container {
+  width:100% !important;
+}
+.qp-data-sheet-hint {
+  display:flex; align-items:flex-start; gap:.4rem;
+  font-size:.77rem; color:var(--qp-texto-secundario); line-height:1.4;
+  margin:.25rem 0 .5rem;
+}
+.qp-data-sheet-hint .qp-icon { flex:none; margin-top:.12rem; }
+.qp-sheet-selector #qp_actualizar_hojas { margin-top:.4rem; }
+@media (max-width:1100px) {
+  body.bslib-page-navbar > nav.navbar .nav-link { padding:.55rem .48rem !important; }
+}
+@media (max-width:700px) {
+  body.bslib-page-navbar > nav.navbar .nav-link { padding:.46rem .5rem !important; }
+  body.bslib-page-navbar > nav.navbar .marca { font-size:1.18rem; }
+  /* Si el menú se expande, conserva su altura natural sin recortar enlaces. */
+  body.bslib-page-navbar > nav.navbar .navbar-collapse { max-height:calc(100dvh - 48px); overflow-y:auto; }
+}
+
+
+/* Fase 6: distribución vertical adaptable sin cambiar la lógica del servidor. */
+:root { --qp-page-clearance: 42px; }
+
+/* Las tarjetas DATA llenan la ventana y crecen cuando los controles lo exigen. */
+.qp-data-page > .bslib-grid {
+  min-height: calc(100dvh - var(--qp-navbar-height) - var(--qp-page-clearance));
+  align-items: stretch;
+}
+.qp-data-page .qp-data-import,
+.qp-data-page .qp-data-preview { align-self: stretch; }
+
+/* HELP llena el espacio inferior; el texto largo mantiene su desplazamiento. */
+.qp-help-card {
+  min-height: calc(100dvh - var(--qp-navbar-height) - var(--qp-page-clearance));
+}
+
+/* Word y certificados ganan espacio solo cuando las barras caben en una fila. */
+@media (min-width: 1200px) and (min-height: 700px) {
+  body.ch-studio-word-active .ch-word-workspace {
+    height: calc(100dvh - 143px);
+  }
+  body.ch-studio-image-active .ch-studio {
+    height: calc(100dvh - 139px);
+  }
+}
+
+/* El modo apilado deja que el contenido de entrada crezca por su altura real. */
+@media (max-width: 980px) {
+  .qp-data-page > .bslib-grid { grid-template-rows: auto minmax(300px, 1fr); }
+}
+
+
+/* Fase 6.4 — parche final: área raíz completa y fondo uniforme en todas las pestañas.
+   Cuando el contenido es corto, html/body continúan hasta el final de la pantalla.
+   Cuando el contenido crece, no se limita la altura y se conserva el scroll normal. */
+body.bslib-page-navbar {
+  min-height:100vh;
+  min-height:100dvh;
+  background:var(--qp-plata);
+  background-image:none;
+}
+/* La zona de navegación de bslib no fija la altura de las tarjetas interiores. */
+body.bslib-page-navbar > .container-fluid {
+  min-height:calc(100vh - var(--qp-navbar-height, 48px));
+  min-height:calc(100dvh - var(--qp-navbar-height, 48px));
+  background:transparent;
+}
+
+
+/* Fase 6.4 — parche de desplazamiento independiente en DATA. */
+/* Reducir la separación entre el encabezado global y las tarjetas DATA.
+   Se conserva el fondo uniforme y el scroll normal del documento. */
+.qp-data-page {
+  padding-top: 0;
+  margin-top: -.65rem;
+}
+
+/* Paneles paralelos: una altura ajustada a la ventana, sin fijar html/body.
+   El ancho 981px coincide con el punto de apilamiento ya existente. */
+@media (min-width: 981px) and (min-height: 640px) {
+  .qp-data-page > .bslib-grid {
+    height: calc(100vh - var(--qp-navbar-height, 48px) - 26px);
+    height: calc(100dvh - var(--qp-navbar-height, 48px) - 26px);
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+    align-items: stretch;
+  }
+  .qp-data-page > .bslib-grid > .qp-data-import,
+  .qp-data-page > .bslib-grid > .qp-data-preview {
+    height: 100%;
+    max-height: 100%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  /* El título de la tarjeta no se mueve. Solo se desplazan sus controles. */
+  .qp-data-page .qp-data-import > .card-header,
+  .qp-data-page .qp-data-preview > .card-header { flex: 0 0 auto; }
+  .qp-data-page .qp-data-import > .card-body {
+    min-height: 0;
+    flex: 1 1 auto;
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior-y: contain;
+    scrollbar-gutter: stable;
+  }
+  /* La cabecera/resumen de la vista previa queda disponible mientras
+     se desplaza la tabla, incluidos sus datos y paginación. */
+  .qp-data-page .qp-data-preview > .card-body {
+    min-height: 0;
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .qp-data-page .qp-data-preview .ch-data-summary-row {
+    flex: 0 0 auto;
+  }
+  .qp-data-page .qp-data-preview .ch-data-table-area {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-x: auto;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+  }
+}
+/* En ventanas bajas y en pantallas apiladas, el desplazamiento general
+   continúa operativo: nunca se corta el acceso a los controles. */
+@media (max-width: 980px), (max-height: 639px) {
+  .qp-data-page > .bslib-grid { height: auto; }
+  .qp-data-page .qp-data-import,
+  .qp-data-page .qp-data-preview { max-height: none; }
+}
+
+
+/* Fase 6 — barras internas discretas (DATA / Word / Certificate).
+   Solo los paneles internos; NO html, body, la barra principal del navegador
+   ni el visor PDF nativo. La zona de desplazamiento sigue siendo accesible
+   mediante mouse, teclado y gestos táctiles incluso con el pulgar invisible.
+   Mantener los selectores sincronizados con SCROLL_TARGETS en quipu.js. */
+:is(
+  .qp-data-page .qp-data-import > .card-body,
+  .qp-data-page .qp-data-preview .ch-data-table-area,
+  .ch-data-table-area .dataTables_scrollBody,
+  .ch-word-side-body,
+  .ch-studio-sidebar-body,
+  .ch-studio-viewport,
+  .ch-studio-export.is-studio-drawer,
+  .ch-pdf-install-log pre,
+  .ch-studio-formatbar.is-visible,
+  .modal .modal-body,
+  body.bslib-page-navbar > nav.navbar .navbar-collapse
+) {
+  /* Sin alterar overflow, alturas, gutter estable ni proporciones del editor. */
+  --qp-scroll-thumb: #7893a5;
+  --qp-scroll-thumb-hover: #416c87;
+}
+
+/* Chrome / Edge / Safari: carril transparente, sin botones/flechas gruesos. */
+:is(
+  .qp-data-page .qp-data-import > .card-body,
+  .qp-data-page .qp-data-preview .ch-data-table-area,
+  .ch-data-table-area .dataTables_scrollBody,
+  .ch-word-side-body,
+  .ch-studio-sidebar-body,
+  .ch-studio-viewport,
+  .ch-studio-export.is-studio-drawer,
+  .ch-pdf-install-log pre,
+  .ch-studio-formatbar.is-visible,
+  .modal .modal-body,
+  body.bslib-page-navbar > nav.navbar .navbar-collapse
+)::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+:is(
+  .qp-data-page .qp-data-import > .card-body,
+  .qp-data-page .qp-data-preview .ch-data-table-area,
+  .ch-data-table-area .dataTables_scrollBody,
+  .ch-word-side-body,
+  .ch-studio-sidebar-body,
+  .ch-studio-viewport,
+  .ch-studio-export.is-studio-drawer,
+  .ch-pdf-install-log pre,
+  .ch-studio-formatbar.is-visible,
+  .modal .modal-body,
+  body.bslib-page-navbar > nav.navbar .navbar-collapse
+)::-webkit-scrollbar-track,
+:is(
+  .qp-data-page .qp-data-import > .card-body,
+  .qp-data-page .qp-data-preview .ch-data-table-area,
+  .ch-data-table-area .dataTables_scrollBody,
+  .ch-word-side-body,
+  .ch-studio-sidebar-body,
+  .ch-studio-viewport,
+  .ch-studio-export.is-studio-drawer,
+  .ch-pdf-install-log pre,
+  .ch-studio-formatbar.is-visible,
+  .modal .modal-body,
+  body.bslib-page-navbar > nav.navbar .navbar-collapse
+)::-webkit-scrollbar-corner {
+  background: transparent;
+}
+:is(
+  .qp-data-page .qp-data-import > .card-body,
+  .qp-data-page .qp-data-preview .ch-data-table-area,
+  .ch-data-table-area .dataTables_scrollBody,
+  .ch-word-side-body,
+  .ch-studio-sidebar-body,
+  .ch-studio-viewport,
+  .ch-studio-export.is-studio-drawer,
+  .ch-pdf-install-log pre,
+  .ch-studio-formatbar.is-visible,
+  .modal .modal-body,
+  body.bslib-page-navbar > nav.navbar .navbar-collapse
+)::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+:is(
+  .qp-data-page .qp-data-import > .card-body,
+  .qp-data-page .qp-data-preview .ch-data-table-area,
+  .ch-data-table-area .dataTables_scrollBody,
+  .ch-word-side-body,
+  .ch-studio-sidebar-body,
+  .ch-studio-viewport,
+  .ch-studio-export.is-studio-drawer,
+  .ch-pdf-install-log pre,
+  .ch-studio-formatbar.is-visible,
+  .modal .modal-body,
+  body.bslib-page-navbar > nav.navbar .navbar-collapse
+)::-webkit-scrollbar-thumb {
+  border-radius: 10px;
+  background: transparent;
+}
+:is(
+  .qp-data-page .qp-data-import > .card-body,
+  .qp-data-page .qp-data-preview .ch-data-table-area,
+  .ch-data-table-area .dataTables_scrollBody,
+  .ch-word-side-body,
+  .ch-studio-sidebar-body,
+  .ch-studio-viewport,
+  .ch-studio-export.is-studio-drawer,
+  .ch-pdf-install-log pre,
+  .ch-studio-formatbar.is-visible,
+  .modal .modal-body,
+  body.bslib-page-navbar > nav.navbar .navbar-collapse
+).qp-scroll-active::-webkit-scrollbar-thumb,
+:is(
+  .qp-data-page .qp-data-import > .card-body,
+  .qp-data-page .qp-data-preview .ch-data-table-area,
+  .ch-data-table-area .dataTables_scrollBody,
+  .ch-word-side-body,
+  .ch-studio-sidebar-body,
+  .ch-studio-viewport,
+  .ch-studio-export.is-studio-drawer,
+  .ch-pdf-install-log pre,
+  .ch-studio-formatbar.is-visible,
+  .modal .modal-body,
+  body.bslib-page-navbar > nav.navbar .navbar-collapse
+):focus-visible::-webkit-scrollbar-thumb {
+  background: var(--qp-scroll-thumb);
+}
+:is(
+  .qp-data-page .qp-data-import > .card-body,
+  .qp-data-page .qp-data-preview .ch-data-table-area,
+  .ch-data-table-area .dataTables_scrollBody,
+  .ch-word-side-body,
+  .ch-studio-sidebar-body,
+  .ch-studio-viewport,
+  .ch-studio-export.is-studio-drawer,
+  .ch-pdf-install-log pre,
+  .ch-studio-formatbar.is-visible,
+  .modal .modal-body,
+  body.bslib-page-navbar > nav.navbar .navbar-collapse
+).qp-scroll-active::-webkit-scrollbar-thumb:hover,
+:is(
+  .qp-data-page .qp-data-import > .card-body,
+  .qp-data-page .qp-data-preview .ch-data-table-area,
+  .ch-data-table-area .dataTables_scrollBody,
+  .ch-word-side-body,
+  .ch-studio-sidebar-body,
+  .ch-studio-viewport,
+  .ch-studio-export.is-studio-drawer,
+  .ch-pdf-install-log pre,
+  .ch-studio-formatbar.is-visible,
+  .modal .modal-body,
+  body.bslib-page-navbar > nav.navbar .navbar-collapse
+).qp-scroll-active::-webkit-scrollbar-thumb:active {
+  background: var(--qp-scroll-thumb-hover);
+}
+
+/* Firefox: scrollbar-color permite ocultar el pulgar sin desactivar el scroll.
+   @supports es específico de Firefox: no anula estilos WebKit de Chromium. */
+@supports (-moz-appearance: none) {
+  :is(
+  .qp-data-page .qp-data-import > .card-body,
+  .qp-data-page .qp-data-preview .ch-data-table-area,
+  .ch-data-table-area .dataTables_scrollBody,
+  .ch-word-side-body,
+  .ch-studio-sidebar-body,
+  .ch-studio-viewport,
+  .ch-studio-export.is-studio-drawer,
+  .ch-pdf-install-log pre,
+  .ch-studio-formatbar.is-visible,
+  .modal .modal-body,
+  body.bslib-page-navbar > nav.navbar .navbar-collapse
+) {
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+  }
+  :is(
+  .qp-data-page .qp-data-import > .card-body,
+  .qp-data-page .qp-data-preview .ch-data-table-area,
+  .ch-data-table-area .dataTables_scrollBody,
+  .ch-word-side-body,
+  .ch-studio-sidebar-body,
+  .ch-studio-viewport,
+  .ch-studio-export.is-studio-drawer,
+  .ch-pdf-install-log pre,
+  .ch-studio-formatbar.is-visible,
+  .modal .modal-body,
+  body.bslib-page-navbar > nav.navbar .navbar-collapse
+).qp-scroll-active,
+  :is(
+  .qp-data-page .qp-data-import > .card-body,
+  .qp-data-page .qp-data-preview .ch-data-table-area,
+  .ch-data-table-area .dataTables_scrollBody,
+  .ch-word-side-body,
+  .ch-studio-sidebar-body,
+  .ch-studio-viewport,
+  .ch-studio-export.is-studio-drawer,
+  .ch-pdf-install-log pre,
+  .ch-studio-formatbar.is-visible,
+  .modal .modal-body,
+  body.bslib-page-navbar > nav.navbar .navbar-collapse
+):focus-visible {
+    scrollbar-color: var(--qp-scroll-thumb) transparent;
+  }
+}
+
+/* Accesibilidad: en alto contraste no ocultar el indicador de desplazamiento. */
+@media (forced-colors: active) {
+  :is(
+  .qp-data-page .qp-data-import > .card-body,
+  .qp-data-page .qp-data-preview .ch-data-table-area,
+  .ch-data-table-area .dataTables_scrollBody,
+  .ch-word-side-body,
+  .ch-studio-sidebar-body,
+  .ch-studio-viewport,
+  .ch-studio-export.is-studio-drawer,
+  .ch-pdf-install-log pre,
+  .ch-studio-formatbar.is-visible,
+  .modal .modal-body,
+  body.bslib-page-navbar > nav.navbar .navbar-collapse
+)::-webkit-scrollbar-thumb {
+    background: CanvasText;
+  }
+  @supports (-moz-appearance: none) {
+    :is(
+  .qp-data-page .qp-data-import > .card-body,
+  .qp-data-page .qp-data-preview .ch-data-table-area,
+  .ch-data-table-area .dataTables_scrollBody,
+  .ch-word-side-body,
+  .ch-studio-sidebar-body,
+  .ch-studio-viewport,
+  .ch-studio-export.is-studio-drawer,
+  .ch-pdf-install-log pre,
+  .ch-studio-formatbar.is-visible,
+  .modal .modal-body,
+  body.bslib-page-navbar > nav.navbar .navbar-collapse
+) {
+      scrollbar-color: auto;
+    }
+  }
+}
+
+
+/* Fase 6, entrega 5: carga compacta de plantillas Word y fondos Certificate.
+   Los input Shiny permanecen reales: se oculta solo el nombre redundante del
+   archivo, no el selector nativo ni los eventos de subida. */
+.qp-template-upload { width:100%; min-width:0; margin:.3rem 0 .7rem; }
+.qp-template-upload .shiny-input-container { width:100% !important; max-width:100%; margin:0 !important; }
+.qp-template-upload .control-label { display:none; }
+.qp-template-upload .input-group { display:flex; width:100%; min-width:0; }
+.qp-template-upload .input-group-btn,
+.qp-template-upload .input-group-prepend { display:block; flex:1 1 100%; min-width:0; }
+.qp-template-upload .input-group > :is(.form-control:not([type="file"]), input[type="text"]) { display:none !important; }
+.qp-template-upload .btn-file,
+.qp-template-upload .input-group .btn-file { display:block; width:100%; min-width:0;
+  min-height:41px; padding:.56rem .65rem; text-align:center; font-weight:750;
+  color:#fff; border:1px solid var(--qp-azul); border-radius:7px !important;
+  background:var(--qp-azul); box-shadow:none; position:relative; box-sizing:border-box;
+  cursor:pointer; overflow:hidden; }
+.qp-template-upload .btn-file:hover { background:var(--qp-azul-oscuro); border-color:var(--qp-azul-oscuro); }
+.qp-template-upload .btn-file:focus-within { outline:3px solid var(--qp-celeste); outline-offset:2px; }
+.qp-template-upload .btn-file::before { content:""; display:inline-block;
+  width:17px; height:17px; margin-right:.4rem; vertical-align:-.2rem;
+  background:currentColor;
+  -webkit-mask:url("iconos/upload.svg") no-repeat center / contain;
+  mask:url("iconos/upload.svg") no-repeat center / contain; }
+.qp-template-upload .btn-file input[type="file"] { position:absolute !important;
+  inset:0; width:100%; height:100%; opacity:0 !important; cursor:pointer; }
+.qp-template-upload input[type="file"]::file-selector-button { cursor:pointer; }
+.qp-template-upload .shiny-file-input-progress { display:none !important; margin-top:6px; }
+.qp-template-upload.is-uploading .shiny-file-input-progress { display:block !important; }
+.qp-upload-status { display:block; margin-top:7px; padding:7px 8px; border-radius:6px;
+  border:1px solid #d3e5ed; background:var(--qp-exito-fondo);
+  color:var(--qp-azul-oscuro); font-size:.78rem; font-weight:650; }
+.qp-upload-status[hidden] { display:none !important; }
+.qp-template-upload.is-uploading .qp-upload-status { background:var(--qp-fondo-suave); }
+.qp-word-upload + .btn, .qp-certificate-upload + .btn { max-width:100%; }
+
+/* La barra de formato y los controles Row/Fit comparten una fila lógica.
+   Los controles de navegación quedan FUERA del grupo que se deshabilita
+   cuando no hay un objeto de texto seleccionado. */
+body.ch-studio-image-active .qp-certificate-commandrow {
+  display:flex; flex-wrap:nowrap; align-items:center;
+  width:100%; min-width:0; border-bottom:1px solid var(--qp-borde-ui);
+  background:#f8fafc;
+}
+.qp-certificate-commandrow .ch-studio-formatbar { flex:1 1 auto; min-width:0;
+  min-height:42px; margin:0; border-bottom:0;
+  display:flex; flex-wrap:nowrap; overflow-x:auto; overflow-y:hidden;
+  scrollbar-width:thin; }
+.qp-certificate-commandrow .ch-studio-canvas-head { flex:0 0 auto; display:flex;
+  justify-content:flex-end; align-items:center; gap:8px;
+  min-height:42px; margin:0; padding:3px 9px;
+  background:#f8fafc; border-left:1px solid var(--qp-borde-ui);
+}
+.qp-certificate-commandrow .ch-studio-row-control {white-space:nowrap;}
+.qp-certificate-commandrow .ch-studio-row-control .shiny-input-container {width:64px !important;}
+.qp-certificate-commandrow .ch-studio-zoom { white-space:nowrap; flex-wrap:nowrap; }
+/* El lienzo aprovecha la altura liberada al suprimir su antigua barra propia. */
+body.ch-studio-image-active .ch-studio-main { min-height:0; }
+@media (max-width:1150px) {
+  body.ch-studio-image-active .qp-certificate-commandrow {flex-wrap:wrap;}
+  .qp-certificate-commandrow .ch-studio-formatbar {flex:1 1 100%;}
+  .qp-certificate-commandrow .ch-studio-canvas-head {
+    flex:1 1 100%; border-left:0; border-top:1px solid var(--qp-borde-ui);
+    justify-content:flex-end; min-width:0; }
+}
+@media (max-width:560px) {
+  .qp-certificate-commandrow .ch-studio-canvas-head {gap:5px; padding:3px 5px;}
+  .qp-certificate-commandrow .ch-studio-zoom {gap:2px;}
+  .qp-certificate-commandrow .ch-studio-zoom .btn {padding:.22rem .32rem; min-width:29px;}
+  .qp-certificate-commandrow .ch-studio-row-control {gap:3px;}
+  .qp-certificate-commandrow .ch-studio-row-control .shiny-input-container {width:48px !important;}
+  .qp-certificate-commandrow .ch-studio-row-control input {padding:3px;}
+}
+
+
+/* Fase 6 · entrega 5 — ajuste puntual de barra Certificate.
+   Antes, .ch-studio-toolbar heredaba `top:var(--qp-navbar-height)`
+   mientras era position:relative: los botones aparecian 45-50 px mas
+   abajo, encima de la barra de formato. Dentro de la cabecera la barra
+   debe participar en el flujo normal, nunca desplazarse visualmente. */
+body.ch-studio-image-active .ch-workspace-header .ch-studio-toolbar {
+  position: static;
+  top: auto;
+  margin: 0;
+  z-index: auto;
+}
+/* Desktop: todas las acciones comparten la fila de Quipu Studio.
+   En ventanas estrechas conservar el wrapping responsivo ya existente. */
+@media (min-width: 1251px) {
+  body.ch-studio-image-active .ch-workspace-header { flex-wrap: nowrap; align-items: center; }
+  body.ch-studio-image-active .ch-workspace-header .ch-studio-toolbar { flex-wrap: nowrap; align-items: center; }
+  body.ch-studio-image-active .ch-workspace-header .ch-studio-tools,
+  body.ch-studio-image-active .ch-workspace-header .ch-studio-toolbar-right {
+    flex-wrap: nowrap;
+  }
+}
+
+
+/* Fase 6 · Entrega 5 — ajuste complementario (Certificate + DATA).
+   El sidebar del certificado tiene position:relative: el top heredado
+   del encabezado fijo lo desplazaba ~60px, dejando un hueco en blanco
+   encima de Data / Objects / Properties. Mantener el panel en el flujo
+   de la segunda fila, inmediatamente bajo la barra de formato. */
+body.ch-studio-image-active .ch-studio-grid > .ch-studio-sidebar {
+  top: 0;
+}
+
+/* En las tablas de DATA, el ancho calculado por DataTables tiene
+   prioridad; la cabecera y el cuerpo comparten la misma geometría. */
+.qp-data-preview .dataTables_scrollHead table.dataTable,
+.qp-data-preview .dataTables_scrollBody table.dataTable {
+  max-width: none;
+}
+
+
+/* Fase 6, entrega 6 — Help: guía estructurada y responsiva.
+   Solo se aplica a .qp-help-card; no se modifica el editor ni DATA. */
+.qp-help-card { overflow:hidden; }
+.qp-help-card > .card-header.ch-title {
+  display:flex; align-items:center; gap:.35rem; padding:1rem 1.5rem .35rem;
+  font-size:1.2rem;
+}
+.qp-help-card > .card-body { padding:.35rem 1.5rem 1.65rem; }
+.qp-help-content { max-width:1540px; margin:0 auto; }
+.qp-help-hero {
+  display:flex; align-items:center; justify-content:space-between; gap:1.4rem;
+  padding:1.15rem 1.4rem; border-radius:1rem;
+  background:#e8f3f7; border:1px solid #d5e9f1;
+}
+.qp-help-kicker { color:var(--qp-azul); font-size:.69rem; font-weight:800;
+  letter-spacing:.12em; margin-bottom:.3rem; }
+.qp-help-hero h2 { font-size:clamp(1.27rem,2vw,1.85rem); font-weight:780;
+  line-height:1.25; color:var(--qp-azul-oscuro); margin:0 0 .35rem; }
+.qp-help-hero p { color:#496173; max-width:650px; margin:0; font-size:.92rem; line-height:1.5; }
+.qp-help-hero-mark { display:flex; align-items:center; gap:.8rem;
+  color:var(--qp-azul-oscuro); white-space:nowrap; font-size:.68rem;
+  font-weight:800; letter-spacing:.1em; }
+.qp-help-hero-mark .qp-icon { font-size:2rem; color:var(--qp-azul); }
+.qp-help-shortcuts { display:flex; flex-wrap:wrap; gap:.5rem;
+  border-bottom:1px solid #e6edf0; padding:.75rem 0 .85rem; }
+.qp-help-shortcuts a { display:inline-flex; align-items:center; gap:.4rem;
+  color:var(--qp-azul-oscuro); background:#f7fafb; border:1px solid #dce7ed;
+  border-radius:999px; text-decoration:none; padding:.42rem .75rem;
+  font-size:.8rem; font-weight:700; }
+.qp-help-shortcuts a:hover, .qp-help-shortcuts a:focus-visible {
+  background:var(--qp-celeste-claro); border-color:var(--qp-azul); }
+.qp-help-shortcuts a:focus-visible, .qp-help-faq summary:focus-visible {
+  outline:2px solid var(--qp-azul); outline-offset:2px; }
+.qp-help-section { padding:1.15rem 0 .25rem; scroll-margin-top:72px; }
+.qp-help-section + .qp-help-section { border-top:1px solid #e8edf0; margin-top:.95rem; }
+.qp-help-section-head { margin:0 0 .85rem; }
+.qp-help-section-head h3 { font-size:1.09rem; margin:0 0 .2rem; color:var(--qp-azul);
+  font-weight:780; }
+.qp-help-section-head p { font-size:.84rem; color:#637687; margin:0; }
+.qp-help-steps { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.85rem; }
+.qp-help-step { background:#fff; border:1px solid #dfe7ec; border-radius:.85rem;
+  padding:1rem 1rem .9rem; min-width:0; display:flex; flex-direction:column; }
+.qp-help-step-top { display:flex; justify-content:space-between; align-items:center;
+  margin-bottom:.55rem; color:var(--qp-azul); }
+.qp-help-step-top > .qp-icon { font-size:1.45rem; }
+.qp-help-step-number { display:inline-flex; align-items:center; justify-content:center;
+  width:2rem; height:2rem; border-radius:.52rem; background:var(--qp-celeste-claro);
+  color:var(--qp-azul-oscuro); font-weight:800; font-size:.83rem; }
+.qp-help-step h4, .qp-help-mode h4, .qp-help-tip h4 {
+  color:var(--qp-azul-oscuro); font-size:.92rem; margin:0 0 .35rem; font-weight:780; }
+.qp-help-step p { font-size:.83rem; line-height:1.5; color:#455768; margin:0 0 .7rem; }
+.qp-help-step-note { border-top:1px solid #e7edf0; padding-top:.65rem; margin-top:auto;
+  color:#536a7c; font-size:.75rem; font-weight:650; }
+.qp-help-modes { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.85rem; }
+.qp-help-mode { background:#fbfcfd; border:1px solid #e1e7eb;
+  border-radius:.85rem; padding:1rem 1.1rem; min-width:0; }
+.qp-help-mode-heading { display:flex; align-items:center; gap:.75rem; margin-bottom:.75rem; }
+.qp-help-mode-heading p { font-size:.78rem; color:#687a87; margin:0; }
+.qp-help-mode-icon { display:flex; align-items:center; justify-content:center;
+  width:2.65rem; height:2.65rem; flex:none; border-radius:.65rem;
+  color:var(--qp-azul); background:var(--qp-celeste-claro); font-size:1.4rem; }
+.qp-help-mode-icon-gold { background:#fff3d8; color:#936514; }
+.qp-help-mode ol { margin:0; padding-left:1.25rem; color:#43586a; font-size:.82rem; line-height:1.55; }
+.qp-help-mode li + li { margin-top:.36rem; }
+.qp-help-mode code, .qp-help-faq code {
+  color:var(--qp-azul-oscuro); background:#edf4f7; border-radius:.23rem;
+  padding:.03rem .22rem; overflow-wrap:anywhere; }
+.qp-help-faq { border:1px solid #e0e7ec; border-radius:.8rem; overflow:hidden; }
+.qp-help-faq details { background:#fff; }
+.qp-help-faq details + details { border-top:1px solid #e2e9ed; }
+.qp-help-faq summary { display:flex; justify-content:space-between; align-items:center; gap:1rem;
+  cursor:pointer; list-style:none; font-size:.85rem; font-weight:700;
+  color:var(--qp-azul-oscuro); padding:.85rem 1rem; }
+.qp-help-faq summary::-webkit-details-marker { display:none; }
+.qp-help-faq summary::after { content:''; flex:none; width:15px; height:15px;
+  background:currentColor;
+  -webkit-mask:url('iconos/chevron-down.svg') no-repeat center / contain;
+  mask:url('iconos/chevron-down.svg') no-repeat center / contain; }
+.qp-help-faq details[open] summary { background:#f5fafc; }
+.qp-help-faq details[open] summary::after { transform:rotate(180deg); }
+.qp-help-faq details p { padding:0 1rem .95rem; color:#526678; font-size:.83rem;
+  line-height:1.5; margin:0; }
+.qp-help-troubleshoot { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.8rem; }
+.qp-help-tip { display:flex; gap:.6rem; align-items:flex-start;
+  border:1px solid #e6e8e9; background:#fcfcfb; border-radius:.75rem; padding:.8rem; }
+.qp-help-tip > .qp-icon { color:var(--qp-azul); font-size:1.2rem; margin-top:.08rem; }
+.qp-help-tip p { margin:0; color:#586c7b; line-height:1.5; font-size:.79rem; }
+.qp-help-section-last { padding-bottom:.7rem; }
+@media (max-width:1100px) {
+  .qp-help-hero-mark { display:none; }
+  .qp-help-troubleshoot { grid-template-columns:1fr; }
+}
+@media (max-width:850px) {
+  .qp-help-steps { grid-template-columns:1fr; }
+  .qp-help-modes { grid-template-columns:1fr; }
+  .qp-help-step { display:block; }
+  .qp-help-step-note { display:block; margin-top:.7rem; }
+}
+@media (max-width:520px) {
+  .qp-help-card > .card-header.ch-title { padding:.85rem .85rem .25rem; }
+  .qp-help-card > .card-body { padding:.3rem .75rem 1rem; }
+  .qp-help-hero { padding:1rem .9rem; }
+  .qp-help-shortcuts { gap:.35rem; }
+  .qp-help-shortcuts a { padding:.4rem .58rem; font-size:.75rem; }
+  .qp-help-shortcuts a .qp-icon { display:none; }
+  .qp-help-mode, .qp-help-step { padding:.85rem; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .qp-help-faq summary::after { transition:none; }
+}
+
+/* Fase 6 / Entrega 7 · Identificación de formato y DPI de Certificate. */
+.ch-studio-export .qp-export-mode-status,
+.ch-studio-export .qp-export-mode-warning {margin: .25rem 0 .75rem; font-size: .88rem;}
+.ch-studio-export .qp-export-mode-status {color: #286a8a; font-weight: 600;}
+.ch-studio-export .qp-export-mode-warning {color: #a65722; font-weight: 600;}
+.ch-studio-export .qp-export-dpi {margin: .65rem 0 1rem; padding: .8rem .9rem;
+  border: 1px solid #d8e3e9; border-radius: 10px; background: #f6f9fa;}
+.ch-studio-export .qp-export-dpi .form-group {margin-bottom: .35rem;}
+.ch-studio-export .qp-export-dpi .ch-word-section-note {margin: 0; font-size: .8rem;}
+
+
+/* Fase 6 — Entrega 8: un exportador flotante, sin comprimir el lienzo. */
+@media (min-width:1250px) {
+  body.ch-studio-image-active.ch-studio-export-open .ch-studio {
+    margin-right:0 !important;
+    transition:none;
+  }
+  body.ch-studio-image-active .ch-studio-export.is-studio-drawer {
+    width:min(490px,calc(100vw - 28px));
+    top:95px;
+    right:14px;
+    max-height:calc(100dvh - 110px);
+  }
+}
+.ch-studio-export.qp-export-v8.is-studio-drawer {
+  border-radius:16px;
+  box-shadow:0 16px 46px #172d3e42;
+}
+.ch-studio-export.qp-export-v8 .card-body {
+  display:flex !important;
+  flex-direction:column;
+  gap:.65rem;
+  min-width:0;
+  padding: .85rem 1.1rem 1.1rem;
+}
+.ch-studio-export.qp-export-v8 > .card-header {
+  padding:.85rem 3.45rem .7rem 1.1rem;
+  font-size:1.05rem;
+}
+body.ch-studio-word-active .ch-studio-export.qp-export-v8.is-studio-drawer .ch-studio-export-close,
+body.ch-studio-image-active .ch-studio-export.qp-export-v8.is-studio-drawer .ch-studio-export-close {
+  display:flex; align-items:center; justify-content:center;
+  position:absolute; top:9px; right:10px; z-index:5;
+  width:34px; height:34px; border-radius:8px;
+  font-size:1.1rem;
+}
+.ch-studio-export.qp-export-v8 .qp-export-mode-status,
+.ch-studio-export.qp-export-v8 .qp-export-mode-warning {
+  margin:0; font-size:.8rem;
+}
+.ch-studio-export.qp-export-v8 .shiny-input-container {
+  margin-bottom:0; width:100%;
+}
+.ch-studio-export.qp-export-v8 .shiny-input-checkboxgroup label.control-label,
+.ch-studio-export.qp-export-v8 label.control-label {
+  font-weight:600; font-size:.85rem; margin-bottom:.35rem;
+}
+.ch-studio-export.qp-export-v8 .shiny-input-checkboxgroup .shiny-options-group {
+  display:flex; flex-wrap:wrap; gap:.45rem 1.4rem;
+}
+.ch-studio-export.qp-export-v8 .shiny-input-checkboxgroup .checkbox,
+.ch-studio-export.qp-export-v8 .shiny-input-checkboxgroup .form-check { margin:0; }
+.ch-studio-export.qp-export-v8 .qp-export-dpi {
+  margin:0; padding:.65rem .8rem; border-radius:10px;
+  border:1px solid #d9e5eb; background:#f6f9fb;
+}
+.ch-studio-export.qp-export-v8 .qp-export-dpi .shiny-input-container {
+  max-width:200px; margin:0;
+}
+.ch-studio-export.qp-export-v8 .qp-export-generate {
+  display:flex; align-items:center; justify-content:center; gap:.5rem;
+  width:100%; min-height:42px;
+}
+.ch-studio-export.qp-export-v8 .qp-export-generate .qp-icon {
+  width:1.1rem; height:1.1rem; color:inherit;
+}
+.ch-studio-export.qp-export-v8 .qp-export-result {min-width:0;}
+.ch-studio-export.qp-export-v8 .qp-export-result:empty {display:none;}
+.ch-studio-export.qp-export-v8 .qp-export-feedback {
+  border-top:1px solid #e0e8ed; padding-top:.75rem;
+}
+.ch-studio-export.qp-export-v8 .qp-export-feedback-line {
+  display:flex; align-items:center; gap:.55rem;
+  font-size:.85rem; font-weight:650; color:#256c52;
+}
+.ch-studio-export.qp-export-v8 .qp-export-feedback.is-warning .qp-export-feedback-line {color:#a35f21;}
+.ch-studio-export.qp-export-v8 .qp-export-errors {
+  margin-top:.45rem; padding:.5rem .65rem; border-radius:7px;
+  background:#fff8ee; font-size:.76rem; overflow-wrap:anywhere;
+}
+.ch-studio-export.qp-export-v8 .qp-export-errors summary {cursor:pointer; font-weight:650;}
+.ch-studio-export.qp-export-v8 .qp-export-errors ul {padding-left:1.15rem; margin:.35rem 0 0;}
+.ch-studio-export.qp-export-v8 .qp-export-download {margin-top:.55rem;}
+.ch-studio-export.qp-export-v8 .qp-export-download a.btn {
+  width:100%; display:flex; align-items:center; justify-content:center;
+  min-height:40px; border-radius:8px;
+}
+@media (max-width:520px) {
+  .ch-studio-export.qp-export-v8 .card-body {padding:.75rem;}
+  .ch-studio-export.qp-export-v8 > .card-header {padding-left:.75rem;}
+}
+.ch-studio-export.qp-export-v8 .qp-export-file {
+  display:flex; align-items:center; gap:.5rem; margin-top:.55rem;
+  padding:.65rem .75rem; border:1px solid #dee8ee;
+  border-radius:8px; background:#f9fbfc;
+  font-size:.82rem; font-weight:600; overflow-wrap:anywhere;
+}
+.ch-studio-export.qp-export-v8 .qp-export-file .qp-icon {flex:none;}
+
+/* Fase 6: visor Word PDF persistente (parche previo a Entrega 9).
+   Mantiene su DOM y su posicion mientras dxpdf prepara la siguiente revision. */
+.ch-word-preview-stage .qp-pdfjs-shell,
+.ch-word-preview-stage .qp-pdf-native {
+  flex:1 1 auto; min-height:0; min-width:0; overflow:hidden;
+  display:flex; flex-direction:column; position:relative;
+}
+.ch-word-preview-stage .qp-pdfjs-shell[hidden],
+.ch-word-preview-stage .qp-pdf-native[hidden],
+.ch-word-preview-stage .qp-pdf-native-back[hidden] {display:none !important;}
+.qp-pdfjs-toolbar {
+  flex:none; display:flex; align-items:center; flex-wrap:nowrap; gap:6px;
+  padding:6px 12px; min-height:43px; background:#373737; color:#fff;
+  font-size:13px; overflow-x:auto; scrollbar-width:thin;
+}
+.qp-pdfjs-title {font-weight:600; margin-right:9px; white-space:nowrap;}
+.qp-pdfjs-toolbar-spacer {flex:1 1 auto; min-width:8px;}
+.qp-pdfjs-toolbar-divider {width:1px; height:23px; background:#717171; margin:0 5px; flex:none;}
+.qp-pdfjs-btn {color:#fff; background:transparent; border:1px solid transparent;
+  border-radius:4px; height:29px; min-width:30px; padding:2px 8px; cursor:pointer;
+  font:inherit; white-space:nowrap;}
+.qp-pdfjs-btn:hover,.qp-pdfjs-btn:focus-visible {background:#505050; border-color:#777;}
+.qp-pdfjs-btn:focus-visible {outline:2px solid #8fc6e6; outline-offset:1px;}
+.qp-pdfjs-page-input {height:26px; width:50px; text-align:center; border:1px solid #292929;
+  background:#212121; color:#fff; border-radius:3px; padding:2px 4px; font-size:12px;
+  appearance:textfield; -moz-appearance:textfield;}
+.qp-pdfjs-page-input::-webkit-inner-spin-button,
+.qp-pdfjs-page-input::-webkit-outer-spin-button {-webkit-appearance:none; margin:0;}
+.qp-pdfjs-count {white-space:nowrap; font-size:12px;}
+.qp-pdfjs-scroll {flex:1 1 auto; min-height:0; overflow:auto; padding:14px 14px 24px;
+  background:#292929; color:#fff; position:relative; scrollbar-gutter:stable;}
+.qp-pdfjs-page {margin:0 auto 16px; position:relative; box-shadow:0 2px 8px #0009;
+  background:white; overflow:hidden;}
+.qp-pdfjs-canvas {display:block; max-width:none;}
+.qp-pdf-native .chasqui-pdf-viewer {width:100%; height:100%; border:0; flex:1 1 auto;}
+.qp-pdf-native-back {position:absolute; top:5px; right:17px; z-index:3;
+  background:#fff; color:#1c5575; border:1px solid #b5d0df; border-radius:6px;
+  padding:5px 9px; font-size:12px; cursor:pointer; box-shadow:0 2px 8px #0003;}
+.qp-pdf-native-back:hover {background:#ebf6fc;}
+@media(max-width:680px) {
+  .qp-pdfjs-toolbar {gap:2px; padding:5px;}
+  .qp-pdfjs-title {margin-right:2px;}
+  .qp-pdfjs-btn {padding:2px 6px;}
+  .qp-pdfjs-scroll {padding:8px 6px 18px;}
+}
+
+/* Fase 6 — Entrega 9: acabado responsivo y accesibilidad de controles. */
+:root { --qp-focus-visible: #155f86; }
+.navbar .nav-link:focus-visible,
+.navbar .marca:focus-visible,
+.ch-word-tab:focus-visible,
+.ch-studio-sidebar button:focus-visible,
+.ch-studio-toolbar button:focus-visible,
+.ch-studio-export button:focus-visible,
+.qp-export-v8 a:focus-visible,
+.qp-pdf-native-back:focus-visible {
+  outline: 3px solid var(--qp-focus-visible);
+  outline-offset: 2px;
+}
+.qp-pdfjs-scroll:focus-visible {
+  outline: 3px solid #8fc6e6;
+  outline-offset: -3px;
+}
+.qp-pdfjs-page-input:focus-visible {
+  outline: 2px solid #8fc6e6;
+  outline-offset: 2px;
+}
+@media (max-width: 680px) {
+  .qp-pdfjs-toolbar { scrollbar-width: thin; }
+  .qp-pdfjs-toolbar .qp-pdfjs-title { font-size: 12px; }
+  .qp-pdfjs-toolbar .qp-pdfjs-btn { min-width: 30px; min-height: 30px; }
+  .qp-pdfjs-toolbar .qp-pdfjs-original { margin-inline-end: 5px; }
+  .ch-studio-export.qp-export-v8 .qp-export-file { min-width: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ch-word-preview-stage *, .qp-pdfjs-shell *,
+  .ch-studio-export.qp-export-v8 * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Fase 7 E4 — Preserve the Word PDF viewer across template changes. */
+.ch-word-preview-stage .qp-pdf-empty {
+  position:absolute; inset:0; z-index:2; display:flex; align-items:center;
+  justify-content:center; padding:20px; background:#f3f6fa;
+  color:#456079; font-size:.92rem; text-align:center;
+}
+.ch-word-preview-stage .qp-pdf-empty[hidden] {display:none !important;}

@@ -1,0 +1,30 @@
+Package: quipu
+Type: Package
+Version: 0.3.0.9004
+Title: Batch Letters, Official Documents and Certificates from Templates
+Authors@R: c(
+    person("Victor-Hugo", "Baldera-Chapoñan", email = "victorhugobalderachaponan@gmail.com",
+           role = c("aut", "cre"), comment = c(ORCID = "0009-0003-4321-7103")),
+    person("Flavio", "Lozano-Isla", email = "flozanoisla@gmail.com",
+           role = "aut", comment = c(ORCID = "0000-0002-0714-669X")),
+    person("Yoel", "Diaz-Saucedo", email = "7576425921@untrm.edu.pe",
+           role = "aut", comment = c(ORCID = "0009-0003-9765-136X")))
+Description: Creates one document (Word, PDF or image) for each row of a spreadsheet
+    (Excel, CSV or Google Sheets). It uses Word templates with {{field}} placeholders
+    or a background image with text placed by the user. Each field can come from a
+    column or be typed by hand, and fields named {{qr_...}} become QR codes built
+    from a column of links. A Shiny app (in inst/app) shows a live preview.
+    Quipu continues the historical Chasqui project with a new package name.
+    The old launcher remains available for compatibility.
+License: GPL-3 | file LICENSE
+URL: https://github.com/Vyxugo/quipu
+BugReports: https://github.com/Vyxugo/quipu/issues
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+Depends: R (>= 4.1.0)
+Imports: curl, shiny (>= 1.7.0), bslib (>= 0.5.0), xml2, zip, readxl, googlesheets4, gargle (>= 1.7.0), magick,
+    jsonlite, DT, writexl, qrcode, processx, grid, grDevices, utils, tools
+Suggests: testthat (>= 3.0.0), knitr, rmarkdown
+VignetteBuilder: knitr
+Config/testthat/edition: 3
+Config/roxygen2/version: 8.1.1

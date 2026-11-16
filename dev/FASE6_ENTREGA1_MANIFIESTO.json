@@ -1,0 +1,46 @@
+{
+  "fase": "6",
+  "entrega": 1,
+  "origen": "quipu_fase5_entrega2.zip",
+  "identidad": "Quipu",
+  "colores": {
+    "oro": "#D6A52C",
+    "plata": "#F2EFE6",
+    "rojo": "#A32929",
+    "azul": "#286A8A",
+    "celeste": "#78B8CC",
+    "negro": "#211F1C",
+    "gris": "#858585",
+    "carmesi": "#801B36"
+  },
+  "archivos_modificados": [
+    "quipu/inst/app/global.R",
+    "quipu/inst/app/modulos/componentes_ui.R",
+    "quipu/inst/app/modulos/servidor/configuracion_pdf.R",
+    "quipu/inst/app/modulos/servidor/google_autenticacion.R",
+    "quipu/inst/app/server.R",
+    "quipu/inst/app/ui.R",
+    "quipu/inst/app/www/chasqui.css"
+  ],
+  "archivos_agregados": [
+    "quipu/dev/FASE6_ENTREGA1_IDENTIDAD.md",
+    "quipu/inst/app/www/quipu-marca.svg",
+    "quipu/tests/testthat/test-fase6-entrega1.R",
+    "quipu/dev/FASE6_ENTREGA1_MANIFIESTO.json"
+  ],
+  "archivos_eliminados": [],
+  "comprobaciones": {
+    "js": "aprobado",
+    "css": "sintaxis y variables correctas",
+    "svg": "xml correcto",
+    "r": "equilibrio léxico verificado, falta parse() R y pruebas R completas",
+    "frontend": "verificación de colores en maqueta HTML; Shiny real pendiente en Windows"
+  },
+  "compatibilidad": {
+    "funciones_publicas": "sin cambios",
+    "canales_js": "sin cambios",
+    "rutas_credenciales": "sin cambios",
+    "pdf_motores": "sin cambios",
+    "preview_recurso_privado": "quipu_preview_pdf"
+  }
+}

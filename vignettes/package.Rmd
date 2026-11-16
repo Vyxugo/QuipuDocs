@@ -1,0 +1,35 @@
+---
+title: "Quipu: package overview"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Quipu: package overview}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(eval = FALSE, collapse = TRUE, comment = "#>")
+```
+
+**Quipu** is an open-source R package that creates one document for each row of a spreadsheet. The project was previously developed as **Chasqui**.
+The historical launcher `chasqui()` remains available, but the package is now named `quipu`.
+
+## Problem
+
+Writing dozens of letters, official documents or certificates by hand is slow and error-prone: names,
+positions, dates and numbers must be copied one by one into a Word file or an image.
+
+## Alternative
+
+With Quipu you design **one template** and keep the changing data in **one table**:
+
+1. **Data**: an Excel, CSV or Google Sheets table (one row = one document), or a table typed by hand.
+2. **Template**: a Word file with `{{fields}}`, or a background image with text and QR codes.
+3. **Generate**: Word, PDF or PNG files, all together in a `.zip`.
+
+```{r}
+library(quipu)
+quipu()
+```
+
+Fields can come from a column, from today's date, from a calendar date or from a value typed by hand.
