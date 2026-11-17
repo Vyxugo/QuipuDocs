@@ -15,11 +15,13 @@ test_that("las guías actuales usan el nombre Quipu", {
     "# quipu 0.3.0.9004", fixed = TRUE)
 })
 
-test_that("las guías conservan el nombre público de los ejemplos", {
+test_that("el README documenta los nombres públicos de Quipu", {
   readme <- .leer_documento_fase5e2("README.md")
-  expect_match(readme, "chasqui_ejemplos()", fixed = TRUE)
-  expect_match(readme, "chasqui()", fixed = TRUE)
+  expect_match(readme, "quipu_ejemplos()", fixed = TRUE)
+  expect_match(readme, "quipu()", fixed = TRUE)
   expect_match(readme, "identificadores", fixed = TRUE)
+  expect_false(grepl("chasqui_ejemplos()", readme, fixed = TRUE))
+  expect_false(grepl("chasqui()", readme, fixed = TRUE))
 })
 
 test_that("las guías y pkgdown enlazan al repositorio vigente de Quipu", {

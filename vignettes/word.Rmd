@@ -1,45 +1,49 @@
 ---
-title: "Word templates"
+title: "Plantillas Word y generación por lotes"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{Word templates}
+  %\VignetteIndexEntry{Plantillas Word y generación por lotes}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
 
-```{r, include = FALSE}
+```{r, include=FALSE}
 knitr::opts_chunk$set(eval = FALSE, collapse = TRUE, comment = "#>")
 ```
 
-Write fields between double braces in your Word file: `{{nombre}}`, `{{cargo}}`, `{{fecha}}`.
-Formatting (bold, size, font), headers and footers are kept.
+## Prepara tu plantilla
+
+Escribe campos entre dobles llaves en un archivo Word: `{{nombre}}`, `{{cargo}}`, `{{fecha}}` o `{{numero}}`. Quipu utiliza el DOCX original como plantilla editable.
 
 ```{r}
 library(quipu)
-ej    <- chasqui_ejemplos()
+ej <- quipu_ejemplos()
 datos <- leer_datos(file.path(ej, "datos_ejemplo.xlsx"), hoja = "oficios")
 plant <- file.path(ej, "oficio_invitacion.docx")
 
-campos_plantilla(plant)                # fields found in the template
-validar_datos(datos, campos_plantilla(plant))   # columns that are missing
+campos_plantilla(plant)
 ```
 
-## Map fields to columns
+## Relaciona campos y columnas
 
 ```{r}
 cp <- campos_plantilla(plant)
-m  <- lapply(setNames(cp, cp), function(x) list(origen = "columna", valor = x))
-m$asunto <- list(origen = "manual", valor = "WORKSHOP INVITATION")
+m <- lapply(stats::setNames(cp, cp), function(x) list(origen = "columna", valor = x))
+m$asunto <- list(origen = "manual", valor = "INVITACIÓN")
 tabla <- mapear_datos(datos, cp, m)
 ```
 
-## Generate
+El campo manual del ejemplo presupone que `{{asunto}}` está presente en el DOCX. Ajusta el mapeo a los marcadores que realmente devuelve `campos_plantilla()`.
+
+## Genera los documentos
 
 ```{r}
 generar_lote(tabla, plant, "salida", formatos = c("docx", "pdf"),
              patron_nombre = "Oficio_{{numero}}_{{nombre}}", comprimir = TRUE)
 ```
 
-PDF preview and export use **dxpdf** in the local Python environment.
-Microsoft Word and LibreOffice are not conversion engines in Quipu.
-Validate the exported PDF visually against your original DOCX template before distributing it.
+La generación PDF a partir del DOCX utiliza **dxpdf** en Python. No utiliza Microsoft Word COM ni LibreOffice. Revisa el resultado frente a tu plantilla si tiene fuentes, formas o elementos complejos. El visor de previsualización es una ayuda para validar la salida antes del lote.
+
+## Imágenes y QR
+
+Los campos Word pueden configurarse como **Text**, **QR code** o **Image** desde la interfaz. Se admiten archivos locales, URL de imagen compatibles y recursos de Google Drive con permisos adecuados. Las imágenes en celdas Excel se admiten cuando su formato es compatible; las imágenes `CellImage` nativas de Google Sheets no están soportadas en este flujo.

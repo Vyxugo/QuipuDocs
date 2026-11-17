@@ -7,8 +7,7 @@ un editor visual de certificados.
 
 **Estado de desarrollo:** identidad visual de la Fase 6 aplicada y
 consolidación del motor PDF de la Fase 7. Los archivos Word siguen siendo
-plantillas editables; el único motor de DOCX a PDF es **dxpdf**. Se conservan
-algunos nombres de funciones antiguos por compatibilidad de API.
+plantillas editables; el único motor de DOCX a PDF es **dxpdf**. La interfaz y las funciones recomendadas utilizan la marca Quipu.
 
 ## Abrir la versión local en RStudio
 
@@ -58,7 +57,7 @@ repositorio contiene exactamente la versión probada.
    individuales o por lotes.
 
 El nombre del recurso que devuelve los archivos de ejemplo se conserva como
-`quipu_ejemplos()` (y `chasqui_ejemplos()` por compatibilidad):
+`quipu_ejemplos()`:
 
 ```r
 library(quipu)
@@ -74,9 +73,6 @@ tabla <- mapear_datos(datos, cp, m)
 generar_lote(tabla, plant, "salida", formatos = c("docx", "pdf"),
              patron_nombre = "Oficio_{{numero}}_{{nombre}}", comprimir = TRUE)
 ```
-
-Para mantener compatibilidad, `chasqui(ejecutar = FALSE)` también devuelve un
-objeto Shiny, aunque en el código nuevo se recomienda `quipu()`.
 
 ## Imágenes y QR en DOCX
 
@@ -124,8 +120,7 @@ QR, imágenes de Drive y exportaciones por lotes.
 | Función | Uso |
 |---|---|
 | `quipu()` | Abrir la aplicación local |
-| `chasqui()` | Entrada anterior conservada por compatibilidad |
-| `quipu_ejemplos()` | Localizar/copiar los ejemplos integrados (alias `chasqui_ejemplos()`) |
+| `quipu_ejemplos()` | Localizar/copiar los ejemplos integrados |
 | `leer_datos()`, `datos_desde_texto()` | Importar datos |
 | `campos_plantilla()`, `editar_campos_docx()` | Inspeccionar y editar campos Word |
 | `mapeo_automatico()`, `mapear_datos()` | Asignar valores a campos |
@@ -140,9 +135,9 @@ Los campos automáticos incluyen `{{hoy}}` (fecha actual en español) y `{{n}}`
 
 ## Compatibilidad y respaldo
 
-La configuración antigua del conversor PDF no se lee ni modifica en la Fase 7.
-Las credenciales locales de Google y algunos identificadores internos históricos
-se conservan por compatibilidad. La carpeta `docs/` contiene exclusivamente el sitio estático preparado
+La configuración de conversión PDF no necesita rutas de motores retirados.
+Las credenciales locales de Google y algunos identificadores internos de compatibilidad
+se conservan para evitar romper instalaciones existentes. La carpeta `docs/` contiene exclusivamente el sitio estático preparado
 para GitHub Pages; consulta `dev/FASE7_ENTREGA2_GITHUB_PAGES.md`.
 **No elimines ni cambies esas rutas manualmente.** Los criterios de
 compatibilidad se detallan en `dev/FASE7_ENTREGA1_DXPDF_DOCUMENTACION.md`.
@@ -150,11 +145,26 @@ compatibilidad se detallan en `dev/FASE7_ENTREGA1_DXPDF_DOCUMENTACION.md`.
 La antigua aplicación independiente de `deploy/` fue retirada de esta copia
 de desarrollo. El punto de entrada vigente es `quipu()` con `inst/app/`.
 
+## Página web y documentación de Quipu
+
+La página pública está desarrollada con HTML, CSS y JavaScript propios en `docs/`.
+No utiliza la apariencia predeterminada de `pkgdown`. Incluye:
+
+- `docs/index.html`: presentación visual del proyecto.
+- `docs/funciones.html`: módulos, formatos y limitaciones actuales.
+- `docs/guias.html`: primeros pasos, datos, Word, certificados y QR.
+- `docs/apoyar.html`: información de colaboración y donaciones voluntarias (todavía sin enlace de pago habilitado).
+
+Las cinco guías técnicas originales del paquete se mantienen en `vignettes/`.
+`pkgdown/` puede seguir utilizándose para documentación técnica en una carpeta de salida **separada**: no ejecutar `pkgdown::build_site()` hacia `docs/`, pues sobrescribiría la página personalizada.
+
+Para publicar la web: fusiona la versión revisada en `main` y configura GitHub Pages desde `main` / `docs`. El sitio estático no requiere un workflow de generación de pkgdown. Consulta `dev/WEB_QUIPU_PUBLICACION.md`.
+
 ## Autores
 
 - **Victor-Hugo Baldera-Chapoñan**, autor y mantenedor ([ORCID](https://orcid.org/0009-0003-4321-7103)).
 - **Flavio Lozano-Isla**, autor ([ORCID](https://orcid.org/0000-0002-0714-669X)), creador de [huito](https://huito.inkaverse.com/).
 - **Yoel Diaz-Saucedo**, autor ([ORCID](https://orcid.org/0009-0003-9765-136X)).
 
-El código se distribuye bajo licencia GPL-3. Los enlaces históricos y el
-estado de la migración se describen en `dev/FASE7_ENTREGA1_DXPDF_DOCUMENTACION.md`.
+El código se distribuye bajo licencia GPL-3. Los detalles técnicos de DXPDF
+se describen en `dev/FASE7_ENTREGA1_DXPDF_DOCUMENTACION.md`.

@@ -1,31 +1,36 @@
 ---
-title: "Image certificates"
+title: "Diseño de certificados"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{Image certificates}
+  %\VignetteIndexEntry{Diseño de certificados}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
 
-```{r, include = FALSE}
+```{r, include=FALSE}
 knitr::opts_chunk$set(eval = FALSE, collapse = TRUE, comment = "#>")
 ```
 
-Use a background image (PNG or JPG) and place the text where you want. Positions are percentages of the
-image, so the design works at any resolution.
+Quipu permite componer certificados sobre un fondo PNG o JPG, colocando textos, imágenes y códigos QR en coordenadas relativas. El editor visual permite ajustar los objetos y previsualizar el resultado.
+
+## Ejemplo desde R
 
 ```{r}
 library(quipu)
-ej   <- chasqui_ejemplos()
-els  <- leer_diseno(file.path(ej, "certificado_diseno.json"))
+ej <- quipu_ejemplos()
+elementos <- leer_diseno(file.path(ej, "certificado_diseno.json"))
 datos <- leer_datos(file.path(ej, "datos_ejemplo.xlsx"), hoja = "certificados")
 
 generar_lote(datos, file.path(ej, "certificado_fondo.png"), "salida",
-             formatos = c("png", "pdf"), elementos = els, comprimir = TRUE)
+             formatos = c("png", "pdf"), elementos = elementos, comprimir = TRUE)
 ```
 
-A new text element:
+## Un objeto de texto
 
 ```{r}
 diseno_imagen("{{participante}}", x = 50, y = 45, tam = 38, negrita = TRUE)
 ```
+
+En la aplicación puedes configurar el DPI de exportación (300 como valor inicial) y seleccionar PNG, JPG o PDF. El PDF de certificados se construye a partir de la imagen renderizada, por lo que no necesita el motor de conversión DOCX.
+
+> **Nota:** el guardado integral de proyectos `.qip` y la edición de catálogos multipágina son mejoras planeadas, no funciones disponibles en esta versión.

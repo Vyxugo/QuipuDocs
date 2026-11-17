@@ -1,8 +1,26 @@
-.Rproj.user
+# Sesiones y configuraciones privadas de R/RStudio
+.Rproj.user/
 .Rhistory
 .RData
 .Ruserdata
-docs/
-inst/doc
+.Renviron
+.env
+.env.*
+!.env.example
+
+# Paquetes compilados, documentación temporal y pruebas
+inst/doc/
 *.tar.gz
-Chasqui_*.patch
+*.Rcheck/
+.Rcheck/
+.Rproj.user/
+.Rbuildignore.bak
+
+# Archivos temporales habituales
+.DS_Store
+Thumbs.db
+*.swp
+*.tmp
+
+# IMPORTANTE: docs/ debe versionarse para GitHub Pages.
+# No añadir docs/ a este archivo.

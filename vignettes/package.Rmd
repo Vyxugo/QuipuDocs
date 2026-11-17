@@ -1,35 +1,38 @@
 ---
-title: "Quipu: package overview"
+title: "Quipu: introducción al paquete"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{Quipu: package overview}
+  %\VignetteIndexEntry{Quipu: introducción al paquete}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
 
-```{r, include = FALSE}
+```{r, include=FALSE}
 knitr::opts_chunk$set(eval = FALSE, collapse = TRUE, comment = "#>")
 ```
 
-**Quipu** is an open-source R package that creates one document for each row of a spreadsheet. The project was previously developed as **Chasqui**.
-The historical launcher `chasqui()` remains available, but the package is now named `quipu`.
+**Quipu** es un paquete de R y una aplicación Shiny local para generar documentos y certificados desde tablas de datos. Permite crear un resultado por fila y descargar documentos agrupados.
 
-## Problem
+## Flujo de trabajo
 
-Writing dozens of letters, official documents or certificates by hand is slow and error-prone: names,
-positions, dates and numbers must be copied one by one into a Word file or an image.
-
-## Alternative
-
-With Quipu you design **one template** and keep the changing data in **one table**:
-
-1. **Data**: an Excel, CSV or Google Sheets table (one row = one document), or a table typed by hand.
-2. **Template**: a Word file with `{{fields}}`, or a background image with text and QR codes.
-3. **Generate**: Word, PDF or PNG files, all together in a `.zip`.
+1. **DATA:** importa Excel, CSV, Google Sheets o introduce valores manualmente.
+2. **TEMPLATE & GENERATE:** usa un DOCX con `{{campos}}` o una imagen de fondo para certificados.
+3. **PREVIEW / EXPORT:** revisa la salida y genera DOCX, PDF, PNG o JPG según el editor.
 
 ```{r}
 library(quipu)
 quipu()
 ```
 
-Fields can come from a column, from today's date, from a calendar date or from a value typed by hand.
+La ejecución se realiza en tu equipo. Las fuentes de Google Sheets y las imágenes remotas pueden requerir Internet. La conversión de Word a PDF utiliza **dxpdf** instalado en Python, no Microsoft Word ni LibreOffice como motores de conversión.
+
+## Ejemplos del paquete
+
+```{r}
+ej <- quipu_ejemplos()
+list.files(ej)
+```
+
+Los datos, documentos y fondos de ejemplo pueden utilizarse para probar el flujo. Para instrucciones paso a paso, consulta las guías `word`, `certificates`, `qr` y `app` incluidas con el paquete.
+
+> **Estado del proyecto:** la persistencia de proyectos `.qip`, los catálogos multipágina y la distribución en un instalador de escritorio son funciones planificadas; no están disponibles en esta versión.

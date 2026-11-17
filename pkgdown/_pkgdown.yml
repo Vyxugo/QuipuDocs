@@ -78,7 +78,7 @@ navbar:
 
 reference:
   - title: "Open the app"
-    contents: [quipu, chasqui, chasqui_ejemplos]
+    contents: [quipu, quipu_ejemplos]
   - title: "Data"
     contents: [leer_datos, datos_desde_texto, validar_datos, valores_fila, excel_modelo]
   - title: "Fields and mapping"
@@ -86,7 +86,7 @@ reference:
   - title: "QR codes"
     contents: [generar_qr, es_campo_qr]
   - title: "Word templates"
-    contents: [rellenar_docx, parrafos_docx, vista_html_docx, vista_previa_docx, docx_a_pdf, docx_a_png, buscar_soffice]
+    contents: [rellenar_docx, parrafos_docx, vista_html_docx, vista_previa_docx, docx_a_pdf, docx_a_png]
   - title: "Image certificates"
     contents: [diseno_imagen, guardar_diseno, leer_diseno, renderizar_imagen, imagen_a_pdf]
   - title: "Generate documents"

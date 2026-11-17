@@ -14,8 +14,8 @@ Description: Creates one document (Word, PDF or image) for each row of a spreads
     or a background image with text placed by the user. Each field can come from a
     column or be typed by hand, and fields named {{qr_...}} become QR codes built
     from a column of links. A Shiny app (in inst/app) shows a live preview.
-    Quipu continues the historical Chasqui project with a new package name.
-    The old launcher remains available for compatibility.
+    The package provides a local Shiny interface for previewing and exporting
+    files, with QR codes and image fields where supported.
 License: GPL-3 | file LICENSE
 URL: https://github.com/Vyxugo/quipu
 BugReports: https://github.com/Vyxugo/quipu/issues
