@@ -1,0 +1,35 @@
+--- a/R/certificate_render.R
++++ b/R/certificate_render.R
+@@ -166,7 +166,7 @@
+     }
+   }
+   target_height <- if (element$text_height > 0) {
+-    max(content_height, round(element$text_height / 100 * height))
++    max(content_height, floor(element$text_height / 100 * height + 0.5))
+   } else content_height
+   target_height <- max(2L, as.integer(target_height))
+   box <- magick::image_blank(target_width, target_height, color = "none")
+--- a/tests/testthat/test-certificate-text-layout.R
++++ b/tests/testthat/test-certificate-text-layout.R
+@@ -31,7 +31,20 @@
+   layer <- draw(element, "Chachapoyas, October 13, 2026", 1000, 625)
+   dimensions <- magick::image_info(layer)
+   expect_equal(dimensions$width[[1L]], 280L)
+-  expect_gte(dimensions$height[[1L]], 63L)
++  expect_equal(dimensions$height[[1L]], 63L)
+   expect_equal(element$x, 80)
+   expect_equal(element$y, 75)
+ })
++
++test_that("Fixed text box height rounds fractional pixels consistently", {
++  draw <- .quipu_internal(".certificate_text_layer")
++  element <- .quipu_element("A", size = 6, text_width = 28,
++    text_height = 10)
++  heights <- c(605L, 615L, 624L, 625L, 626L)
++  expected <- c(61L, 62L, 62L, 63L, 63L)
++  for (index in seq_along(heights)) {
++    layer <- draw(element, "A", 1000, heights[[index]])
++    expect_equal(magick::image_info(layer)$height[[1L]], expected[[index]],
++      info = paste("canvas height:", heights[[index]]))
++  }
++})

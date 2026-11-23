@@ -39,10 +39,15 @@
     element$y / 100 * height - box_height / 2))
 }
 
+.certificate_text_line_height <- function(size) {
+  max(1L, as.integer(ceiling(size * 1.15)))
+}
+
 .draw_justified_image_text <- function(text, width, size, color, font,
                                        bold = FALSE, italic = FALSE) {
   width <- max(4L, as.integer(round(width)))
-  step <- max(12L, as.integer(ceiling(size * 1.6)))
+  step <- .certificate_text_line_height(size)
+  row_height <- max(step, as.integer(ceiling(size * 1.8)))
   char_limit <- max(8L, as.integer(floor(width / (size * .5))))
   paragraphs <- strsplit(text, "\n", fixed = TRUE)[[1L]]
   if (!length(paragraphs)) paragraphs <- ""
@@ -56,7 +61,7 @@
     }
   }
   canvas <- magick::image_blank(width,
-    as.integer(step * length(lines) + max(12, size / 2)), color = "none")
+    as.integer(step * (length(lines) - 1L) + row_height), color = "none")
   font <- .resolve_image_font(font)
   weight <- if (bold) 700 else 400
   style <- if (italic) "italic" else "normal"
@@ -65,9 +70,9 @@
     if (exists(word, envir = measures, inherits = FALSE)) {
       return(get(word, envir = measures, inherits = FALSE))
     }
-    sample <- magick::image_blank(max(width, 100L), step + 20L, color = "none")
+    sample <- magick::image_blank(max(width, 100L), row_height, color = "none")
     sample <- magick::image_annotate(sample, word,
-      gravity = "northwest", size = size, color = color,
+      gravity = "west", size = size, color = color,
       font = font, weight = weight, style = style)
     measured <- magick::image_info(magick::image_trim(sample))$width[[1L]]
     assign(word, as.numeric(measured), envir = measures)
@@ -84,35 +89,50 @@
         remaining > (length(words) - 1L) * gap) {
       gap <- remaining / (length(words) - 1L)
     }
+    row <- magick::image_blank(width, row_height, color = "none")
     offset <- 0
     for (word_index in seq_along(words)) {
-      canvas <- magick::image_annotate(canvas, words[[word_index]],
-        gravity = "northwest",
-        location = .format_image_offset(offset, (index - 1L) * step),
+      row <- magick::image_annotate(row, words[[word_index]],
+        gravity = "west", location = .format_image_offset(offset, 0),
         size = size, color = color, font = font,
         weight = weight, style = style)
       offset <- offset + widths[[word_index]] + gap
     }
+    canvas <- magick::image_composite(canvas, row, operator = "over",
+      offset = .format_image_offset(0, (index - 1L) * step))
   }
   canvas
 }
 
-# Draw text inside a geometrically stable box. Alignment never changes the
-# box center; it only affects the contents within that fixed box.
+.certificate_text_auto_width <- function(text, width, line_height, size,
+                                         color, font, bold, italic) {
+  lines <- strsplit(text, "\n", fixed = TRUE)[[1L]]
+  if (!length(lines)) return(2L)
+  widths <- vapply(lines, function(line) {
+    if (!nzchar(trimws(line))) return(0)
+    sample <- magick::image_blank(width, line_height, color = "none")
+    sample <- magick::image_annotate(sample, line, gravity = "northwest",
+      size = size, color = color, font = .resolve_image_font(font),
+      weight = if (bold) 700 else 400,
+      style = if (italic) "italic" else "normal")
+    as.numeric(magick::image_info(magick::image_trim(sample))$width[[1L]])
+  }, numeric(1))
+  max(2L, min(width, as.integer(ceiling(max(widths) + 8L))))
+}
+
+# Text alignment preserves the center of the object.
 .certificate_text_layer <- function(element, text, width, height) {
   font_size <- max(6, element$size * width / 1000)
+  line_height <- .certificate_text_line_height(font_size)
+  row_height <- max(line_height, as.integer(ceiling(font_size * 1.8)))
   target_width <- if (element$text_width > 0) {
     max(2L, round(element$text_width / 100 * width))
   } else if (identical(element$alignment, "justify")) {
     max(2L, round(.65 * width))
   } else {
-    # Auto width encloses the visible glyphs, avoiding position shifts when
-    # switching between left/center/right alignment modes.
-    max(2L, min(width, as.integer(ceiling(
-      max(nchar(strsplit(text, "\n", fixed = TRUE)[[1L]], type = "width"), 1L) *
-        font_size * .65 + 12L))))
+    .certificate_text_auto_width(text, width, row_height, font_size,
+      element$color, element$font, element$bold, element$italic)
   }
-  line_height <- max(12L, as.integer(ceiling(font_size * 1.55)))
   if (identical(element$alignment, "justify")) {
     content <- .draw_justified_image_text(
       text, target_width, font_size, element$color, element$font,
@@ -128,29 +148,30 @@
       wrapped <- strwrap(paragraph, width = char_limit)
       if (!length(wrapped)) "" else wrapped
     }), use.names = FALSE)
-    content_height <- as.integer(max(1L, length(lines)) * line_height)
+    content_height <- as.integer((max(1L, length(lines)) - 1L) *
+      line_height + row_height)
     content <- magick::image_blank(target_width, content_height, color = "none")
     gravity <- switch(element$alignment,
       left = "west", right = "east", center = "center", "center")
     for (index in seq_along(lines)) {
       if (!nzchar(lines[[index]])) next
-      row <- magick::image_blank(target_width, line_height, color = "none")
+      row <- magick::image_blank(target_width, row_height, color = "none")
       row <- magick::image_annotate(row, lines[[index]], gravity = gravity,
         size = font_size, color = element$color,
         font = .resolve_image_font(element$font),
         weight = if (element$bold) 700 else 400,
         style = if (element$italic) "italic" else "normal")
-      content <- magick::image_composite(content, row, offset =
-        .format_image_offset(0, (index - 1L) * line_height))
+      content <- magick::image_composite(content, row, operator = "over",
+        offset = .format_image_offset(0, (index - 1L) * line_height))
     }
   }
   target_height <- if (element$text_height > 0) {
-    max(content_height, round(element$text_height / 100 * height))
+    max(content_height, floor(element$text_height / 100 * height + 0.5))
   } else content_height
   target_height <- max(2L, as.integer(target_height))
   box <- magick::image_blank(target_width, target_height, color = "none")
-  magick::image_composite(box, content, offset =
-    .format_image_offset(0, (target_height - content_height) / 2))
+  magick::image_composite(box, content, operator = "over",
+    offset = .format_image_offset(0, (target_height - content_height) / 2))
 }
 
 #' Render a certificate as an image
@@ -202,6 +223,7 @@ render_certificate <- function(background, elements, values = list(),
   }
   cache <- image_cache_dir
   for (element in elements) {
+    element <- .studio_media_render_element(element, values)
     fields <- extract_text_fields(element$text)
     display_values <- values
     for (field in fields) {

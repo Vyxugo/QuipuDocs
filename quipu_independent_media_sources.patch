@@ -1,0 +1,428 @@
+--- a/R/certificate_design.R
++++ b/R/certificate_design.R
+@@ -35,6 +35,7 @@
+ #' @param image_width,image_height Image box dimensions in percent.
+ #' @param image_fit `fit` preserves the full image; `fill` crops it.
+ #' @param qr_background QR background color mode.
++#' @param source_column Optional column assigned to this image or QR object.
+ #' @param id Stable element identifier; generated when omitted.
+ #' @return A certificate element with its own revision number.
+ #' @export
+@@ -46,7 +47,7 @@
+                                     image_width = 20, image_height = 25,
+                                     image_fit = "fit",
+                                     qr_background = "white", id = NULL,
+-                                    text_height = 0) {
++                                    text_height = 0, source_column = NULL) {
+   if (!is.character(text) || length(text) != 1L || is.na(text) ||
+       nchar(text, type = "chars") > 50000L) {
+     abort_quipu("errors.design_invalid_text")
+@@ -90,13 +91,21 @@
+       !qr_background %in% c("white", "transparent")) {
+     abort_quipu("errors.design_invalid_element")
+   }
++  if (!is.null(source_column) &&
++      (!is.character(source_column) || length(source_column) != 1L ||
++       is.na(source_column) || !nzchar(source_column) ||
++       nchar(source_column, type = "chars") > 255L ||
++       !type %in% c("image", "qr"))) {
++    abort_quipu("errors.design_invalid_element")
++  }
+   list(id = id, revision = 0L, type = type, text = text,
+        x = as.numeric(x), y = as.numeric(y), size = as.numeric(size),
+        color = color, alignment = alignment, font = font,
+        bold = bold, italic = italic,
+        text_width = as.numeric(text_width), text_height = as.numeric(text_height),
+        image_width = as.numeric(image_width), image_height = as.numeric(image_height),
+-       image_fit = image_fit, qr_background = qr_background)
++       image_fit = image_fit, qr_background = qr_background,
++       source_column = source_column)
+ }
+ 
+ .parse_design_element <- function(element) {
+--- a/R/certificate_render.R
++++ b/R/certificate_render.R
+@@ -202,6 +202,7 @@
+   }
+   cache <- image_cache_dir
+   for (element in elements) {
++    element <- .studio_media_render_element(element, values)
+     fields <- extract_text_fields(element$text)
+     display_values <- values
+     for (field in fields) {
+--- a/R/studio_sources.R
++++ b/R/studio_sources.R
+@@ -1,5 +1,4 @@
+-# Data-source selections belong to a field, not to an individual element.
+-# Several text, QR or image objects may reference the same field.
++# Shared text markers and individual media sources.
+ 
+ .studio_suggest_sources <- function(fields, columns = character()) {
+   # Without loaded data, names(rv$datos) is NULL. Certificate fields must
+@@ -70,3 +69,23 @@
+   if (is.character(suggested) && length(suggested) == 1L &&
+       !is.na(suggested) && suggested %in% allowed) suggested else .MANUAL_SOURCE
+ }
++
++# Stable source keys for independent image and QR objects.
++.studio_media_field_name <- function(id) {
++  paste0("qp_studio_", paste(sprintf("%02x", as.integer(charToRaw(id))),
++                             collapse = ""))
++}
++
++.studio_media_render_element <- function(element, values = NULL) {
++  if (element$type %in% c("image", "qr") &&
++      is.character(element$source_column) &&
++      length(element$source_column) == 1L &&
++      !is.na(element$source_column) && nzchar(element$source_column)) {
++    field <- .studio_media_field_name(element$id)
++    direct <- normalize_field_name(element$source_column)
++    if (!is.null(values) && !field %in% names(values) &&
++        direct %in% names(values)) field <- direct
++    element$text <- paste0("{{", field, "}}")
++  }
++  element
++}
+--- a/inst/app/modules/server/document_settings.R
++++ b/inst/app/modules/server/document_settings.R
+@@ -5,8 +5,20 @@
+   data <- rv$datos
+   if (!is.null(data) && !is.null(rows))
+     data <- quipu:::.filter_image_data(data, rows)
+-  apply_field_mapping(data, template_fields(), field_mapping(),
+-                      language = current_language())
++  fields <- template_fields()
++  mapping <- field_mapping()
++  if (identical(rv$tipo, "imagen")) {
++    media_sources <- studio_media_sources()
++    for (id in names(media_sources)) {
++      field <- quipu:::.studio_media_field_name(id)
++      source <- media_sources[[id]]
++      mapping[[field]] <- if (source %in% names(rv$datos))
++        list(origin = "column", value = source) else
++        list(origin = "manual", value = "")
++      fields <- c(fields, field)
++    }
++  }
++  apply_field_mapping(data, fields, mapping, language = current_language())
+ }
+ 
+ apply_document_settings <- function(config) {
+--- a/inst/app/modules/server/certificate_preview.R
++++ b/inst/app/modules/server/certificate_preview.R
+@@ -58,17 +58,18 @@
+     get_image_cache() else NULL
+   refs <- attr(v, "quipu_image_refs")
+   objects <- lapply(els, function(el) {
+-    fields <- extract_text_fields(el$text)
++    render_el <- quipu:::.studio_media_render_element(el, v)
++    fields <- extract_text_fields(render_el$text)
+     data_values <- v[intersect(fields, names(v))]
+     selected_refs <- if (is.list(refs)) refs[intersect(fields, names(refs))] else NULL
+-    key <- list(el$type, el$text, el$size, el$color, el$qr_background,
++    key <- list(el$type, render_el$text, el$size, el$color, el$qr_background,
+       el$image_width, el$image_height, el$image_fit, data_values,
+       selected_refs, intersect(unassigned, fields))
+     previous <- studio_asset_cache[[el$id]]
+     if (!is.null(previous) && identical(key, previous$key)) {
+       object <- previous$object
+     } else {
+-      object <- tryCatch(quipu:::.studio_render_element(el, v, bg$width, bg$height,
++      object <- tryCatch(quipu:::.studio_render_element(render_el, v, bg$width, bg$height,
+         cache_dir, unassigned), error = function(e) list(
+           id = el$id, revision = el$revision, type = el$type,
+           x = el$x, y = el$y, text = "", src = NULL,
+@@ -91,6 +92,7 @@
+     object$italic <- isTRUE(el$italic)
+     object$color <- el$color
+     object$revision <- el$revision
++    object$source_column <- el$source_column
+     object
+   })
+   # Avoid sending and reconciling an identical canvas. Comparisons are done
+--- a/inst/app/modules/server/preview_values.R
++++ b/inst/app/modules/server/preview_values.R
+@@ -21,6 +21,14 @@
+   # is different: it remains assigned and renders as an empty/missing value.
+   unassigned_preview_fields <- reactive({
+     mm <- field_mapping()
++    if (identical(rv$tipo, "imagen")) {
++      for (id in names(studio_media_sources())) {
++        source <- studio_media_sources()[[id]]
++        if (!source %in% names(rv$datos))
++          mm[[quipu:::.studio_media_field_name(id)]] <-
++            list(origin = "manual", value = "")
++      }
++    }
+     names(mm)[vapply(mm, function(m) {
+       identical(m$origin, "manual") &&
+         !nzchar(trimws(as.character(m$value %||% "")))
+--- a/inst/app/server.R
++++ b/inst/app/server.R
+@@ -116,6 +116,18 @@
+   load_server_module("field_rendering")
+   load_server_module("mapping_ui")
+ 
++  # Per-object media sources.
++  studio_media_sources <- reactiveVal(list())
++  observeEvent(rv$elementos, {
++    media <- Filter(function(e) e$type %in% c("image", "qr") &&
++      is.character(e$source_column) && length(e$source_column) == 1L &&
++      nzchar(e$source_column), rv$elementos)
++    sources <- stats::setNames(lapply(media, `[[`, "source_column"),
++      vapply(media, `[[`, character(1), "id"))
++    if (!identical(sources, isolate(studio_media_sources())))
++      studio_media_sources(sources)
++  }, ignoreNULL = FALSE)
++
+   observeEvent(rv$datos, {
+     cp <- template_fields(); cols <- names(rv$datos)
+     ch <- column_choices(cols)
+@@ -132,8 +144,7 @@
+     }, error = function(e) NULL)
+   }, ignoreNULL = FALSE)
+ 
+-  # Each image-certificate marker has one authoritative source, shared by all
+-  # objects referencing it. Data and Properties are views of the same mapping.
++  # Shared mappings for text markers and legacy media.
+   observe({
+     if (!identical(rv$tipo, "imagen") || is.null(rv$plantilla)) return()
+     cp <- template_fields()
+@@ -266,14 +277,14 @@
+     }
+   })
+ 
+-  # Changing size or position never reconstructs the Source dropdowns.
+-  # Only the selected object's identity, type or marker names do.
++  # Source controls follow the selected object.
+   studio_field_context <- reactiveVal(list(id = NULL, fields = character(), type = NULL))
+   observe({
+     i <- selected_element_index()
+     e <- if (is.null(i)) NULL else rv$elementos[[i]]
+     context <- list(id = e$id %||% NULL,
+-      fields = quipu:::.studio_element_fields(e), type = e$type %||% NULL)
++      fields = quipu:::.studio_element_fields(e), type = e$type %||% NULL,
++      source_column = e$source_column %||% NULL)
+     if (!identical(context, isolate(studio_field_context())))
+       studio_field_context(context)
+   })
+@@ -283,15 +294,29 @@
+     if (is.null(context$id)) return(NULL)
+     fields <- context$fields
+     cols <- names(rv$datos)
+-    if (!length(fields)) {
+-      if (context$type %in% c("qr", "image")) return(tagList(
+-        selectInput("studio_media_field", "Data source", choices = c(
+-          "— Use literal content above —" = "", stats::setNames(cols, cols)),
+-          selected = "", width = "100%", selectize = FALSE),
+-        p(class = "text-muted small", "Choose a column to create a linked field.")))
++    if (context$type %in% c("qr", "image")) {
++      chosen <- context$source_column
++      if (is.null(chosen) && length(fields) == 1L)
++        chosen <- quipu:::.studio_effective_source(
++          fields[[1L]], isolate(rv$studio_sources), cols)
++      if (is.null(chosen) || !chosen %in% cols) chosen <- ""
++      choices <- c("— Use content or shared marker —" = "",
++        stats::setNames(cols, cols))
++      if (!is.null(context$source_column) && !context$source_column %in% cols)
++        choices <- c(choices, stats::setNames(context$source_column,
++          context$source_column))
++      return(div(class = "qp-studio-source-item",
++        `data-studio-object-id` = context$id,
++        div(class = "qp-studio-sources-heading", icon("link"), "Data source"),
++        if (length(fields))
++          tags$div(class = "qp-studio-source-label",
++            paste0("{{", paste(fields, collapse = ", "), "}}")),
++        selectInput("studio_media_field", "Value from", choices = choices,
++          selected = chosen, width = "100%", selectize = FALSE)))
++    }
++    if (!length(fields))
+       return(p(class = "text-muted small",
+         "Manual text. Use Insert dynamic field to link spreadsheet data."))
+-    }
+     options <- column_choices(cols)
+     tagList(
+       div(class = "qp-studio-sources-heading", icon("link"),
+@@ -311,19 +336,7 @@
+               value = isolate(rv$studio_manuals[[field]]) %||% "", width = "100%")))
+       }),
+       if (length(fields) > 1L) p(class = "text-muted small",
+-        "Each marker has one mapping shared by all objects. Fixed text stays unchanged."))
+-  })
+-
+-  observeEvent(input$studio_media_action, {
+-    a <- input$studio_media_action
+-    if (!identical(rv$tipo, "imagen") || !is.list(a) ||
+-        !is.character(a$id) || !is.character(a$field) ||
+-        length(a$id) != 1L || length(a$field) != 1L ||
+-        !a$field %in% names(rv$datos)) return()
+-    i <- quipu:::.find_design_element_index(rv$elementos, a$id)
+-    if (is.null(i) || !rv$elementos[[i]]$type %in% c("qr", "image")) return()
+-    rv$elementos <- quipu:::.update_design_element(rv$elementos,
+-      a$id, list(text = paste0("{{", a$field, "}}")))
++        "Each text marker has one shared mapping. Fixed text stays unchanged."))
+   })
+ 
+   observeEvent(rv$selected_element_id, {
+@@ -371,14 +384,21 @@
+     if (is.null(index)) return()
+     allowed <- c("type", "text", "x", "y", "size", "text_width",
+                  "text_height", "image_width", "image_height",
+-                 "image_fit", "qr_background", "color")
++                 "image_fit", "qr_background", "color", "source_column")
+     if (!action$field %in% allowed) return()
+     value <- action$value
+     if (action$field %in% c("x", "y", "size", "text_width", "text_height",
+                            "image_width", "image_height")) {
+       if (!is.numeric(value) || length(value) != 1L || !is.finite(value)) return()
+     } else if (!is.character(value) || length(value) != 1L || is.na(value)) return()
++    if (identical(action$field, "source_column")) {
++      if (!rv$elementos[[index]]$type %in% c("image", "qr") ||
++          (nzchar(value) && !value %in% names(rv$datos))) return()
++      value <- if (nzchar(value)) value else NULL
++    }
+     changes <- stats::setNames(list(value), action$field)
++    if (identical(action$field, "type") && identical(value, "text"))
++      changes["source_column"] <- list(NULL)
+     updated <- tryCatch(quipu:::.update_design_element(
+       rv$elementos, action$id, changes,
+       expected_revision = action$base_revision), error = function(error) error)
+--- a/inst/app/www/quipu-studio.js
++++ b/inst/app/www/quipu-studio.js
+@@ -573,6 +573,7 @@
+       alignment: state.alignment, color: state.color,
+       font_source: state.font, bold: state.bold, italic: state.italic,
+       revision: state.revision, type: state.type,
++      source_column: state.source_column,
+     });
+     if (updateText) studioState.accept(el.id, {text: state.text});
+     else studioState.accept(el.id, {text: previousText});
+@@ -905,10 +906,11 @@
+     }
+     const manual = getManualField(e.target);
+     if (manual && e.isTrusted) sendFieldMapping('manual', manual, e.target.value);
+-    if (e.target.id === 'studio_media_field' && e.target.value && studioState.selected && window.Shiny) {
+-      Shiny.setInputValue('studio_media_action',
+-        {id: studioState.selected, field: e.target.value, nonce: Date.now() + Math.random()},
+-        {priority: 'event'});
++    if (e.target.id === 'studio_media_field' && window.Shiny) {
++      const owner = e.target.closest('[data-studio-object-id]')?.dataset.studioObjectId;
++      const object = owner && owner === studioState.selected ? studioState.get(owner) : null;
++      if (object && ['image', 'qr'].includes(object.type))
++        submitPropertyChange(owner, 'source_column', e.target.value);
+     }
+     if (e.target.name === 'studio_mode') isPreviewMode();
+     if (e.target.name === 'tipo') syncWorkspaceMode();
+--- /dev/null
++++ b/tests/testthat/test-certificate-media-sources.R
+@@ -0,0 +1,58 @@
++test_that("Images and QR codes keep independent source columns", {
++  first <- quipu::new_certificate_element("{{imagen}}", type = "image",
++    id = "image_one", source_column = "foto")
++  second <- quipu::new_certificate_element("{{imagen}}", type = "image",
++    id = "image_two", source_column = "logo")
++  qr <- quipu::new_certificate_element("{{enlace}}", type = "qr",
++    id = "qr_one", source_column = "expediente")
++  elements <- list(first, second, qr)
++  field_name <- .quipu_internal(".studio_media_field_name")
++  render_element <- .quipu_internal(".studio_media_render_element")
++  expect_false(identical(field_name(first$id), field_name(second$id)))
++  expect_identical(render_element(first)$text,
++    paste0("{{", field_name(first$id), "}}"))
++  expect_identical(render_element(second)$text,
++    paste0("{{", field_name(second$id), "}}"))
++  expect_identical(render_element(qr)$text,
++    paste0("{{", field_name(qr$id), "}}"))
++  expect_identical(first$text, "{{imagen}}")
++  expect_identical(render_element(first, list(foto = "photo.png"))$text,
++    "{{foto}}")
++
++  updated <- .quipu_internal(".update_design_element")(
++    elements, first$id, list(source_column = "firma"), expected_revision = 0L)
++  expect_identical(updated[[1L]]$source_column, "firma")
++  expect_identical(updated[[2L]]$source_column, "logo")
++  expect_identical(updated[[3L]]$source_column, "expediente")
++  expect_identical(updated[[1L]]$revision, 1L)
++  expect_identical(updated[[2L]]$revision, 0L)
++})
++
++test_that("Media sources survive duplicate and JSON round-trip", {
++  original <- quipu::new_certificate_element("{{imagen}}", type = "image",
++    id = "source_image", source_column = "fotografía principal")
++  elements <- .quipu_internal(".duplicate_design_element")(
++    list(original), original$id, new_id = "copy_image")
++  expect_identical(elements[[2L]]$source_column, original$source_column)
++  elements <- .quipu_internal(".update_design_element")(
++    elements, "copy_image", list(source_column = "logo"))
++  expect_identical(elements[[1L]]$source_column, "fotografía principal")
++  expect_identical(elements[[2L]]$source_column, "logo")
++  file <- tempfile(fileext = ".json")
++  quipu::save_design(elements, file)
++  restored <- quipu::read_design(file)
++  expect_identical(restored[[1L]]$source_column, "fotografía principal")
++  expect_identical(restored[[2L]]$source_column, "logo")
++})
++
++test_that("Older certificate designs still load", {
++  original <- quipu::new_certificate_element("{{imagen}}", type = "image")
++  old <- original
++  old$source_column <- NULL
++  parsed <- .quipu_internal(".parse_design_element")(old)
++  expect_null(parsed$source_column)
++  expect_error(quipu::new_certificate_element("Hi", type = "text",
++    source_column = "logo"))
++  expect_error(quipu::new_certificate_element("{{imagen}}", type = "image",
++    source_column = ""))
++})
+--- /dev/null
++++ b/tests/js/test-studio-media-sources.cjs
+@@ -0,0 +1,49 @@
++'use strict';
++const assert = require('node:assert/strict');
++const fs = require('node:fs');
++const path = require('node:path');
++const vm = require('node:vm');
++
++const root = path.join(__dirname, '../../inst/app/www');
++const source = fs.readFileSync(path.join(root, 'quipu-studio.js'), 'utf8');
++const server = fs.readFileSync(path.join(__dirname, '../../inst/app/server.R'), 'utf8');
++assert.match(server, /"source_column"\)/);
++assert.match(server, /expected_revision = action\$base_revision/);
++assert.doesNotMatch(server, /observeEvent\(input\$studio_media_action/);
++assert.match(source, /submitPropertyChange\(owner, 'source_column', e\.target\.value\)/);
++assert.doesNotMatch(source, /Shiny\.setInputValue\('studio_media_action'/);
++
++const win = {};
++vm.runInNewContext(fs.readFileSync(path.join(root, 'quipu-studio-sync.js'), 'utf8'),
++  {window:win, setTimeout, clearTimeout});
++const sent = [];
++const sync = win.QuipuStudioSync.create({
++  send(input, payload) {sent.push({input, payload}); return true;}, timeoutMs:30000
++});
++
++sync.enqueue('image_one',0,'studio_property_action',
++  {field:'source_column',value:'logo'},'property:source_column');
++sync.enqueue('image_two',0,'studio_property_action',
++  {field:'source_column',value:'foto'},'property:source_column');
++sync.enqueue('image_one',0,'studio_action',
++  {kind:'move',x:70,y:60},'geometry');
++sync.enqueue('image_one',0,'studio_property_action',
++  {field:'source_column',value:'firma'},'property:source_column');
++assert.equal(sent.length,2);
++assert.equal(sent[0].payload.value,'logo');
++assert.equal(sent[1].payload.value,'foto');
++sync.acknowledge({id:'image_one',nonce:sent[0].payload.nonce,
++  accepted:true,state:{revision:1}});
++assert.equal(sent.length,3);
++assert.equal(sent[2].input,'studio_action');
++assert.equal(sent[2].payload.base_revision,1);
++sync.acknowledge({id:'image_one',nonce:sent[2].payload.nonce,
++  accepted:true,state:{revision:2}});
++assert.equal(sent.length,4);
++assert.equal(sent[3].payload.value,'firma');
++sync.acknowledge({id:'image_one',nonce:sent[3].payload.nonce,
++  accepted:true,state:{revision:3}});
++sync.acknowledge({id:'image_two',nonce:sent[1].payload.nonce,
++  accepted:true,state:{revision:1}});
++assert.equal(sync.hasPending(),false);
++console.log('Quipu studio media sources: OK');

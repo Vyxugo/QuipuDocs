@@ -58,17 +58,18 @@ observe({
     get_image_cache() else NULL
   refs <- attr(v, "quipu_image_refs")
   objects <- lapply(els, function(el) {
-    fields <- extract_text_fields(el$text)
+    render_el <- quipu:::.studio_media_render_element(el, v)
+    fields <- extract_text_fields(render_el$text)
     data_values <- v[intersect(fields, names(v))]
     selected_refs <- if (is.list(refs)) refs[intersect(fields, names(refs))] else NULL
-    key <- list(el$type, el$text, el$size, el$color, el$qr_background,
+    key <- list(el$type, render_el$text, el$size, el$color, el$qr_background,
       el$image_width, el$image_height, el$image_fit, data_values,
       selected_refs, intersect(unassigned, fields))
     previous <- studio_asset_cache[[el$id]]
     if (!is.null(previous) && identical(key, previous$key)) {
       object <- previous$object
     } else {
-      object <- tryCatch(quipu:::.studio_render_element(el, v, bg$width, bg$height,
+      object <- tryCatch(quipu:::.studio_render_element(render_el, v, bg$width, bg$height,
         cache_dir, unassigned), error = function(e) list(
           id = el$id, revision = el$revision, type = el$type,
           x = el$x, y = el$y, text = "", src = NULL,
@@ -91,6 +92,7 @@ observe({
     object$italic <- isTRUE(el$italic)
     object$color <- el$color
     object$revision <- el$revision
+    object$source_column <- el$source_column
     object
   })
   # Avoid sending and reconciling an identical canvas. Comparisons are done

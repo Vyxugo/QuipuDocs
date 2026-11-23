@@ -1,5 +1,4 @@
-# Data-source selections belong to a field, not to an individual element.
-# Several text, QR or image objects may reference the same field.
+# Shared text markers and individual media sources.
 
 .studio_suggest_sources <- function(fields, columns = character()) {
   # Without loaded data, names(rv$datos) is NULL. Certificate fields must
@@ -69,4 +68,24 @@
   suggested <- unname(.studio_suggest_sources(field, columns)[field])
   if (is.character(suggested) && length(suggested) == 1L &&
       !is.na(suggested) && suggested %in% allowed) suggested else .MANUAL_SOURCE
+}
+
+# Stable source keys for independent image and QR objects.
+.studio_media_field_name <- function(id) {
+  paste0("qp_studio_", paste(sprintf("%02x", as.integer(charToRaw(id))),
+                             collapse = ""))
+}
+
+.studio_media_render_element <- function(element, values = NULL) {
+  if (element$type %in% c("image", "qr") &&
+      is.character(element$source_column) &&
+      length(element$source_column) == 1L &&
+      !is.na(element$source_column) && nzchar(element$source_column)) {
+    field <- .studio_media_field_name(element$id)
+    direct <- normalize_field_name(element$source_column)
+    if (!is.null(values) && !field %in% names(values) &&
+        direct %in% names(values)) field <- direct
+    element$text <- paste0("{{", field, "}}")
+  }
+  element
 }

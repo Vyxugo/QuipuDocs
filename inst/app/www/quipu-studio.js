@@ -4,20 +4,19 @@
 (function () {
   'use strict';
   let background = null;
-  let elements = [];
-  let selected = null;
+  const studioState = window.QuipuStudioState.create();
+  const elements = studioState.elements;
+  const removedObjects = new Map();
+  const pendingCopies = new Map();
+  let objectSequence = 0;
   let zoom = 1; // multiplier relative to the fitted page, never saved to the design
   let touchPinch = null;
   let drag = null;
   let deferred = null;
-  let pendingCommit = null;
   let sidebarDrag = null;
   let activeTab = 'data';
   let wasCertificateActive = false;
   let inlineEdit = null;
-  let pendingText = null;
-  let pendingModelEdit = null;
-  let queuedPropertyChange = null;
   let lastRenderRevision = -1;
   let mappingSequence = 0;
   let mappingEpoch = 0;
@@ -26,6 +25,66 @@
   const pendingSources = new Map();
   const canonicalSources = new Map();
   const pendingManual = new Map();
+  const studioSync = window.QuipuStudioSync.create({
+    send(input, payload) {
+      if (!window.Shiny?.setInputValue) return false;
+      Shiny.setInputValue(input, payload, {priority: 'event'});
+      return true;
+    },
+    onSettled(message, hasMore) {
+      if (message.removed) studioState.confirmRemoval(message.id);
+      if (message.created && pendingCopies.has(message.created.id)) {
+        pendingCopies.delete(message.created.id);
+        studioSync.resume(message.created.id, message.created.revision);
+      }
+      if (message.state && studioState.isRemoved(message.id)) {
+        // An ACK must not restore a locally deleted object.
+      } else if (hasMore) {
+        // The browser may already contain a newer local edit.
+        studioState.accept(message.id, {revision: message.state.revision});
+      } else {
+        applyServerState(message.state);
+      }
+      if (!studioSync.hasPending() && deferred) {
+        const next = deferred;
+        deferred = null;
+        applyStudioMessage(next);
+      } else drawStudio();
+      updateTextToolbar();
+    },
+    onRebase(message) {
+      studioState.accept(message.id, {revision: message.state.revision});
+    },
+    onFailure(details) {
+      if (details.reason === 'rejected' && details.input === 'studio_object_action') {
+        const action = details.payload;
+        if (action.kind === 'delete') {
+          const previous = removedObjects.get(details.id);
+          if (previous) {
+            studioState.restore(previous.element, previous.index);
+            removedObjects.delete(details.id);
+            studioSync.skipRejected(details.id, details.message?.state?.revision);
+            drawStudio();
+          }
+        } else if (action.kind === 'duplicate') {
+          studioState.remove(action.new_id);
+          studioSync.drop(action.new_id);
+          pendingCopies.delete(action.new_id);
+          studioSync.skipRejected(details.id, details.message?.state?.revision);
+          drawStudio();
+        } else if (action.kind === 'create') {
+          studioState.remove(details.id);
+          studioSync.drop(details.id);
+          drawStudio();
+        }
+      }
+      console.warn('Quipu studio edit not confirmed:', details.reason, details.id);
+      if (window.Shiny?.setInputValue)
+        Shiny.setInputValue('studio_sync_error',
+          {id: details.id, reason: details.reason, nonce: Date.now()},
+          {priority: 'event'});
+    }
+  });
   const $id = id => document.getElementById(id);
   const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
   const getStage = () => $id('studio_canvas');
@@ -65,7 +124,8 @@
         el.alignment === 'right' ? 'right' : el.alignment === 'justify' ? 'justify' : 'center';
       node.style.textAlignLast = el.alignment === 'justify' ? 'left' : 'auto';
       node.style.fontFamily = el.font || 'serif';
-      node.style.fontSize = `${Math.max(6, (el.size || 24) * stage.clientWidth / 1000)}px`;
+      if (stage.clientWidth > 0)
+        node.style.fontSize = `${Math.max(6, (el.size || 24) * stage.clientWidth / 1000)}px`;
       node.style.fontWeight = el.bold ? '700' : '400';
       node.style.fontStyle = el.italic ? 'italic' : 'normal';
     }
@@ -147,7 +207,7 @@
       node.setAttribute('aria-label', `${tr('ui.browser.object_type_' + el.type)} ${el.text || el.id}`);
       renderStudioContent(node, el);
       getElementPosition(node, el, stage);
-      syncResizeHandles(node, el.id === selected);
+      syncResizeHandles(node, el.id === studioState.selected);
       // Append only for a new object or an actual ordering change.
       if (stage.children[order + 1] !== node) stage.insertBefore(node, stage.children[order + 1] || null);
     });
@@ -157,13 +217,13 @@
     const stage = getStage();
     if (!stage) return;
     stage.querySelectorAll('.qp-studio-object').forEach(node =>
-      syncResizeHandles(node, node.dataset.id === selected));
+      syncResizeHandles(node, node.dataset.id === studioState.selected));
     updateTextToolbar();
   }
   // No duplicate Shiny typography inputs: toolbar operates on the selected
   // object ID and R keeps the authoritative certificate object state.
   function getCurrentText() {
-    const el = elements.find(e => e.id === selected);
+    const el = elements.find(e => e.id === studioState.selected);
     const editMode = document.querySelector('input[name="studio_mode"][value="edit"]:checked');
     return editMode && el?.type === 'text' ? el : null;
   }
@@ -211,38 +271,29 @@
   }
   function applyTextFormat(field, value) {
     const el = getCurrentText();
-    if (!el || inlineEdit || pendingModelEdit || pendingCommit) return;
+    if (!el || inlineEdit) return;
     const props = {size:'size', font:'font_source', color:'color',
       alignment:'alignment', bold:'bold', italic:'italic'};
     const key = props[field];
     if (!key) return;
     if (field === 'size' && (!Number.isFinite(value) || value < 6 || value > 400)) return;
     if (el[key] === value) return;
-    const nonce = Date.now() + Math.random();
-    pendingModelEdit = {id: el.id, nonce, before: {...el}, timer: null};
-    pendingModelEdit.timer = setTimeout(() =>
-      finishModelEdit({nonce, accepted: false}), 6000);
-    el[key] = value;
-    if (field === 'font') el.font = value;
+    studioState.update(el.id, field === 'font' ?
+      {[key]: value, font: value} : {[key]: value});
     drawStudio();
     updateTextToolbar();
-    if (window.Shiny?.setInputValue) {
-      Shiny.setInputValue('studio_format_action',
-        {id: el.id, field, value, base_revision: el.revision, nonce},
-        {priority: 'event'});
-    } else {
-      finishModelEdit({nonce, accepted: false});
-    }
+    studioSync.enqueue(el.id, el.revision, 'studio_format_action',
+      {field, value}, 'format:' + field);
   }
   function beginInlineTextEdit(object) {
-    if (inlineEdit || pendingText || pendingModelEdit || !object) return;
+    if (inlineEdit || !object) return;
     const el = elements.find(e => e.id === object.dataset.id);
     if (!el || el.type !== 'text' || !el.editable ||
         !document.querySelector('input[name="studio_mode"][value="edit"]:checked')) return;
     const textNode = object.querySelector('.qp-studio-object-text');
     if (!textNode) return;
     if (drag) drag = null;
-    selected = el.id;
+    studioState.selected = el.id;
     updateStudioSelection();
     switchStudioTab('properties');
     inlineEdit = {id:el.id, node:object, content:textNode, before:el.text};
@@ -263,7 +314,7 @@
     const active = inlineEdit;
     if (!active) return;
     inlineEdit = null;
-    const el = elements.find(e => e.id === active.id);
+    const el = studioState.get(active.id);
     const text = active.content.innerText.replace(/\r\n?/g, '\n');
     active.content.removeAttribute('contenteditable');
     active.content.removeAttribute('role');
@@ -271,40 +322,23 @@
     active.content.removeAttribute('aria-multiline');
     active.node.classList.remove('is-editing');
     if (!el) return;
-    if (!save || text === active.before || text.includes('{{') || text.includes('}}') || text.length > 5000) {
-      el.text = active.before;
-      drawStudio();
-      if (deferred) {const msg=deferred; deferred=null; applyStudioMessage(msg);}
-      return;
+    if (!save || text === active.before || text.includes('{{') ||
+        text.includes('}}') || text.length > 5000) {
+      studioState.accept(el.id, {text: active.before});
+    } else {
+      studioState.update(el.id, {text});
+      // Text, geometry and formatting share the object's revision queue.
+      // The next edit can start without waiting for the previous ACK.
+      studioSync.enqueue(el.id, el.revision, 'studio_text_action',
+        {text}, 'text');
     }
-    el.text = text;
     drawStudio();
-    if (pendingText?.timer) clearTimeout(pendingText.timer);
-    const nonce = Date.now() + Math.random();
-    pendingText = {id:el.id, before:active.before, nonce, timer:null};
-    // If disconnected, revert; do not pretend the change was saved in R.
-    if (!window.Shiny?.setInputValue) {commitInlineEdit(false, active.before); return;}
-    Shiny.setInputValue('studio_text_action', {id:el.id, text, nonce}, {priority:'event'});
-    pendingText.timer = setTimeout(() => commitInlineEdit(false, active.before), 6000);
-  }
-  function commitInlineEdit(accepted, text) {
-    const pending = pendingText;
-    if (!pending) return;
-    if (pending.timer) clearTimeout(pending.timer);
-    pendingText = null;
-    const el = elements.find(e => e.id === pending.id);
-    if (el) el.text = accepted ? text : pending.before;
-    if (deferred) {
-      const msg = deferred; deferred = null;
-      // A message prepared before the edit was committed must not replace
-      // the just-acknowledged text. Preserve unrelated row/geometry updates.
-      if (accepted && Array.isArray(msg.elements)) {
-        msg.elements = msg.elements.map(item => item.id === pending.id && item.editable ?
-          {...item, text} : item);
-      }
-      applyStudioMessage(msg);
-    } else drawStudio();
     updateTextToolbar();
+    if (deferred && !studioSync.hasPending()) {
+      const next = deferred;
+      deferred = null;
+      applyStudioMessage(next);
+    }
   }
   function applyStudioMessage(msg) {
     if (!getStage()) { deferred = msg; return; }
@@ -314,14 +348,14 @@
     }
     if (msg.background) background = msg.background;
     if (Array.isArray(msg.elements)) {
-      const previous = new Map(elements.map(item => [item.id, item]));
-      elements = msg.elements.map(item => {
-        const known = previous.get(item.id);
-        return known && Number.isInteger(known.revision) &&
-          Number.isInteger(item.revision) && item.revision < known.revision ? known : item;
-      });
+      studioState.replace(msg.elements);
+      for (const id of removedObjects.keys()) {
+        if (!studioState.isRemoved(id)) removedObjects.delete(id);
+      }
     }
-    if (typeof msg.selected === 'string' || msg.selected === null) selected = msg.selected;
+    if (!studioState.hasDraft(studioState.selected) &&
+        (typeof msg.selected === 'string' || msg.selected === null))
+      studioState.selected = msg.selected && studioState.get(msg.selected) ? msg.selected : null;
     drawStudio();
     applyCanvasZoom();
     updateTextToolbar();
@@ -415,12 +449,12 @@
     if (!stage || !stage.contains(event.target)) return;
     if (!document.querySelector('input[name="studio_mode"][value="edit"]:checked')) return;
     const object = event.target.closest('.qp-studio-object');
-    if (inlineEdit || pendingText || pendingCommit || pendingModelEdit) return;
+    if (inlineEdit) return;
     if (!object) {
       // Clicking empty certificate space clears the browser and Shiny selection.
       // Do not switch the user's chosen Data/Objects/Properties tab.
-      if (selected !== null) {
-        selected = null;
+      if (studioState.selected !== null) {
+        studioState.selected = null;
         updateStudioSelection();
         // Update Shiny's conditional Properties panel without waiting for a
         // geometry change. The existing radio control is then reconciled in R.
@@ -434,7 +468,7 @@
     if (!el) return;
     event.preventDefault();
     const handle = event.target.closest('.qp-studio-handle');
-    selected = el.id;
+    studioState.selected = el.id;
     updateStudioSelection();
     switchStudioTab('properties');
     // Selecting the same object a second time must also activate Properties.
@@ -462,11 +496,12 @@
     const dy = dyPx / Math.max(1, drag.stageHeight) * 100;
     if (Math.abs(dxPx) + Math.abs(dyPx) < 2 && !drag.moved) return;
     drag.moved = true;
-    const el = elements.find(e => e.id === drag.id);
+    const el = studioState.get(drag.id);
     if (!el) return;
+    const next = {...el};
     if (!drag.handle) {
-      el.x = clamp(drag.start.x + dx, 0, 100);
-      el.y = clamp(drag.start.y + dy, 0, 100);
+      next.x = clamp(drag.start.x + dx, 0, 100);
+      next.y = clamp(drag.start.y + dy, 0, 100);
     } else {
       const isText = el.type === 'text';
       const content = isText ? drag.target.querySelector('.qp-studio-object-text') : null;
@@ -479,21 +514,26 @@
       const width = bounds.right - bounds.left;
       const height = bounds.bottom - bounds.top;
       if (el.type === 'image') {
-        el.width = clamp(width / drag.stageWidth * 100, 1, 100);
-        el.height = clamp(height / drag.stageHeight * 100, 1, 100);
-        el.x = clamp((bounds.left + bounds.right) / (2 * drag.stageWidth) * 100, 0, 100);
+        next.width = clamp(width / drag.stageWidth * 100, 1, 100);
+        next.height = clamp(height / drag.stageHeight * 100, 1, 100);
+        next.x = clamp((bounds.left + bounds.right) / (2 * drag.stageWidth) * 100, 0, 100);
       } else if (el.type === 'qr') {
-        el.size = clamp(width / drag.stageWidth * 1000, 6, 400);
-        el.x = clamp((bounds.left + bounds.right) / (2 * drag.stageWidth) * 100, 0, 100);
+        next.size = clamp(width / drag.stageWidth * 1000, 6, 400);
+        next.x = clamp((bounds.left + bounds.right) / (2 * drag.stageWidth) * 100, 0, 100);
       } else {
         // Text width/height are independent from font size. Preserve the
         // anchoring semantics of left/right/centred paragraphs.
-        el.text_width = clamp(width / drag.stageWidth * 100, 1, 100);
-        el.text_height = clamp(height / drag.stageHeight * 100, 0, 100);
-        el.x = clamp((bounds.left + bounds.right) / (2 * drag.stageWidth) * 100, 0, 100);
+        next.text_width = clamp(width / drag.stageWidth * 100, 1, 100);
+        next.text_height = clamp(height / drag.stageHeight * 100, 0, 100);
+        next.x = clamp((bounds.left + bounds.right) / (2 * drag.stageWidth) * 100, 0, 100);
       }
-      el.y = clamp((bounds.top + bounds.bottom) / (2 * drag.stageHeight) * 100, 0, 100);
+      next.y = clamp((bounds.top + bounds.bottom) / (2 * drag.stageHeight) * 100, 0, 100);
     }
+    const geometry = !drag.handle ? {x: next.x, y: next.y} :
+      el.type === 'image' ? {x: next.x, y: next.y, width: next.width, height: next.height} :
+      el.type === 'qr' ? {x: next.x, y: next.y, size: next.size} :
+      {x: next.x, y: next.y, text_width: next.text_width, text_height: next.text_height};
+    studioState.update(el.id, geometry);
     getElementPosition(drag.target, el, stage);
   }
   function endCanvasPointer(event) {
@@ -501,30 +541,23 @@
     const active = drag;
     drag = null;
     if (active.moved) {
-      const el = elements.find(e => e.id === active.id);
-      let nonce = null;
+      const el = studioState.get(active.id);
       if (el) {
-        const coordinates = {x: el.x, y: el.y, base_revision: active.start.revision};
-        if (!active.handle) nonce = send({kind: 'move', id: el.id, ...coordinates});
-        else if (el.type === 'image')
-          nonce = send({kind: 'resize', id: el.id, width: el.width, height: el.height, ...coordinates});
-        else if (el.type === 'qr')
-          nonce = send({kind: 'resize', id: el.id, size: el.size, ...coordinates});
-        else
-          nonce = send({kind: 'resize', id: el.id, text_width: el.text_width,
-            text_height: el.text_height, ...coordinates});
+        // Always send a complete geometry snapshot. A later move must retain
+        // the size established by an earlier, still-unconfirmed resize.
+        const geometry = {kind: 'resize', x: el.x, y: el.y};
+        if (el.type === 'image') {
+          geometry.width = el.width;
+          geometry.height = el.height;
+        } else if (el.type === 'qr') {
+          geometry.size = el.size;
+        } else {
+          geometry.text_width = el.text_width || 0;
+          geometry.text_height = el.text_height || 0;
+        }
+        studioSync.enqueue(el.id, el.revision, 'studio_action', geometry, 'geometry');
       }
-      // A response from an earlier action must not undo the just-finished drag.
-      // Hold geometry updates until R acknowledges this exact action nonce.
-      if (pendingCommit?.timer) clearTimeout(pendingCommit.timer);
-      pendingCommit = nonce ? {nonce, id: active.id, start: active.start, timer: null} : null;
-      deferred = null;
-      if (pendingCommit) {
-        // Network disconnection or a rejected operation must not freeze the
-        // editor forever. Server sends an ACK for both success and failure.
-        pendingCommit.timer = setTimeout(() => commitCanvasChange(false), 6000);
-      }
-    } else if (deferred) {
+    } else if (deferred && !studioSync.hasPending()) {
       const next = deferred; deferred = null; applyStudioMessage(next);
     }
   }
@@ -534,51 +567,17 @@
     if (!el || !Number.isInteger(state.revision)) return;
     // Text data for dynamic fields remains owned by the render snapshot.
     const previousText = el.text;
-    Object.assign(el, {
+    studioState.accept(el.id, {
       x: state.x, y: state.y, size: state.size,
       width: state.image_width, height: state.image_height,
       text_width: state.text_width, text_height: state.text_height,
       alignment: state.alignment, color: state.color,
       font_source: state.font, bold: state.bold, italic: state.italic,
       revision: state.revision, type: state.type,
+      source_column: state.source_column,
     });
-    if (updateText) el.text = state.text;
-    else el.text = previousText;
-  }
-  function commitCanvasChange(accepted, state = null) {
-    const pending = pendingCommit;
-    if (!pending) return;
-    if (pending.timer) clearTimeout(pending.timer);
-    pendingCommit = null;
-    if (state) applyServerState(state);
-    else if (!accepted) {
-      const el = elements.find(item => item.id === pending.id);
-      if (el) Object.assign(el, pending.start);
-    }
-    if (deferred) {
-      const next = deferred; deferred = null;
-      applyStudioMessage(next);
-    } else drawStudio();
-  }
-  function finishModelEdit(message) {
-    const pending = pendingModelEdit;
-    if (!pending || message?.nonce !== pending.nonce) return;
-    pendingModelEdit = null;
-    if (message?.state) applyServerState(message.state);
-    else if (message?.accepted !== true) {
-      const el = elements.find(item => item.id === pending.id);
-      if (el) Object.assign(el, pending.before);
-    }
-    if (deferred) {
-      const next = deferred; deferred = null;
-      applyStudioMessage(next);
-    } else drawStudio();
-    updateTextToolbar();
-    const queued = queuedPropertyChange;
-    queuedPropertyChange = null;
-    if (queued && selected === queued.id) {
-      submitPropertyChange(queued.id, queued.field, queued.value);
-    }
+    if (updateText) studioState.accept(el.id, {text: state.text});
+    else studioState.accept(el.id, {text: previousText});
   }
   function isPreviewMode() {
     const selectedMode = document.querySelector('input[name="studio_mode"]:checked')?.value || 'edit';
@@ -587,6 +586,7 @@
     if (studio) studio.style.display = selectedMode === 'edit' ? '' : 'none';
     if (exact) exact.style.display = selectedMode === 'preview' ? 'block' : 'none';
     if (selectedMode !== 'edit' && inlineEdit) endInlineTextEdit(true);
+    if (selectedMode === 'edit') applyCanvasZoom();
     updateTextToolbar();
   }
   function getFittedWidth() {
@@ -700,6 +700,10 @@
       field === 'italic' ? !el.italic : button.dataset.value;
     applyTextFormat(field, value);
   });
+  // Native color pickers emit input while choosing; change may wait for dismissal.
+  document.addEventListener('input', e => {
+    if (e.target.id === 'studio_font_color') applyTextFormat('color', e.target.value);
+  });
   document.addEventListener('change', e => {
     if (e.target.id === 'studio_font_family') applyTextFormat('font', e.target.value);
     else if (e.target.id === 'studio_font_size') applyTextFormat('size', Number(e.target.value));
@@ -741,6 +745,74 @@
   document.addEventListener('pointermove', moveCanvasPointer);
   document.addEventListener('pointerup', endCanvasPointer);
   document.addEventListener('pointercancel', endCanvasPointer);
+  function createObjectId() {
+    objectSequence += 1;
+    const random = window.crypto?.randomUUID?.().replace(/-/g, '') ||
+      Math.floor(Math.random() * 0xFFFFFFFF).toString(16);
+    return `client_${Date.now().toString(36)}_${objectSequence}_${random}`;
+  }
+
+  function objectDraft(id, type, source = null) {
+    if (source) return {...source, id, revision: 0,
+      x: Math.min(100, source.x + 2), y: Math.min(100, source.y + 2)};
+    const isText = type === 'text';
+    const isQr = type === 'qr';
+    return {id, revision: 0, type, text: isText ? tr('ui.certificate.new_text') :
+      isQr ? '{{enlace}}' : '{{imagen}}', x: isText ? 50 : isQr ? 85 : 75,
+      y: isText ? 50 : isQr ? 80 : 50, size: isText ? 24 : isQr ? 110 : 24,
+      color: '#000000', font: 'serif', font_source: 'serif',
+      alignment: 'center', bold: false, italic: false,
+      text_width: 0, text_height: 0, width: 20, height: 25,
+      image_width: 20, image_height: 25, image_fit: 'fit',
+      qr_background: 'white', editable: isText, src: null};
+  }
+
+  // Structure changes use IDs rather than the server's currently selected
+  // element. A source object's queued edits finish before copy or deletion.
+  document.addEventListener('click', event => {
+    const button = event.target.closest(
+      '#el_add,#el_add_image,#el_add_qr,#el_duplicate,#el_del');
+    if (!button || !document.body.classList.contains('qp-studio-image-active') ||
+        !window.Shiny?.setInputValue) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+
+    const source = studioState.get(studioState.selected);
+    if (button.id === 'el_del') {
+      if (!source) return;
+      removedObjects.set(source.id, {element: {...source},
+        index: elements.findIndex(item => item.id === source.id)});
+      studioState.remove(source.id, true);
+      studioSync.enqueue(source.id, source.revision, 'studio_object_action',
+        {kind: 'delete'}, null);
+      drawStudio();
+      updateStudioSelection();
+      return;
+    }
+    if (button.id === 'el_duplicate' && !source) return;
+    const isCopy = button.id === 'el_duplicate';
+    const type = button.id === 'el_add_image' ? 'image' :
+      button.id === 'el_add_qr' ? 'qr' : isCopy ? source.type : 'text';
+    const id = createObjectId();
+    const draft = objectDraft(id, type, isCopy ? source : null);
+    if (isCopy) {
+      studioSync.pause(id, 0);
+      pendingCopies.set(id, source.id);
+    }
+    studioState.insert(draft, true, isCopy ?
+      elements.findIndex(item => item.id === source.id) + 1 : elements.length);
+    studioState.selected = id;
+    if (isCopy) {
+      studioSync.enqueue(source.id, source.revision, 'studio_object_action',
+        {kind: 'duplicate', new_id: id}, null);
+    } else {
+      studioSync.enqueue(id, 0, 'studio_object_action',
+        {kind: 'create', type}, null);
+    }
+    drawStudio();
+    updateStudioSelection();
+    switchStudioTab('properties');
+  }, true);
   // Only genuine user interactions change mapping state. Programmatic
   // Shiny updateSelectInput() calls are not a new Source selection.
   function getMappingField(node) {
@@ -836,10 +908,11 @@
     }
     const manual = getManualField(e.target);
     if (manual && e.isTrusted) sendFieldMapping('manual', manual, e.target.value);
-    if (e.target.id === 'studio_media_field' && e.target.value && selected && window.Shiny) {
-      Shiny.setInputValue('studio_media_action',
-        {id: selected, field: e.target.value, nonce: Date.now() + Math.random()},
-        {priority: 'event'});
+    if (e.target.id === 'studio_media_field' && window.Shiny) {
+      const owner = e.target.closest('[data-studio-object-id]')?.dataset.studioObjectId;
+      const object = owner && owner === studioState.selected ? studioState.get(owner) : null;
+      if (object && ['image', 'qr'].includes(object.type))
+        submitPropertyChange(owner, 'source_column', e.target.value);
     }
     if (e.target.name === 'studio_mode') isPreviewMode();
     if (e.target.name === 'tipo') syncWorkspaceMode();
@@ -860,7 +933,8 @@
       input.focus();
       input.setSelectionRange(start + marker.length, start + marker.length);
       input.dispatchEvent(new Event('input', {bubbles: true}));
-      if (window.Shiny) Shiny.setInputValue('el_texto', updated, {priority: 'event'});
+      // INSERT is a programmatic edit; commit it through the same revision queue.
+      if (studioState.selected) submitPropertyChange(studioState.selected, 'text', updated);
       return;
     }
     const tab = e.target.closest('.qp-studio-tab');
@@ -901,6 +975,22 @@
     'text_height', 'image_width', 'image_height']);
   let propertyGesture = null;
   let lastPropertyEvent = null;
+  let textPropertyOwner = null;
+  let textPropertyValue = null;
+  // A textarea change may finish as focus moves to a different canvas object.
+  // Keep the original target ID until the field loses focus.
+  document.addEventListener('focusin', event => {
+    if (event.target.id === 'el_texto') {
+      textPropertyOwner = studioState.selected;
+      textPropertyValue = event.target.value;
+    }
+  }, true);
+  document.addEventListener('focusout', event => {
+    if (event.target.id === 'el_texto') {
+      textPropertyOwner = null;
+      textPropertyValue = null;
+    }
+  }, true);
   // Shiny's range sliders issue jQuery change events. Remember the actual
   // pointer/keyboard interaction so refreshes from updateSliderInput are not
   // mistaken for user edits.
@@ -922,28 +1012,29 @@
     }, true);
   }
   function submitPropertyChange(id, field, value) {
-    if (!window.Shiny?.setInputValue || inlineEdit || pendingCommit) return;
-    const element = elements.find(item => item.id === id);
+    if (!window.Shiny?.setInputValue || inlineEdit) return;
+    const element = studioState.get(id);
     if (!element) return;
-    if (pendingModelEdit) {
-      queuedPropertyChange = {id, field, value};
-      return;
-    }
-    if (element[field] === value && field !== 'text') return;
-    const nonce = Date.now() + Math.random();
-    pendingModelEdit = {id, nonce, before: {...element}, timer: null};
-    pendingModelEdit.timer = setTimeout(() =>
-      finishModelEdit({nonce, accepted: false}), 6000);
-    Shiny.setInputValue('studio_property_action', {
-      id, field, value, base_revision: element.revision, nonce
-    }, {priority: 'event'});
+    const localField = field === 'image_width' ? 'width' :
+      field === 'image_height' ? 'height' : field;
+    if (element[localField] === value) return;
+    studioState.update(id, {[localField]: value});
+    drawStudio();
+    updateTextToolbar();
+    studioSync.enqueue(id, element.revision, 'studio_property_action',
+      {field, value}, 'property:' + field);
   }
   function onPropertyControlChange(control, trusted) {
     const controlId = getPropertyInputId(control);
-    if (!controlId || !selected) return;
+    if (!controlId) return;
+    const objectId = controlId === 'el_texto' ?
+      (textPropertyOwner || studioState.selected) : studioState.selected;
+    if (!objectId) return;
     const userGesture = propertyGesture?.id === controlId &&
       Date.now() - propertyGesture.time < 3000;
-    if (!trusted && !userGesture) return;
+    // Shiny may refresh the textarea programmatically while it has focus.
+    // Only a real user event may modify certificate text.
+    if (controlId === 'el_texto' ? !trusted : !trusted && !userGesture) return;
     if (control.type === 'radio' && !control.checked) return;
     const field = propertyFields[controlId];
     let value = control.value;
@@ -951,13 +1042,21 @@
       value = Number(value);
       if (!Number.isFinite(value)) return;
     }
+    if (controlId === 'el_texto' && value === textPropertyValue) return;
+    if (controlId === 'el_texto') textPropertyValue = value;
     // Native and jQuery listeners may see the same change; send it once.
-    const signature = [selected, field, String(value)].join('\0');
+    const signature = [objectId, field, String(value)].join('\0');
     if (lastPropertyEvent?.signature === signature &&
         Date.now() - lastPropertyEvent.time < 75) return;
     lastPropertyEvent = {signature, time: Date.now()};
-    submitPropertyChange(selected, field, value);
+    submitPropertyChange(objectId, field, value);
   }
+  // User input is saved as it is typed, not only on blur. The sync queue
+  // consolidates consecutive text values while keeping other edits ordered.
+  document.addEventListener('input', event => {
+    if (event.target.id === 'el_texto')
+      onPropertyControlChange(event.target, event.isTrusted);
+  }, true);
   document.addEventListener('change', event => {
     onPropertyControlChange(event.target, event.isTrusted);
   }, true);
@@ -974,23 +1073,16 @@
   window.addEventListener('resize', () => {if (!drag) {drawStudio(); applyCanvasZoom();}});
   if (window.Shiny && typeof Shiny.addCustomMessageHandler === 'function') {
     Shiny.addCustomMessageHandler('quipu_studio_render', msg => {
-      if (drag || pendingCommit || pendingModelEdit || inlineEdit || pendingText) deferred = msg;
+      if (drag || studioSync.hasPending() || inlineEdit) deferred = msg;
       else applyStudioMessage(msg);
       isPreviewMode();
     });
-    Shiny.addCustomMessageHandler('quipu_studio_ack', msg => {
-      if (!pendingCommit || msg?.nonce !== pendingCommit.nonce) return;
-      commitCanvasChange(msg?.accepted === true, msg?.state || null);
-    });
-    Shiny.addCustomMessageHandler('quipu_studio_model_ack', finishModelEdit);
+    Shiny.addCustomMessageHandler('quipu_studio_ack', msg => studioSync.acknowledge(msg));
+    Shiny.addCustomMessageHandler('quipu_studio_model_ack', msg => studioSync.acknowledge(msg));
     Shiny.addCustomMessageHandler('quipu_studio_select', id => {
-      selected = id || null;
+      if (studioState.hasDraft(studioState.selected)) return;
+      studioState.selected = id && studioState.get(id) ? id : null;
       updateStudioSelection();
-    });
-    Shiny.addCustomMessageHandler('quipu_studio_text_ack', msg => {
-      if (!pendingText || msg?.nonce !== pendingText.nonce || msg?.id !== pendingText.id) return;
-      if (msg?.state) applyServerState(msg.state, true);
-      commitInlineEdit(msg?.accepted === true, msg?.text || '');
     });
     Shiny.addCustomMessageHandler('quipu_studio_mapping_state', msg => {
       const epoch = Number(msg?.epoch || 0);

@@ -711,5 +711,12 @@
   "errors.app_run_invalid": "run must be TRUE or FALSE.",
   "errors.app_browser_invalid": "launch.browser must be TRUE or FALSE.",
   "errors.app_directory_missing": "The installed Quipu application is incomplete. Reinstall the package.",
-  "ui.static.in_word_settings_check_whether_dxpdf_is_available": "In Word → Settings, check whether dxpdf is available. "
+  "ui.static.in_word_settings_check_whether_dxpdf_is_available": "In Word → Settings, check whether dxpdf is available. ",
+  "ui.certificate.edit_not_saved": "A certificate edit could not be saved.",
+  "ui.certificate.media_source_default": "— Use content or shared marker —",
+  "ui.certificate.value_from": "Value from",
+  "ui.certificate.manual_text_hint": "Manual text. Use Insert dynamic field to link spreadsheet data.",
+  "ui.certificate.dynamic_fields_in_text": "Dynamic fields in this text",
+  "ui.certificate.manual_value": "Manual value",
+  "ui.certificate.shared_marker_hint": "Each text marker has one shared mapping. Fixed text stays unchanged."
 }

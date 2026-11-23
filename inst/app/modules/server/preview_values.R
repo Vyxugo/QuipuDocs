@@ -21,6 +21,14 @@ selected_row <- reactive({
   # is different: it remains assigned and renders as an empty/missing value.
   unassigned_preview_fields <- reactive({
     mm <- field_mapping()
+    if (identical(rv$tipo, "imagen")) {
+      for (id in names(studio_media_sources())) {
+        source <- studio_media_sources()[[id]]
+        if (!source %in% names(rv$datos))
+          mm[[quipu:::.studio_media_field_name(id)]] <-
+            list(origin = "manual", value = "")
+      }
+    }
     names(mm)[vapply(mm, function(m) {
       identical(m$origin, "manual") &&
         !nzchar(trimws(as.character(m$value %||% "")))

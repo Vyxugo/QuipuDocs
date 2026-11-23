@@ -5,8 +5,20 @@ mapped_data <- function(rows = NULL) {
   data <- rv$datos
   if (!is.null(data) && !is.null(rows))
     data <- quipu:::.filter_image_data(data, rows)
-  apply_field_mapping(data, template_fields(), field_mapping(),
-                      language = current_language())
+  fields <- template_fields()
+  mapping <- field_mapping()
+  if (identical(rv$tipo, "imagen")) {
+    media_sources <- studio_media_sources()
+    for (id in names(media_sources)) {
+      field <- quipu:::.studio_media_field_name(id)
+      source <- media_sources[[id]]
+      mapping[[field]] <- if (source %in% names(rv$datos))
+        list(origin = "column", value = source) else
+        list(origin = "manual", value = "")
+      fields <- c(fields, field)
+    }
+  }
+  apply_field_mapping(data, fields, mapping, language = current_language())
 }
 
 apply_document_settings <- function(config) {

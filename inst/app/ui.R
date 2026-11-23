@@ -78,7 +78,9 @@ ui <- .localize_static_ui(bslib::page_navbar(
                      tags$script(src = "quipu-selectors.js?v=dropdowns-1"),
                      tags$script(src = "quipu-ui-i18n.js"),
                      tags$script(src = "quipu-pdf.js"),
-                     tags$script(src = "quipu-studio.js"),
+                     tags$script(src = "quipu-studio-state.js"),
+                     tags$script(src = "quipu-studio-sync.js"),
+                     tags$script(src = "quipu-studio.js?v=sync-1"),
                      tags$script(src = "quipu-data.js"),
                      tags$script(src = "quipu-templates.js")),
 

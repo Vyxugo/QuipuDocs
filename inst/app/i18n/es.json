@@ -711,5 +711,12 @@
   "errors.app_run_invalid": "El argumento run debe ser TRUE o FALSE.",
   "errors.app_browser_invalid": "El argumento launch.browser debe ser TRUE o FALSE.",
   "errors.app_directory_missing": "La aplicación Quipu instalada está incompleta. Reinstala el paquete.",
-  "ui.static.in_word_settings_check_whether_dxpdf_is_available": "En Word → Configuración, comprueba si dxpdf está disponible. "
+  "ui.static.in_word_settings_check_whether_dxpdf_is_available": "En Word → Configuración, comprueba si dxpdf está disponible. ",
+  "ui.certificate.edit_not_saved": "No se pudo guardar un cambio del certificado.",
+  "ui.certificate.media_source_default": "— Usar contenido o marcador compartido —",
+  "ui.certificate.value_from": "Valor de",
+  "ui.certificate.manual_text_hint": "Texto manual. Usa Insertar campo dinámico para vincular datos de la hoja de cálculo.",
+  "ui.certificate.dynamic_fields_in_text": "Campos dinámicos de este texto",
+  "ui.certificate.manual_value": "Valor manual",
+  "ui.certificate.shared_marker_hint": "Cada marcador de texto comparte una asignación. El texto fijo no cambia."
 }

@@ -22,3 +22,34 @@ test_that("Certificate design allows text alignments without changing coordinate
     expect_equal(item$x, 17.5)
   }
 })
+
+test_that("Certificate text layers remain visible in raster previews", {
+  background <- magick::image_blank(600, 400, color = "white")
+  file <- tempfile(fileext = ".png")
+  magick::image_write(background, file)
+
+  for (alignment in c("left", "center", "right", "justify")) {
+    element <- .quipu_element("Visible certificate text", x = 50, y = 50,
+      size = 50, alignment = alignment)
+    layer <- .quipu_internal(".certificate_text_layer")(
+      element, element$text, 600, 400)
+    alpha <- magick::image_data(layer, channels = "rgba")[4L, , ]
+    expect_true(any(as.integer(alpha) > 0L))
+
+    rendered <- quipu::render_certificate(file, list(element))
+    expect_false(identical(magick::image_data(rendered, channels = "rgb"),
+      magick::image_data(background, channels = "rgb")))
+  }
+})
+
+test_that("Automatic text width matches the rendered glyph bounds", {
+  caption <- "Chachapoyas, October 13, 2026"
+  render_layer <- .quipu_internal(".certificate_text_layer")
+  for (alignment in c("left", "center", "right")) {
+    element <- .quipu_element(caption, alignment = alignment, size = 17)
+    layer <- render_layer(element, caption, 1000, 625)
+    box_width <- magick::image_info(layer)$width[[1L]]
+    ink_width <- magick::image_info(magick::image_trim(layer))$width[[1L]]
+    expect_lte(box_width - ink_width, 16)
+  }
+})

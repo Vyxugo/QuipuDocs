@@ -35,6 +35,7 @@
 #' @param image_width,image_height Image box dimensions in percent.
 #' @param image_fit `fit` preserves the full image; `fill` crops it.
 #' @param qr_background QR background color mode.
+#' @param source_column Optional column assigned to this image or QR object.
 #' @param id Stable element identifier; generated when omitted.
 #' @return A certificate element with its own revision number.
 #' @export
@@ -46,7 +47,7 @@ new_certificate_element <- function(text, x = 50, y = 50, size = 24,
                                     image_width = 20, image_height = 25,
                                     image_fit = "fit",
                                     qr_background = "white", id = NULL,
-                                    text_height = 0) {
+                                    text_height = 0, source_column = NULL) {
   if (!is.character(text) || length(text) != 1L || is.na(text) ||
       nchar(text, type = "chars") > 50000L) {
     abort_quipu("errors.design_invalid_text")
@@ -90,13 +91,21 @@ new_certificate_element <- function(text, x = 50, y = 50, size = 24,
       !qr_background %in% c("white", "transparent")) {
     abort_quipu("errors.design_invalid_element")
   }
+  if (!is.null(source_column) &&
+      (!is.character(source_column) || length(source_column) != 1L ||
+       is.na(source_column) || !nzchar(source_column) ||
+       nchar(source_column, type = "chars") > 255L ||
+       !type %in% c("image", "qr"))) {
+    abort_quipu("errors.design_invalid_element")
+  }
   list(id = id, revision = 0L, type = type, text = text,
        x = as.numeric(x), y = as.numeric(y), size = as.numeric(size),
        color = color, alignment = alignment, font = font,
        bold = bold, italic = italic,
        text_width = as.numeric(text_width), text_height = as.numeric(text_height),
        image_width = as.numeric(image_width), image_height = as.numeric(image_height),
-       image_fit = image_fit, qr_background = qr_background)
+       image_fit = image_fit, qr_background = qr_background,
+       source_column = source_column)
 }
 
 .parse_design_element <- function(element) {
@@ -159,13 +168,21 @@ new_certificate_element <- function(text, x = 50, y = 50, size = 24,
   elements
 }
 
-.duplicate_design_element <- function(elements, id) {
+.duplicate_design_element <- function(elements, id, new_id = NULL) {
   index <- .find_design_element_index(elements, id)
   if (is.null(index)) abort_quipu("errors.design_element_not_found")
   copy <- elements[[index]]
-  copy$id <- .new_design_element_id()
-  while (any(vapply(elements, function(item) identical(item$id, copy$id), logical(1)))) {
+  if (!is.null(new_id)) {
+    if (!.is_valid_design_element_id(new_id) ||
+        !is.null(.find_design_element_index(elements, new_id))) {
+      abort_quipu("errors.design_invalid_id")
+    }
+    copy$id <- new_id
+  } else {
     copy$id <- .new_design_element_id()
+    while (!is.null(.find_design_element_index(elements, copy$id))) {
+      copy$id <- .new_design_element_id()
+    }
   }
   copy$revision <- 0L
   copy$x <- min(100, copy$x + 2)

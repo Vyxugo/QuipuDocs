@@ -1,0 +1,159 @@
+--- a/R/certificate_render.R
++++ b/R/certificate_render.R
+@@ -39,10 +39,15 @@
+     element$y / 100 * height - box_height / 2))
+ }
+ 
++.certificate_text_line_height <- function(size) {
++  max(1L, as.integer(ceiling(size * 1.15)))
++}
++
+ .draw_justified_image_text <- function(text, width, size, color, font,
+                                        bold = FALSE, italic = FALSE) {
+   width <- max(4L, as.integer(round(width)))
+-  step <- max(12L, as.integer(ceiling(size * 1.6)))
++  step <- .certificate_text_line_height(size)
++  row_height <- max(step, as.integer(ceiling(size * 1.8)))
+   char_limit <- max(8L, as.integer(floor(width / (size * .5))))
+   paragraphs <- strsplit(text, "\n", fixed = TRUE)[[1L]]
+   if (!length(paragraphs)) paragraphs <- ""
+@@ -56,7 +61,7 @@
+     }
+   }
+   canvas <- magick::image_blank(width,
+-    as.integer(step * length(lines) + max(12, size / 2)), color = "none")
++    as.integer(step * (length(lines) - 1L) + row_height), color = "none")
+   font <- .resolve_image_font(font)
+   weight <- if (bold) 700 else 400
+   style <- if (italic) "italic" else "normal"
+@@ -65,9 +70,9 @@
+     if (exists(word, envir = measures, inherits = FALSE)) {
+       return(get(word, envir = measures, inherits = FALSE))
+     }
+-    sample <- magick::image_blank(max(width, 100L), step + 20L, color = "none")
++    sample <- magick::image_blank(max(width, 100L), row_height, color = "none")
+     sample <- magick::image_annotate(sample, word,
+-      gravity = "northwest", size = size, color = color,
++      gravity = "west", size = size, color = color,
+       font = font, weight = weight, style = style)
+     measured <- magick::image_info(magick::image_trim(sample))$width[[1L]]
+     assign(word, as.numeric(measured), envir = measures)
+@@ -84,15 +89,17 @@
+         remaining > (length(words) - 1L) * gap) {
+       gap <- remaining / (length(words) - 1L)
+     }
++    row <- magick::image_blank(width, row_height, color = "none")
+     offset <- 0
+     for (word_index in seq_along(words)) {
+-      canvas <- magick::image_annotate(canvas, words[[word_index]],
+-        gravity = "northwest",
+-        location = .format_image_offset(offset, (index - 1L) * step),
++      row <- magick::image_annotate(row, words[[word_index]],
++        gravity = "west", location = .format_image_offset(offset, 0),
+         size = size, color = color, font = font,
+         weight = weight, style = style)
+       offset <- offset + widths[[word_index]] + gap
+     }
++    canvas <- magick::image_composite(canvas, row, operator = "over",
++      offset = .format_image_offset(0, (index - 1L) * step))
+   }
+   canvas
+ }
+@@ -116,13 +123,14 @@
+ # Text alignment preserves the center of the object.
+ .certificate_text_layer <- function(element, text, width, height) {
+   font_size <- max(6, element$size * width / 1000)
+-  line_height <- max(12L, as.integer(ceiling(font_size * 1.55)))
++  line_height <- .certificate_text_line_height(font_size)
++  row_height <- max(line_height, as.integer(ceiling(font_size * 1.8)))
+   target_width <- if (element$text_width > 0) {
+     max(2L, round(element$text_width / 100 * width))
+   } else if (identical(element$alignment, "justify")) {
+     max(2L, round(.65 * width))
+   } else {
+-    .certificate_text_auto_width(text, width, line_height, font_size,
++    .certificate_text_auto_width(text, width, row_height, font_size,
+       element$color, element$font, element$bold, element$italic)
+   }
+   if (identical(element$alignment, "justify")) {
+@@ -140,13 +148,14 @@
+       wrapped <- strwrap(paragraph, width = char_limit)
+       if (!length(wrapped)) "" else wrapped
+     }), use.names = FALSE)
+-    content_height <- as.integer(max(1L, length(lines)) * line_height)
++    content_height <- as.integer((max(1L, length(lines)) - 1L) *
++      line_height + row_height)
+     content <- magick::image_blank(target_width, content_height, color = "none")
+     gravity <- switch(element$alignment,
+       left = "west", right = "east", center = "center", "center")
+     for (index in seq_along(lines)) {
+       if (!nzchar(lines[[index]])) next
+-      row <- magick::image_blank(target_width, line_height, color = "none")
++      row <- magick::image_blank(target_width, row_height, color = "none")
+       row <- magick::image_annotate(row, lines[[index]], gravity = gravity,
+         size = font_size, color = element$color,
+         font = .resolve_image_font(element$font),
+--- /dev/null
++++ b/tests/testthat/test-certificate-text-layout.R
+@@ -0,0 +1,37 @@
++test_that("Text line spacing scales with the font size", {
++  spacing <- .quipu_internal(".certificate_text_line_height")
++  for (size in c(6, 17, 24, 42, 80)) {
++    expect_equal(spacing(size), as.integer(ceiling(size * 1.15)))
++  }
++})
++
++test_that("Text line spacing matches the studio without clipping glyphs", {
++  draw <- .quipu_internal(".certificate_text_layer")
++  content <- "Águila, Ñandú gy j\nSegunda línea"
++  for (alignment in c("left", "center", "right", "justify")) {
++    for (bold in c(FALSE, TRUE)) {
++      element <- .quipu_element(content, size = 24, alignment = alignment,
++        bold = bold, text_width = 60)
++      layer <- draw(element, content, 1000, 625)
++      dimensions <- magick::image_info(layer)
++      expect_equal(dimensions$width[[1L]], 600L)
++      expect_equal(dimensions$height[[1L]],
++        as.integer(ceiling(24 * 1.8) + ceiling(24 * 1.15)))
++      alpha <- magick::image_data(layer, channels = "rgba")[4L, , ]
++      expect_true(any(as.integer(alpha) > 0L))
++    }
++  }
++})
++
++test_that("A fixed text box retains its dimensions and center", {
++  draw <- .quipu_internal(".certificate_text_layer")
++  element <- .quipu_element("Chachapoyas, {{fecha}}", size = 17,
++    alignment = "right", text_width = 28, text_height = 10,
++    x = 80, y = 75)
++  layer <- draw(element, "Chachapoyas, October 13, 2026", 1000, 625)
++  dimensions <- magick::image_info(layer)
++  expect_equal(dimensions$width[[1L]], 280L)
++  expect_gte(dimensions$height[[1L]], 63L)
++  expect_equal(element$x, 80)
++  expect_equal(element$y, 75)
++})
+--- /dev/null
++++ b/tests/js/test-studio-typography.cjs
+@@ -0,0 +1,21 @@
++'use strict';
++const assert = require('node:assert/strict');
++const fs = require('node:fs');
++const path = require('node:path');
++
++const base = path.join(__dirname, '../..');
++const css = fs.readFileSync(path.join(base, 'inst/app/www/quipu.css'), 'utf8');
++const renderer = fs.readFileSync(path.join(base, 'R/certificate_render.R'), 'utf8');
++const studio = fs.readFileSync(path.join(base, 'inst/app/www/quipu-studio.js'), 'utf8');
++const studioRule = css.match(/\.qp-studio-object-text\s*\{[^}]*\}/);
++assert.ok(studioRule, 'studio text style must exist');
++const cssHeight = Number(studioRule[0].match(/line-height\s*:\s*([0-9.]+)/)?.[1]);
++const renderHeight = Number(renderer.match(/\.certificate_text_line_height <- function\(size\) \{[^}]*ceiling\(size \* ([0-9.]+)\)/)?.[1]);
++assert.ok(Number.isFinite(cssHeight) && cssHeight > 1);
++assert.equal(renderHeight, cssHeight,
++  'Edit and Preview must use the same relative text line spacing');
++assert.match(renderer, /row_height <- max\(line_height, as.integer\(ceiling\(font_size \* 1\.8\)\)\)/,
++  'Preview must allocate extra glyph space independently of line spacing');
++assert.match(studio, /\(el\.size \|\| 24\) \* stage\.clientWidth \/ 1000/,
++  'studio font size must remain relative to the template width');
++console.log('Quipu certificate typography contracts: OK');

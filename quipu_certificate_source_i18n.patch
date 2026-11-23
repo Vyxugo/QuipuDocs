@@ -1,0 +1,121 @@
+--- a/inst/app/server.R
++++ b/inst/app/server.R
+@@ -300,43 +300,50 @@
+         chosen <- quipu:::.studio_effective_source(
+           fields[[1L]], isolate(rv$studio_sources), cols)
+       if (is.null(chosen) || !chosen %in% cols) chosen <- ""
+-      choices <- c("— Use content or shared marker —" = "",
++      choices <- c(stats::setNames("",
++        t("ui.certificate.media_source_default")),
+         stats::setNames(cols, cols))
+       if (!is.null(context$source_column) && !context$source_column %in% cols)
+         choices <- c(choices, stats::setNames(context$source_column,
+           context$source_column))
+       return(div(class = "qp-studio-source-item",
+         `data-studio-object-id` = context$id,
+-        div(class = "qp-studio-sources-heading", icon("link"), "Data source"),
++        div(class = "qp-studio-sources-heading", icon("link"),
++          t("ui.static.data_source")),
+         if (length(fields))
+           tags$div(class = "qp-studio-source-label",
+             paste0("{{", paste(fields, collapse = ", "), "}}")),
+-        selectInput("studio_media_field", "Value from", choices = choices,
++        selectInput("studio_media_field", t("ui.certificate.value_from"),
++          choices = choices,
+           selected = chosen, width = "100%", selectize = FALSE)))
+     }
+     if (!length(fields))
+       return(p(class = "text-muted small",
+-        "Manual text. Use Insert dynamic field to link spreadsheet data."))
++        t("ui.certificate.manual_text_hint")))
+     options <- column_choices(cols)
+     tagList(
+       div(class = "qp-studio-sources-heading", icon("link"),
+-        if (identical(context$type, "text")) "Dynamic fields in this text" else "Data source"),
++        if (identical(context$type, "text"))
++          t("ui.certificate.dynamic_fields_in_text") else
++          t("ui.static.data_source")),
+       lapply(fields, function(field) {
+         chosen <- quipu:::.studio_effective_source(
+           field, isolate(rv$studio_sources), cols)
+         if (!chosen %in% unname(options)) chosen <- SOURCE_MANUAL
+         div(class = "qp-studio-source-item",
+           tags$div(class = "qp-studio-source-label", paste0("{{", field, "}}")),
+-          selectInput(paste0("studio_src_", field), "Value from", choices = options,
++          selectInput(paste0("studio_src_", field), t("ui.certificate.value_from"),
++                      choices = options,
+                       selected = chosen, width = "100%", selectize = FALSE),
+           conditionalPanel(sprintf("input[%s] == %s",
+               as.character(jsonlite::toJSON(paste0("studio_src_", field), auto_unbox = TRUE)),
+               as.character(jsonlite::toJSON(SOURCE_MANUAL, auto_unbox = TRUE))),
+-            textInput(paste0("studio_man_", field), "Manual value",
++            textInput(paste0("studio_man_", field),
++              t("ui.certificate.manual_value"),
+               value = isolate(rv$studio_manuals[[field]]) %||% "", width = "100%")))
+       }),
+       if (length(fields) > 1L) p(class = "text-muted small",
+-        "Each text marker has one shared mapping. Fixed text stays unchanged."))
++        t("ui.certificate.shared_marker_hint")))
+   })
+ 
+   observeEvent(rv$selected_element_id, {
+--- a/inst/app/i18n/en.json
++++ b/inst/app/i18n/en.json
+@@ -712,5 +712,11 @@
+   "errors.app_browser_invalid": "launch.browser must be TRUE or FALSE.",
+   "errors.app_directory_missing": "The installed Quipu application is incomplete. Reinstall the package.",
+   "ui.static.in_word_settings_check_whether_dxpdf_is_available": "In Word → Settings, check whether dxpdf is available. ",
+-  "ui.certificate.edit_not_saved": "A certificate edit could not be saved."
++  "ui.certificate.edit_not_saved": "A certificate edit could not be saved.",
++  "ui.certificate.media_source_default": "— Use content or shared marker —",
++  "ui.certificate.value_from": "Value from",
++  "ui.certificate.manual_text_hint": "Manual text. Use Insert dynamic field to link spreadsheet data.",
++  "ui.certificate.dynamic_fields_in_text": "Dynamic fields in this text",
++  "ui.certificate.manual_value": "Manual value",
++  "ui.certificate.shared_marker_hint": "Each text marker has one shared mapping. Fixed text stays unchanged."
+ }
+--- a/inst/app/i18n/es.json
++++ b/inst/app/i18n/es.json
+@@ -712,5 +712,11 @@
+   "errors.app_browser_invalid": "El argumento launch.browser debe ser TRUE o FALSE.",
+   "errors.app_directory_missing": "La aplicación Quipu instalada está incompleta. Reinstala el paquete.",
+   "ui.static.in_word_settings_check_whether_dxpdf_is_available": "En Word → Configuración, comprueba si dxpdf está disponible. ",
+-  "ui.certificate.edit_not_saved": "No se pudo guardar un cambio del certificado."
++  "ui.certificate.edit_not_saved": "No se pudo guardar un cambio del certificado.",
++  "ui.certificate.media_source_default": "— Usar contenido o marcador compartido —",
++  "ui.certificate.value_from": "Valor de",
++  "ui.certificate.manual_text_hint": "Texto manual. Usa Insertar campo dinámico para vincular datos de la hoja de cálculo.",
++  "ui.certificate.dynamic_fields_in_text": "Campos dinámicos de este texto",
++  "ui.certificate.manual_value": "Valor manual",
++  "ui.certificate.shared_marker_hint": "Cada marcador de texto comparte una asignación. El texto fijo no cambia."
+ }
+--- /dev/null
++++ b/tests/js/test-certificate-source-i18n.cjs
+@@ -0,0 +1,27 @@
++'use strict';
++const assert = require('node:assert/strict');
++const fs = require('node:fs');
++const path = require('node:path');
++
++const root = path.resolve(__dirname, '../../');
++const catalog = language => JSON.parse(fs.readFileSync(
++  path.join(root, 'inst/app/i18n', `${language}.json`), 'utf8'));
++const english = catalog('en');
++const spanish = catalog('es');
++const server = fs.readFileSync(path.join(root, 'inst/app/server.R'), 'utf8');
++const keys = [
++  'ui.certificate.media_source_default',
++  'ui.certificate.value_from',
++  'ui.certificate.manual_text_hint',
++  'ui.certificate.dynamic_fields_in_text',
++  'ui.certificate.manual_value',
++  'ui.certificate.shared_marker_hint',
++  'ui.static.data_source'
++];
++for (const key of keys) {
++  assert.ok(typeof english[key] === 'string' && english[key].trim(), key);
++  assert.ok(typeof spanish[key] === 'string' && spanish[key].trim(), key);
++  assert.ok(server.includes(`t("${key}")`), `${key} must be localized in R`);
++}
++assert.deepEqual(Object.keys(english).sort(), Object.keys(spanish).sort());
++console.log('Certificate source translations: OK');

@@ -116,6 +116,18 @@ server <- function(input, output, session) {
   load_server_module("field_rendering")
   load_server_module("mapping_ui")
 
+  # Per-object media sources.
+  studio_media_sources <- reactiveVal(list())
+  observeEvent(rv$elementos, {
+    media <- Filter(function(e) e$type %in% c("image", "qr") &&
+      is.character(e$source_column) && length(e$source_column) == 1L &&
+      nzchar(e$source_column), rv$elementos)
+    sources <- stats::setNames(lapply(media, `[[`, "source_column"),
+      vapply(media, `[[`, character(1), "id"))
+    if (!identical(sources, isolate(studio_media_sources())))
+      studio_media_sources(sources)
+  }, ignoreNULL = FALSE)
+
   observeEvent(rv$datos, {
     cp <- template_fields(); cols <- names(rv$datos)
     ch <- column_choices(cols)
@@ -132,8 +144,7 @@ server <- function(input, output, session) {
     }, error = function(e) NULL)
   }, ignoreNULL = FALSE)
 
-  # Each image-certificate marker has one authoritative source, shared by all
-  # objects referencing it. Data and Properties are views of the same mapping.
+  # Shared mappings for text markers and legacy media.
   observe({
     if (!identical(rv$tipo, "imagen") || is.null(rv$plantilla)) return()
     cp <- template_fields()
@@ -266,14 +277,14 @@ server <- function(input, output, session) {
     }
   })
 
-  # Changing size or position never reconstructs the Source dropdowns.
-  # Only the selected object's identity, type or marker names do.
+  # Source controls follow the selected object.
   studio_field_context <- reactiveVal(list(id = NULL, fields = character(), type = NULL))
   observe({
     i <- selected_element_index()
     e <- if (is.null(i)) NULL else rv$elementos[[i]]
     context <- list(id = e$id %||% NULL,
-      fields = quipu:::.studio_element_fields(e), type = e$type %||% NULL)
+      fields = quipu:::.studio_element_fields(e), type = e$type %||% NULL,
+      source_column = e$source_column %||% NULL)
     if (!identical(context, isolate(studio_field_context())))
       studio_field_context(context)
   })
@@ -283,47 +294,56 @@ server <- function(input, output, session) {
     if (is.null(context$id)) return(NULL)
     fields <- context$fields
     cols <- names(rv$datos)
-    if (!length(fields)) {
-      if (context$type %in% c("qr", "image")) return(tagList(
-        selectInput("studio_media_field", "Data source", choices = c(
-          "— Use literal content above —" = "", stats::setNames(cols, cols)),
-          selected = "", width = "100%", selectize = FALSE),
-        p(class = "text-muted small", "Choose a column to create a linked field.")))
-      return(p(class = "text-muted small",
-        "Manual text. Use Insert dynamic field to link spreadsheet data."))
+    if (context$type %in% c("qr", "image")) {
+      chosen <- context$source_column
+      if (is.null(chosen) && length(fields) == 1L)
+        chosen <- quipu:::.studio_effective_source(
+          fields[[1L]], isolate(rv$studio_sources), cols)
+      if (is.null(chosen) || !chosen %in% cols) chosen <- ""
+      choices <- c(stats::setNames("",
+        t("ui.certificate.media_source_default")),
+        stats::setNames(cols, cols))
+      if (!is.null(context$source_column) && !context$source_column %in% cols)
+        choices <- c(choices, stats::setNames(context$source_column,
+          context$source_column))
+      return(div(class = "qp-studio-source-item",
+        `data-studio-object-id` = context$id,
+        div(class = "qp-studio-sources-heading", icon("link"),
+          t("ui.static.data_source")),
+        if (length(fields))
+          tags$div(class = "qp-studio-source-label",
+            paste0("{{", paste(fields, collapse = ", "), "}}")),
+        selectInput("studio_media_field", t("ui.certificate.value_from"),
+          choices = choices,
+          selected = chosen, width = "100%", selectize = FALSE)))
     }
+    if (!length(fields))
+      return(p(class = "text-muted small",
+        t("ui.certificate.manual_text_hint")))
     options <- column_choices(cols)
     tagList(
       div(class = "qp-studio-sources-heading", icon("link"),
-        if (identical(context$type, "text")) "Dynamic fields in this text" else "Data source"),
+        if (identical(context$type, "text"))
+          t("ui.certificate.dynamic_fields_in_text") else
+          t("ui.static.data_source")),
       lapply(fields, function(field) {
         chosen <- quipu:::.studio_effective_source(
           field, isolate(rv$studio_sources), cols)
         if (!chosen %in% unname(options)) chosen <- SOURCE_MANUAL
         div(class = "qp-studio-source-item",
           tags$div(class = "qp-studio-source-label", paste0("{{", field, "}}")),
-          selectInput(paste0("studio_src_", field), "Value from", choices = options,
+          selectInput(paste0("studio_src_", field), t("ui.certificate.value_from"),
+                      choices = options,
                       selected = chosen, width = "100%", selectize = FALSE),
           conditionalPanel(sprintf("input[%s] == %s",
               as.character(jsonlite::toJSON(paste0("studio_src_", field), auto_unbox = TRUE)),
               as.character(jsonlite::toJSON(SOURCE_MANUAL, auto_unbox = TRUE))),
-            textInput(paste0("studio_man_", field), "Manual value",
+            textInput(paste0("studio_man_", field),
+              t("ui.certificate.manual_value"),
               value = isolate(rv$studio_manuals[[field]]) %||% "", width = "100%")))
       }),
       if (length(fields) > 1L) p(class = "text-muted small",
-        "Each marker has one mapping shared by all objects. Fixed text stays unchanged."))
-  })
-
-  observeEvent(input$studio_media_action, {
-    a <- input$studio_media_action
-    if (!identical(rv$tipo, "imagen") || !is.list(a) ||
-        !is.character(a$id) || !is.character(a$field) ||
-        length(a$id) != 1L || length(a$field) != 1L ||
-        !a$field %in% names(rv$datos)) return()
-    i <- quipu:::.find_design_element_index(rv$elementos, a$id)
-    if (is.null(i) || !rv$elementos[[i]]$type %in% c("qr", "image")) return()
-    rv$elementos <- quipu:::.update_design_element(rv$elementos,
-      a$id, list(text = paste0("{{", a$field, "}}")))
+        t("ui.certificate.shared_marker_hint")))
   })
 
   observeEvent(rv$selected_element_id, {
@@ -371,14 +391,21 @@ server <- function(input, output, session) {
     if (is.null(index)) return()
     allowed <- c("type", "text", "x", "y", "size", "text_width",
                  "text_height", "image_width", "image_height",
-                 "image_fit", "qr_background", "color")
+                 "image_fit", "qr_background", "color", "source_column")
     if (!action$field %in% allowed) return()
     value <- action$value
     if (action$field %in% c("x", "y", "size", "text_width", "text_height",
                            "image_width", "image_height")) {
       if (!is.numeric(value) || length(value) != 1L || !is.finite(value)) return()
     } else if (!is.character(value) || length(value) != 1L || is.na(value)) return()
+    if (identical(action$field, "source_column")) {
+      if (!rv$elementos[[index]]$type %in% c("image", "qr") ||
+          (nzchar(value) && !value %in% names(rv$datos))) return()
+      value <- if (nzchar(value)) value else NULL
+    }
     changes <- stats::setNames(list(value), action$field)
+    if (identical(action$field, "type") && identical(value, "text"))
+      changes["source_column"] <- list(NULL)
     updated <- tryCatch(quipu:::.update_design_element(
       rv$elementos, action$id, changes,
       expected_revision = action$base_revision), error = function(error) error)
@@ -394,8 +421,8 @@ server <- function(input, output, session) {
     if (!is.list(a)) return()
     accepted <- FALSE
     authoritative_state <- NULL
-    # Even an invalid/rejected operation must release the browser's pending
-    # geometry lock. Otherwise later renders remain deferred indefinitely.
+    # Confirm every geometry edit, including rejected revisions, so the
+    # browser can retry without losing newer local changes.
     if (identical(a$kind, "move") || identical(a$kind, "resize")) {
       nonce <- a$nonce
       object_id <- a$id
@@ -416,6 +443,7 @@ server <- function(input, output, session) {
     if (!is.character(a$id) || length(a$id) != 1L) return()
     i <- quipu:::.find_design_element_index(rv$elementos, a$id)
     if (is.null(i) || !identical(rv$tipo, "imagen")) return()
+    authoritative_state <- rv$elementos[[i]]
     if (identical(a$kind, "select")) {
       rv$studio_deselected <- FALSE
       if (!identical(rv$selected_element_id, a$id)) rv$selected_element_id <- a$id
@@ -427,7 +455,10 @@ server <- function(input, output, session) {
     updated <- tryCatch(quipu:::.update_design_element(
       rv$elementos, a$id, changes,
       expected_revision = a$base_revision), error = function(e) e)
-    if (inherits(updated, "error")) {notify_user(updated); return()}
+    if (inherits(updated, "error")) {
+      if (is.null(a$nonce)) notify_user(updated)
+      return()
+    }
     rv$elementos <- updated
     authoritative_state <- updated[[i]]
     if (!is.null(changes$x)) {
@@ -444,6 +475,11 @@ server <- function(input, output, session) {
       updateSliderInput(session, "el_image_height", value = changes$image_height)
     }
     accepted <- TRUE
+  })
+
+  observeEvent(input$studio_sync_error, {
+    if (identical(rv$tipo, "imagen"))
+      notify_user(t("ui.certificate.edit_not_saved"))
   })
 
   # Acciones de los objetos del certificado

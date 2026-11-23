@@ -1,5 +1,67 @@
 # Certificate object operations
 
+# Browser object actions carry immutable IDs and share the edit revision queue.
+observeEvent(input$studio_object_action, {
+  action <- input$studio_object_action
+  if (!identical(rv$tipo, "imagen") || !is.list(action) ||
+      !is.character(action$id) || length(action$id) != 1L ||
+      !is.character(action$kind) || length(action$kind) != 1L ||
+      is.null(action$nonce)) return()
+  id <- action$id
+  nonce <- action$nonce
+  accepted <- FALSE
+  state <- NULL
+  created <- NULL
+  on.exit(session$onFlushed(function() session$sendCustomMessage(
+    "quipu_studio_model_ack", list(id = id, nonce = nonce,
+      accepted = accepted, state = state, created = created,
+      removed = accepted && identical(action$kind, "delete"))), once = TRUE), add = TRUE)
+
+  if (identical(action$kind, "create")) {
+    if (!quipu:::.is_valid_design_element_id(id) ||
+        !is.null(quipu:::.find_design_element_index(rv$elementos, id)) ||
+        !is.character(action$type) || length(action$type) != 1L ||
+        !action$type %in% c("text", "qr", "image")) return()
+    element <- switch(action$type,
+      text = new_certificate_element(t("ui.certificate.new_text"), 50, 50, 24, id = id),
+      qr = new_certificate_element("{{enlace}}", 85, 80, 110, type = "qr", id = id),
+      image = new_certificate_element("{{imagen}}", 75, 50,
+        type = "image", image_width = 20, image_height = 25, id = id))
+    rv$elementos <- c(rv$elementos, list(element))
+    rv$selected_element_id <- id
+    state <- element
+    accepted <- TRUE
+    return()
+  }
+
+  index <- quipu:::.find_design_element_index(rv$elementos, id)
+  if (is.null(index)) return()
+  original <- rv$elementos[[index]]
+  state <- original
+  if (!quipu:::.design_scalar_number(action$base_revision, 0, 2147483646) ||
+      action$base_revision != original$revision) return()
+
+  if (identical(action$kind, "duplicate")) {
+    new_id <- action$new_id
+    if (!quipu:::.is_valid_design_element_id(new_id) ||
+        !is.null(quipu:::.find_design_element_index(rv$elementos, new_id))) return()
+    updated <- quipu:::.duplicate_design_element(rv$elementos, id, new_id)
+    rv$elementos <- updated
+    created <- updated[[index + 1L]]
+    rv$selected_element_id <- new_id
+    accepted <- TRUE
+  } else if (identical(action$kind, "delete")) {
+    rv$elementos <- quipu:::.remove_design_element(rv$elementos, id)
+    rv$selected_element_id <- if (length(rv$elementos))
+      rv$elementos[[min(index, length(rv$elementos))]]$id else NULL
+    # The removed object has no authoritative state, but the coordinator
+    # still needs a final revision to acknowledge the deletion.
+    state <- list(id = id, revision = original$revision + 1L)
+    accepted <- TRUE
+  }
+})
+
+
 add_certificate_element <- function(elemento) {
     rv$selected_element_id <- elemento$id
     rv$elementos <- c(rv$elementos, list(elemento))

@@ -1,0 +1,49 @@
+--- a/R/certificate_render.R
++++ b/R/certificate_render.R
+@@ -140,8 +140,8 @@
+         font = .resolve_image_font(element$font),
+         weight = if (element$bold) 700 else 400,
+         style = if (element$italic) "italic" else "normal")
+-      content <- magick::image_composite(content, row, offset =
+-        .format_image_offset(0, (index - 1L) * line_height))
++      content <- magick::image_composite(content, row, operator = "over",
++        offset = .format_image_offset(0, (index - 1L) * line_height))
+     }
+   }
+   target_height <- if (element$text_height > 0) {
+@@ -149,8 +149,8 @@
+   } else content_height
+   target_height <- max(2L, as.integer(target_height))
+   box <- magick::image_blank(target_width, target_height, color = "none")
+-  magick::image_composite(box, content, offset =
+-    .format_image_offset(0, (target_height - content_height) / 2))
++  magick::image_composite(box, content, operator = "over",
++    offset = .format_image_offset(0, (target_height - content_height) / 2))
+ }
+ 
+ #' Render a certificate as an image
+--- a/tests/testthat/test-certificate-rendering.R
++++ b/tests/testthat/test-certificate-rendering.R
+@@ -22,3 +22,22 @@
+     expect_equal(item$x, 17.5)
+   }
+ })
++
++test_that("Certificate text layers remain visible in raster previews", {
++  background <- magick::image_blank(600, 400, color = "white")
++  file <- tempfile(fileext = ".png")
++  magick::image_write(background, file)
++
++  for (alignment in c("left", "center", "right", "justify")) {
++    element <- .quipu_element("Visible certificate text", x = 50, y = 50,
++      size = 50, alignment = alignment)
++    layer <- .quipu_internal(".certificate_text_layer")(
++      element, element$text, 600, 400)
++    alpha <- magick::image_data(layer, channels = "rgba")[4L, , ]
++    expect_true(any(as.integer(alpha) > 0L))
++
++    rendered <- quipu::render_certificate(file, list(element))
++    expect_false(identical(magick::image_data(rendered, channels = "rgb"),
++      magick::image_data(background, channels = "rgb")))
++  }
++})
