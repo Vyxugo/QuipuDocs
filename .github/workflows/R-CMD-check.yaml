@@ -2,7 +2,7 @@ name: R CMD check
 
 on:
   push:
-    branches: [main, develop]
+    branches: [quipu, main, develop]
   pull_request:
   workflow_dispatch:
 
@@ -17,6 +17,8 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
+    env:
+      R_KEEP_PKG_SOURCE: yes
     steps:
       - uses: actions/checkout@v4
       - uses: r-lib/actions/setup-r@v2

@@ -1,38 +1,37 @@
 ---
-title: "Aplicación Quipu (Shiny)"
+title: "Using the Quipu Shiny app"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{Aplicación Quipu (Shiny)}
+  %\VignetteIndexEntry{Using the Quipu Shiny app}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
 
-```{r, include=FALSE}
+```{r setup, include=FALSE}
 knitr::opts_chunk$set(eval = FALSE, collapse = TRUE, comment = "#>")
 ```
 
-## Abrir Quipu
+Open the package application locally:
 
 ```{r}
 library(quipu)
 quipu()
 ```
 
-Quipu utiliza la interfaz Shiny con las pestañas **DATA**, **TEMPLATE & GENERATE** y **HELP**.
+The interface provides a data workflow and document-generation areas for Word templates and certificates.
 
-## DATA
+## Language
 
-Importa una tabla de Excel, CSV o Google Sheets, pega celdas o introduce registros manuales. Revisa las columnas y selecciona la hoja cuando corresponda. Esta etapa puede omitirse para determinados documentos individuales que utilizan valores manuales.
+Use the interface language selector to choose English or Spanish. This changes user-visible labels and supported diagnostics without renaming internal data columns or template markers.
 
-## TEMPLATE & GENERATE
+## Data
 
-- **Word:** importa una plantilla `.docx` con campos como `{{nombre}}` y vincúlalos a columnas, fechas o valores manuales. Los campos pueden contener texto, imágenes compatibles o códigos QR.
-- **Certificate:** prepara una composición visual sobre una imagen de fondo; puedes colocar texto, imágenes y QR.
+Import a compatible Excel/CSV source, paste tabular data, or add manual records. Google Sheets requires appropriate user authorization and OAuth configuration.
 
-Revisa la previsualización, configura el formato y genera los archivos. Word admite DOCX/PDF; Certificate admite PNG/JPG/PDF. El DPI para certificados es editable y empieza en 300.
+## Word and certificates
 
-## Ayuda y límites conocidos
+A Word template can contain double-brace fields such as `{{name}}`. In certificate mode, choose a background and place text, image or QR objects on the canvas.
 
-La conversión PDF de Word requiere **dxpdf** en Python. Los vínculos de imagen de Google Drive deben proporcionar acceso adecuado; las imágenes `CellImage` nativas, flotantes y fórmulas `=IMAGE(...)` en Google Sheets no forman parte del flujo de imágenes soportado.
+## Limitations
 
-La ejecución local no necesita un servidor remoto para procesar documentos locales. Las integraciones de Google y los recursos remotos requieren red.
+DOCX to PDF requires dxpdf. The editor's interactive synchronization and all integrations still require final RStudio tests after reconstruction.

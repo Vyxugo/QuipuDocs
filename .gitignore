@@ -1,26 +1,27 @@
-# Sesiones y configuraciones privadas de R/RStudio
+# Local R and RStudio state
 .Rproj.user/
 .Rhistory
 .RData
 .Ruserdata
+
+# Private environment and deployment settings
 .Renviron
 .env
 .env.*
 !.env.example
+rsconnect/
 
-# Paquetes compilados, documentación temporal y pruebas
+# Build products and generated documentation
 inst/doc/
 *.tar.gz
 *.Rcheck/
 .Rcheck/
-.Rproj.user/
 .Rbuildignore.bak
 
-# Archivos temporales habituales
+# Temporary files
 .DS_Store
 Thumbs.db
 *.swp
 *.tmp
 
-# IMPORTANTE: docs/ debe versionarse para GitHub Pages.
-# No añadir docs/ a este archivo.
+# Keep docs/ tracked for GitHub Pages.

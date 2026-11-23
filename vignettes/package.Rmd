@@ -1,38 +1,37 @@
 ---
-title: "Quipu: introducción al paquete"
+title: "Introduction to Quipu"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{Quipu: introducción al paquete}
+  %\VignetteIndexEntry{Introduction to Quipu}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
 
-```{r, include=FALSE}
+```{r setup, include=FALSE}
 knitr::opts_chunk$set(eval = FALSE, collapse = TRUE, comment = "#>")
 ```
 
-**Quipu** es un paquete de R y una aplicación Shiny local para generar documentos y certificados desde tablas de datos. Permite crear un resultado por fila y descargar documentos agrupados.
+Quipu is an R package and local Shiny application for generating Word documents and certificates from tabular data. The project is inspired by Andean khipu systems of recording information with cords and knots; it is **not** a reproduction of those historic systems.
 
-## Flujo de trabajo
-
-1. **DATA:** importa Excel, CSV, Google Sheets o introduce valores manualmente.
-2. **TEMPLATE & GENERATE:** usa un DOCX con `{{campos}}` o una imagen de fondo para certificados.
-3. **PREVIEW / EXPORT:** revisa la salida y genera DOCX, PDF, PNG o JPG según el editor.
+## Launch the application
 
 ```{r}
 library(quipu)
 quipu()
 ```
 
-La ejecución se realiza en tu equipo. Las fuentes de Google Sheets y las imágenes remotas pueden requerir Internet. La conversión de Word a PDF utiliza **dxpdf** instalado en Python, no Microsoft Word ni LibreOffice como motores de conversión.
+## Typical workflow
 
-## Ejemplos del paquete
+Import data, choose a template, map fields and preview the result before batch generation. Available sources include compatible Excel/CSV files, manually entered values and authorized Google Sheets.
+
+## Examples
 
 ```{r}
-ej <- quipu_ejemplos()
-list.files(ej)
+quipu_examples()
 ```
 
-Los datos, documentos y fondos de ejemplo pueden utilizarse para probar el flujo. Para instrucciones paso a paso, consulta las guías `word`, `certificates`, `qr` y `app` incluidas con el paquete.
+The sample files are installed in `inst/templates/`. The public API uses English function names; the Shiny interface is designed to switch between English and Spanish.
 
-> **Estado del proyecto:** la persistencia de proyectos `.qip`, los catálogos multipágina y la distribución en un instalador de escritorio son funciones planificadas; no están disponibles en esta versión.
+## Development status
+
+Quipu is under active reconstruction. Tests and some integrations must be validated in RStudio before production use.

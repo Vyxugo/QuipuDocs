@@ -1,37 +1,104 @@
-# Interfaz de la aplicación Shiny
+# Quipu application UI and static translation bindings.
 
 source(file.path(system.file("app", package = "quipu"),
-                 "modulos", "componentes_ui.R"), local = TRUE)
+                 "modules", "ui_components.R"), local = TRUE)
 
-ui <- bslib::page_navbar(
+# Tag static labels with stable localization keys without changing Shiny IDs.
+.ui_static_translation_map <- local({
+  catalog_path <- system.file("app", "i18n", "en.json", package = "quipu")
+  if (!nzchar(catalog_path)) {
+    catalog_path <- file.path("inst", "app", "i18n", "en.json")
+  }
+  if (!file.exists(catalog_path)) {
+    stop("Quipu English translation catalogue is missing.", call. = FALSE)
+  }
+  catalog <- jsonlite::fromJSON(catalog_path)
+  entries <- catalog[startsWith(names(catalog), "ui.static.")]
+  stats::setNames(names(entries), unlist(entries, use.names = FALSE))
+})
+
+# Return NULL for visible text without a translation key.
+.ui_static_key <- function(text) {
+  if (!(text %in% names(.ui_static_translation_map))) return(NULL)
+  unname(.ui_static_translation_map[[text]])
+}
+
+.localize_static_ui <- function(node) {
+  if (inherits(node, "shiny.tag")) {
+    if (!is.null(node$name) && node$name %in% c("script", "style")) return(node)
+    for (attribute in c("title", "aria-label", "placeholder")) {
+      value <- node$attribs[[attribute]]
+      if (is.character(value) && length(value) == 1L && !is.na(value)) {
+        key <- .ui_static_key(value)
+        if (!is.null(key)) {
+          node$attribs[[paste0("data-quipu-i18n-", attribute)]] <- key
+        }
+      }
+    }
+    for (index in seq_along(node$children)) {
+      child <- node$children[[index]]
+      if (is.null(child)) next
+      if (is.character(child) && length(child) == 1L && !is.na(child)) {
+        key <- .ui_static_key(child)
+        if (!is.null(key)) {
+          if (!is.null(node$name) &&
+              node$name %in% c("option", "textarea", "title")) {
+            node$attribs[["data-quipu-i18n"]] <- key
+          } else if (length(node$children) == 1L) {
+            node$attribs[["data-quipu-i18n"]] <- key
+          } else {
+            node$children[[index]] <- shiny::tags$span(
+              `data-quipu-i18n` = key, child)
+          }
+        }
+      } else {
+        node$children[[index]] <- .localize_static_ui(child)
+      }
+    }
+    return(node)
+  }
+  if (is.null(node)) return(NULL)
+  if (is.list(node)) {
+    result <- lapply(node, .localize_static_ui)
+    attributes(result) <- attributes(node)
+    return(result)
+  }
+  node
+}
+
+ui <- .localize_static_ui(bslib::page_navbar(
   title = tags$span(class = "marca", tags$img(src = "quipu.png", height = 29, class = "me-2 qp-logo", alt = ""), "QUIPU"),
-  id = "nav", theme = tema, fillable = FALSE, window_title = "Quipu",
+  id = "nav", theme = quipu_theme, fillable = FALSE, window_title = "Quipu",
   header = tags$head(
     tags$link(rel = "icon", type = "image/png", href = "quipu.png"),
     tags$meta(name = "theme-color", content = "#286A8A"),
-    tags$link(rel = "stylesheet", href = "quipu.css"),
-                     tags$script(src = "quipu.js"),
+    tags$link(rel = "stylesheet", href = "quipu.css?v=language-picker-3"),
+                     tags$script(src = "quipu.js?v=language-menu-3"),
+                     tags$script(src = "quipu-language.js?v=picker-1"),
+                     tags$script(src = "quipu-selectors.js?v=dropdowns-1"),
+                     tags$script(src = "quipu-ui-i18n.js"),
                      tags$script(src = "quipu-pdf.js"),
                      tags$script(src = "quipu-studio.js"),
                      tags$script(src = "quipu-data.js"),
                      tags$script(src = "quipu-templates.js")),
 
-  # Datos: mantener IDs Shiny y mostrar la tabla como área principal.
-  bslib::nav_panel(tagList(icono_quipu("database"), "Data"), value = "data",
-    div(class = "ch-data-page qp-data-page",
+  # Keep the main workspaces next to the Quipu brand.
+  # Keep existing input IDs to preserve server and browser event bindings.
+  bslib::nav_panel(tagList(quipu_icon("database"), "Data"), value = "data",
+    div(class = "qp-data-page qp-data-page",
       bslib::layout_columns(col_widths = c(3, 9),
-        bslib::card(class = "ch-data-import qp-data-import",
-          titulo_quipu("database", "Data source"),
+        bslib::card(class = "qp-data-import qp-data-import",
+          quipu_card_title("database", "Data source"),
           p(class = "qp-data-caption", "Choose a source, then load its records."),
-          div(class = "ch-data-sources qp-data-source-picker",
+          div(class = "qp-data-sources qp-data-source-picker",
             radioButtons("origen", "Source", c("Excel / CSV" = "archivo",
               "Google Sheets" = "google", "Paste" = "pegar", "Manual" = "manual"),
               inline = TRUE)),
-          div(class = "ch-data-source-fields",
+          div(class = "qp-data-source-fields",
             conditionalPanel("input.origen == 'archivo'",
               div(class = "qp-data-upload", id = "qp_data_upload",
                 div(class = "qp-data-field-heading",
-                  icono_quipu("file-spreadsheet"),
+                  quipu_icon("file-spreadsheet"),
                   tags$span("Excel / CSV / TSV")),
                 fileInput("archivo", NULL, accept = c(".xlsx", ".xls", ".csv", ".tsv"),
                   buttonLabel = "Choose file", placeholder = ""),
@@ -40,18 +107,18 @@ ui <- bslib::page_navbar(
             conditionalPanel("input.origen == 'google'",
               div(class = "qp-data-google-card",
                 div(class = "qp-data-field-heading",
-                  icono_quipu("link"), tags$span("Google Sheets")),
+                  quipu_icon("link"), tags$span("Google Sheets")),
                 textInput("url", "Google Sheets URL",
                   placeholder = "https://docs.google.com/spreadsheets/d/..."),
                 uiOutput("google_login_ui"),
-                tags$small(class = "ch-data-google-note",
-                  title = "Use public direct HTTPS image URLs or shared Google Drive file links (Anyone with the link, Viewer). Native cell images and IMAGE() formulas are not supported.",
-                  icono_quipu("info"),
-                  " Images: direct HTTPS URLs or public Google Drive file links."))),
+                tags$small(class = "qp-data-google-note",
+                  title = "Public HTTPS images and shared Google Drive files are supported. Native cell images and IMAGE() formulas require the Google Apps Script bridge.",
+                  quipu_icon("info"),
+                  " Images: HTTPS URLs, shared Drive files or connected Sheets cell images."))),
             conditionalPanel("input.origen == 'pegar'",
               div(class = "qp-data-paste-card",
                 div(class = "qp-data-field-heading",
-                  icono_quipu("clipboard-paste"), tags$span("Paste data")),
+                  quipu_icon("clipboard-paste"), tags$span("Paste data")),
                 textAreaInput("pegado", "Paste cells with column headings", rows = 5))),
             conditionalPanel("input.origen == 'archivo' || input.origen == 'google'",
               div(class = "qp-data-sheet-input",
@@ -59,30 +126,30 @@ ui <- bslib::page_navbar(
             conditionalPanel("input.origen == 'manual'",
               div(class = "qp-data-manual-card",
                 div(class = "qp-data-field-heading",
-                  icono_quipu("table-2"), tags$span("Manual table")),
+                  quipu_icon("table-2"), tags$span("Manual table")),
                 textInput("man_cols", "Columns (separated by commas)", value = "name, position"),
-                div(class = "ch-data-manual-actions",
-                  verde("man_crear", "Create table"),
-                  verde("man_campos", "Use template fields"),
-                  verde("man_fila_add", "+ Add row"),
+                div(class = "qp-data-manual-actions",
+                  primary_action_button("man_crear", "Create table"),
+                  primary_action_button("man_campos", "Use template fields"),
+                  primary_action_button("man_fila_add", "+ Add row"),
                   actionButton("man_fila_del", "Remove rows", class = "btn-outline-danger btn-sm")),
                 tags$small(class = "qp-data-help", "Double-click a cell to edit.")))),
-          div(class = "ch-data-load-actions qp-data-load-actions",
+          div(class = "qp-data-load-actions qp-data-load-actions",
             actionButton("cargar", textOutput("txt_cargar", inline = TRUE),
               class = "btn-primary", width = "100%"),
             uiOutput("datos_error")),
-          tags$details(class = "ch-data-examples",
-            tags$summary(icono_quipu("flask-conical"), " Try example data"),
-            div(class = "ch-data-example-buttons",
-              verde("ej_oficios", "Word example"),
-              verde("ej_certs", "Certificate example")))
+          tags$details(class = "qp-data-examples",
+            tags$summary(quipu_icon("flask-conical"), " Try example data"),
+            div(class = "qp-data-example-buttons",
+              primary_action_button("ej_oficios", "Word example"),
+              primary_action_button("ej_certs", "Certificate example")))
         ),
-        bslib::card(class = "ch-data-preview qp-data-preview",
-          titulo_quipu("table-2", "Data preview"),
-          div(class = "ch-data-summary-row",
+        bslib::card(class = "qp-data-preview qp-data-preview",
+          quipu_card_title("table-2", "Data preview"),
+          div(class = "qp-data-summary-row",
             uiOutput("msg_datos"),
             uiOutput("continuar_datos")),
-          div(class = "ch-data-table-area", 
+          div(class = "qp-data-table-area", 
             conditionalPanel("input.origen == 'manual'", DT::DTOutput("tabla_manual")),
             conditionalPanel("input.origen != 'manual'", DT::DTOutput("tabla")))
         )
@@ -90,40 +157,40 @@ ui <- bslib::page_navbar(
     )
   ),
 
-  # Template & Generate
+  # Document workspace
   bslib::nav_panel(tagList(icon("pen-ruler"), "Template & generate"), value = "template",
-    div(class = "ch-template-workspace",
+    div(class = "qp-template-workspace",
       # Shared document-mode header. Keep the original Shiny input id `tipo`.
-      div(class = "ch-workspace-header",
-        div(class = "ch-workspace-brand", icon("layer-group"), "Quipu Studio"),
-        div(class = "ch-workspace-type-switch",
+      div(class = "qp-workspace-header",
+        div(class = "qp-workspace-brand", icon("layer-group"), "Quipu Studio"),
+        div(class = "qp-workspace-type-switch",
           radioButtons("tipo", NULL, c("Word" = "word", "Certificate" = "imagen"), inline = TRUE)),
         conditionalPanel("input.tipo == 'word'",
-          div(class = "ch-word-quick-actions",
-            div(class = "ch-word-preview-controls",
-              tags$label(`for` = "fila_prev_word", class = "ch-word-row-label", "Row"),
+          div(class = "qp-word-quick-actions",
+            div(class = "qp-word-preview-controls",
+              tags$label(`for` = "fila_prev_word", class = "qp-word-row-label", "Row"),
               numericInput("fila_prev_word", NULL, 1, min = 1, width = "52px"),
-              div(class = "ch-word-row-count", textOutput("pie_vista_word"))),
-            tags$button(type = "button", id = "ch_word_fields_jump",
+              div(class = "qp-word-row-count", textOutput("pie_vista_word"))),
+            tags$button(type = "button", id = "qp_word_fields_jump",
               class = "btn btn-outline-primary btn-sm", icon("list"), " Fields"),
-            tags$button(type = "button", id = "ch_word_export_jump",
+            tags$button(type = "button", id = "qp_word_export_jump",
               class = "btn btn-primary btn-sm", `aria-expanded` = "false",
-              `aria-controls` = "ch_studio_export_card", icon("download"), " Export options"))),
+              `aria-controls` = "qp_studio_export_card", icon("download"), " Export options"))),
         conditionalPanel("input.tipo == 'imagen'",
-          div(class = "ch-studio-toolbar",
-            div(class = "ch-studio-tools",
-              verde("el_add", tagList(icon("font"), " Text")),
-              verde("el_add_image", tagList(icon("image"), " Image")),
-              verde("el_add_qr", tagList(icon("qrcode"), " QR")),
+          div(class = "qp-studio-toolbar",
+            div(class = "qp-studio-tools",
+              primary_action_button("el_add", tagList(icon("font"), " Text")),
+              primary_action_button("el_add_image", tagList(icon("image"), " Image")),
+              primary_action_button("el_add_qr", tagList(icon("qrcode"), " QR")),
               actionButton("el_duplicate", tagList(icon("clone"), " Duplicate"), class = "btn-outline-secondary btn-sm"),
               actionButton("el_del", tagList(icon("trash"), " Delete"), class = "btn-outline-danger btn-sm")),
-            div(class = "ch-studio-toolbar-right",
+            div(class = "qp-studio-toolbar-right",
               radioButtons("studio_mode", NULL, c("Edit" = "edit", "Preview" = "preview"),
                 inline = TRUE, selected = "edit"),
               downloadButton("dl_diseno", "Save design", class = "btn-outline-primary btn-sm"),
               tags$button(type = "button", id = "studio_export_toggle",
                 class = "btn btn-primary btn-sm", `aria-expanded` = "false",
-                `aria-controls` = "ch_studio_export_card",
+                `aria-controls` = "qp_studio_export_card",
                 icon("download"), " Export"))
           )
         )
@@ -132,41 +199,41 @@ ui <- bslib::page_navbar(
       # Word retains its established workflow and field IDs; only the layout
       # changes. The Word template remains the authority for page formatting.
       conditionalPanel("input.tipo == 'word'",
-        div(class = "ch-word-workspace",
-          div(class = "ch-word-sidebar",
-            div(class = "ch-word-sidebar-tabs", role = "tablist", `aria-label` = "Word tools",
-              tags$button(type = "button", class = "ch-word-tab is-active", `data-word-tab` = "template", `aria-selected` = "true", "Template"),
-              tags$button(type = "button", class = "ch-word-tab", `data-word-tab` = "fields", `aria-selected` = "false", "Fields"),
-              tags$button(type = "button", class = "ch-word-tab", `data-word-tab` = "settings", `aria-selected` = "false", "Settings")),
-            div(class = "ch-word-side-body",
-            div(class = "ch-word-pane is-active", `data-word-pane` = "template",
-              bslib::card(class = "ch-word-template-card", titulo("file-lines", "Word template"),
+        div(class = "qp-word-workspace",
+          div(class = "qp-word-sidebar",
+            div(class = "qp-word-sidebar-tabs", role = "tablist", `aria-label` = "Word tools",
+              tags$button(type = "button", class = "qp-word-tab is-active", `data-word-tab` = "template", `aria-selected` = "true", "Template"),
+              tags$button(type = "button", class = "qp-word-tab", `data-word-tab` = "fields", `aria-selected` = "false", "Fields"),
+              tags$button(type = "button", class = "qp-word-tab", `data-word-tab` = "settings", `aria-selected` = "false", "Settings")),
+            div(class = "qp-word-side-body",
+            div(class = "qp-word-pane is-active", `data-word-pane` = "template",
+              bslib::card(class = "qp-word-template-card", card_title("file-lines", "Word template"),
               div(class = "qp-template-upload qp-word-upload", id = "qp_word_upload",
                 fileInput("up_docx", NULL, accept = ".docx",
                   buttonLabel = "Choose Word file", placeholder = ""),
                 tags$span(class = "qp-upload-status", id = "qp_word_upload_status",
                   role = "status", `aria-live` = "polite", hidden = "hidden")),
-              verde("usar_oficio", "Use the example letter")
+              primary_action_button("usar_oficio", "Use the example letter")
             )),
-            div(class = "ch-word-pane", `data-word-pane` = "fields",
-            bslib::card(id = "ch_word_fields", class = "ch-word-fields-card",
-              titulo("sliders", "Fields & data sources"),
-              p(class = "ch-word-section-note",
+            div(class = "qp-word-pane", `data-word-pane` = "fields",
+            bslib::card(id = "qp_word_fields", class = "qp-word-fields-card",
+              card_title("sliders", "Fields & data sources"),
+              p(class = "qp-word-section-note",
                 "Link fields to table columns or enter a value. The Word template controls the layout."),
-              div(class = "ch-word-fields-list", uiOutput("mapeo"))
+              div(class = "qp-word-fields-list", uiOutput("mapeo"))
             )),
-            div(class = "ch-word-pane", `data-word-pane` = "settings",
-              bslib::card(class = "ch-word-settings-card", titulo("sliders", "Word settings"),
+            div(class = "qp-word-pane", `data-word-pane` = "settings",
+              bslib::card(class = "qp-word-settings-card", card_title("sliders", "Word settings"),
               uiOutput("word_qr_options"),
-              div(class = "ch-pdf-settings qp-dxpdf-settings",
+              div(class = "qp-pdf-settings qp-dxpdf-settings",
                 h6("PDF conversion engine · dxpdf"),
-                p(class = "ch-word-section-note",
+                p(class = "qp-word-section-note",
                   "Word PDF preview and export use the local dxpdf converter. Install dxpdf in Python to enable PDF output."),
-                p(class = "small", textOutput("ch_pdf_engine_status")),
+                p(class = "small", textOutput("qp_pdf_engine_status")),
                 div(class = "d-flex gap-2 flex-wrap",
-                  actionButton("ch_pdf_check", "Detect dxpdf", class = "btn-outline-secondary btn-sm"),
-                  actionButton("ch_pdf_test", "Test dxpdf", class = "btn-outline-secondary btn-sm")),
-                p(class = "small", textOutput("ch_pdf_test_status"))
+                  actionButton("qp_pdf_check", "Detect dxpdf", class = "btn-outline-secondary btn-sm"),
+                  actionButton("qp_pdf_test", "Test dxpdf", class = "btn-outline-secondary btn-sm")),
+                p(class = "small", textOutput("qp_pdf_test_status"))
               ),
               bslib::accordion(open = FALSE, id = "acc_campos",
                 bslib::accordion_panel("Edit the Word fields (rename, remove, add)",
@@ -186,17 +253,17 @@ ui <- bslib::page_navbar(
                     downloadButton("dl_plantilla", "Save edited Word", class = "btn-outline-primary btn-sm"))
                 )
               ),
-              div(class = "ch-word-settings-actions",
+              div(class = "qp-word-settings-actions",
                 downloadButton("dl_config", "Save settings", class = "btn-outline-primary btn-sm"),
                 fileInput("up_config", NULL, accept = ".json", buttonLabel = "Load settings", placeholder = ""))
             ))
             )
           ),
-          tags$div(id = "ch_word_sidebar_splitter", class = "ch-word-sidebar-splitter", role = "separator",
+          tags$div(id = "qp_word_sidebar_splitter", class = "qp-word-sidebar-splitter", role = "separator",
             tabindex = "0", `aria-label` = "Resize Word tools panel", `aria-orientation` = "vertical"),
-          div(class = "ch-word-preview",
-            bslib::card(class = "ch-word-preview-card",
-              div(class = "ch-word-preview-stage", uiOutput("vista_ui"))
+          div(class = "qp-word-preview",
+            bslib::card(class = "qp-word-preview-card",
+              div(class = "qp-word-preview-stage", uiOutput("vista_ui"))
             )
           )
         )
@@ -204,13 +271,13 @@ ui <- bslib::page_navbar(
 
       # Certificate workspace: fixed tools, scrolling left inspector, wide canvas.
       conditionalPanel("input.tipo == 'imagen'",
-        div(class = "ch-studio",
+        div(class = "qp-studio",
           div(class = "qp-certificate-commandrow",
-            div(class = "ch-studio-formatbar", id = "studio_formatbar", role = "toolbar",
+            div(class = "qp-studio-formatbar", id = "studio_formatbar", role = "toolbar",
               `aria-label` = "Selected text formatting",
-            tags$span(class = "ch-studio-format-label", icon("font"), " Text"),
-            tags$label(class = "ch-studio-sr-only", `for` = "studio_font_family", "Font family"),
-            tags$select(id = "studio_font_family", class = "ch-studio-format-font form-select form-select-sm",
+            tags$span(class = "qp-studio-format-label", icon("font"), " Text"),
+            tags$label(class = "qp-studio-sr-only", `for` = "studio_font_family", "Font family"),
+            tags$select(id = "studio_font_family", class = "qp-studio-format-font form-select form-select-sm",
               tags$option(value = "serif", "Serif"),
               tags$option(value = "sans", "Sans"),
               tags$option(value = "mono", "Monospace"),
@@ -220,41 +287,41 @@ ui <- bslib::page_navbar(
               tags$option(value = "Times New Roman", "Times New Roman"),
               tags$option(value = "Verdana", "Verdana"),
               tags$option(value = "DejaVu Sans", "DejaVu Sans")),
-            tags$label(class = "ch-studio-sr-only", `for` = "studio_font_size", "Text size"),
+            tags$label(class = "qp-studio-sr-only", `for` = "studio_font_size", "Text size"),
             tags$input(id = "studio_font_size", type = "number", min = "6", max = "400",
-              step = "1", value = "24", class = "form-control form-control-sm ch-studio-format-size",
+              step = "1", value = "24", class = "form-control form-control-sm qp-studio-format-size",
               title = "Text size (relative to certificate width)"),
-            tags$span(class = "ch-studio-format-separator"),
-            tags$button(type = "button", class = "ch-studio-format-btn", id = "studio_font_bold",
-              `data-studio-format` = "negrita", title = "Bold", `aria-label` = "Bold",
+            tags$span(class = "qp-studio-format-separator"),
+            tags$button(type = "button", class = "qp-studio-format-btn", id = "studio_font_bold",
+              `data-studio-format` = "bold", title = "Bold", `aria-label` = "Bold",
               `aria-pressed` = "false", tags$b("B")),
-            tags$button(type = "button", class = "ch-studio-format-btn", id = "studio_font_italic",
-              `data-studio-format` = "cursiva", title = "Italic", `aria-label` = "Italic",
+            tags$button(type = "button", class = "qp-studio-format-btn", id = "studio_font_italic",
+              `data-studio-format` = "italic", title = "Italic", `aria-label` = "Italic",
               `aria-pressed` = "false", tags$i("I")),
-            tags$span(class = "ch-studio-format-separator"),
-            tags$button(type = "button", class = "ch-studio-format-btn", id = "studio_font_left",
-              `data-studio-format` = "alineacion", `data-value` = "izquierda",
+            tags$span(class = "qp-studio-format-separator"),
+            tags$button(type = "button", class = "qp-studio-format-btn", id = "studio_font_left",
+              `data-studio-format` = "alignment", `data-value` = "left",
               title = "Align left", `aria-label` = "Align left", `aria-pressed` = "false", icon("align-left")),
-            tags$button(type = "button", class = "ch-studio-format-btn", id = "studio_font_center",
-              `data-studio-format` = "alineacion", `data-value` = "centro",
+            tags$button(type = "button", class = "qp-studio-format-btn", id = "studio_font_center",
+              `data-studio-format` = "alignment", `data-value` = "center",
               title = "Align center", `aria-label` = "Align center", `aria-pressed` = "false", icon("align-center")),
-            tags$button(type = "button", class = "ch-studio-format-btn", id = "studio_font_right",
-              `data-studio-format` = "alineacion", `data-value` = "derecha",
+            tags$button(type = "button", class = "qp-studio-format-btn", id = "studio_font_right",
+              `data-studio-format` = "alignment", `data-value` = "right",
               title = "Align right", `aria-label` = "Align right", `aria-pressed` = "false", icon("align-right")),
-            tags$button(type = "button", class = "ch-studio-format-btn", id = "studio_font_justify",
-              `data-studio-format` = "alineacion", `data-value` = "justificado",
+            tags$button(type = "button", class = "qp-studio-format-btn", id = "studio_font_justify",
+              `data-studio-format` = "alignment", `data-value` = "justify",
               title = "Justify text", `aria-label` = "Justify text", `aria-pressed` = "false", icon("align-justify")),
-            tags$span(class = "ch-studio-format-separator"),
-            tags$label(class = "ch-studio-format-color-label", `for` = "studio_font_color", "Color"),
+            tags$span(class = "qp-studio-format-separator"),
+            tags$label(class = "qp-studio-format-color-label", `for` = "studio_font_color", "Color"),
             tags$input(type = "color", id = "studio_font_color", value = "#000000",
               title = "Text color", `aria-label` = "Text color"),
-            tags$span(id = "studio_format_hint", class = "ch-studio-format-hint")),
-            div(class = "ch-studio-canvas-head",
-              div(class = "ch-studio-row-control",
+            tags$span(id = "studio_format_hint", class = "qp-studio-format-hint")),
+            div(class = "qp-studio-canvas-head",
+              div(class = "qp-studio-row-control",
                 tags$label(`for` = "fila_prev", "Row"),
                 numericInput("fila_prev", NULL, 1, min = 1, width = "74px"),
                 textOutput("pie_vista", inline = TRUE)),
-              div(class = "ch-studio-zoom",
+              div(class = "qp-studio-zoom",
                 tags$button(type = "button", id = "studio_zoom_out", class = "btn btn-outline-secondary btn-sm", "−"),
                 tags$span(id = "studio_zoom_label", "Fit"),
                 tags$button(type = "button", id = "studio_zoom_in", class = "btn btn-outline-secondary btn-sm", "+"),
@@ -262,52 +329,52 @@ ui <- bslib::page_navbar(
                 tags$button(type = "button", id = "studio_zoom_100", class = "btn btn-outline-secondary btn-sm",
                   title = "100% of fitted size", "100%"))
             )),
-          div(class = "ch-studio-grid",
-            div(class = "ch-studio-sidebar", id = "studio_sidebar",
-              div(class = "ch-studio-sidebar-tabs", role = "tablist",
+          div(class = "qp-studio-grid",
+            div(class = "qp-studio-sidebar", id = "studio_sidebar",
+              div(class = "qp-studio-sidebar-tabs", role = "tablist",
                 `aria-label` = "Certificate editor panels",
-                tags$button(type = "button", class = "ch-studio-tab is-active",
+                tags$button(type = "button", class = "qp-studio-tab is-active",
                   role = "tab", `aria-selected` = "true", `data-studio-tab` = "data", "Data"),
-                tags$button(type = "button", class = "ch-studio-tab",
+                tags$button(type = "button", class = "qp-studio-tab",
                   role = "tab", `aria-selected` = "false", `data-studio-tab` = "objects", "Objects"),
-                tags$button(type = "button", class = "ch-studio-tab",
+                tags$button(type = "button", class = "qp-studio-tab",
                   role = "tab", `aria-selected` = "false", `data-studio-tab` = "properties", "Properties")
               ),
-              div(class = "ch-studio-sidebar-body",
-                div(class = "ch-studio-pane", `data-studio-pane` = "objects", role = "tabpanel",
-                  div(class = "ch-studio-section",
+              div(class = "qp-studio-sidebar-body",
+                div(class = "qp-studio-pane", `data-studio-pane` = "objects", role = "tabpanel",
+                  div(class = "qp-studio-section",
                     h5(icon("layer-group"), " Objects"),
                     radioButtons("el_sel", NULL, choices = c("(no elements yet)" = ""))
                   )
                 ),
-                div(class = "ch-studio-pane", `data-studio-pane` = "properties", role = "tabpanel",
-                  div(class = "ch-studio-section",
+                div(class = "qp-studio-pane", `data-studio-pane` = "properties", role = "tabpanel",
+                  div(class = "qp-studio-section",
                     h5(icon("sliders"), " Properties"),
                     conditionalPanel("input.el_sel == ''",
                       p(class = "text-muted", "Select an object to edit its content, source and appearance.")),
                     conditionalPanel("input.el_sel != ''",
-                      radioButtons("el_tipo", "Object type", c("Text" = "texto", "QR code" = "qr",
-                        "Image" = "imagen"), inline = TRUE),
+                      radioButtons("el_tipo", "Object type", c("Text" = "text", "QR code" = "qr",
+                        "Image" = "image"), inline = TRUE),
                       textAreaInput("el_texto", "Content or {{field}}", rows = 2),
-                      conditionalPanel("input.el_tipo == 'texto'",
-                        div(class = "ch-studio-field-actions",
+                      conditionalPanel("input.el_tipo == 'text'",
+                        div(class = "qp-studio-field-actions",
                           selectizeInput("el_campo", "Insert field", choices = NULL,
                             options = list(create = TRUE), width = "100%"),
                           tags$button(type = "button", id = "studio_insert_field",
                             class = "btn btn-outline-primary btn-sm",
                             icon("plus"), " Insert"),
-                          tags$span(class = "ch-studio-sr-only", "Insert a field at the text cursor."))),
+                          tags$span(class = "qp-studio-sr-only", "Insert a field at the text cursor."))),
                       uiOutput("studio_source_select"),
-                      tags$details(class = "ch-studio-details",
+                      tags$details(class = "qp-studio-details",
                         tags$summary("Advanced"),
-                        div(class = "ch-studio-two",
+                        div(class = "qp-studio-two",
                           sliderInput("el_x", "Horizontal (%)", 0, 100, 50, step = 0.5),
                           sliderInput("el_y", "Vertical (%)", 0, 100, 50, step = 0.5)),
-                        conditionalPanel("input.el_tipo == 'texto'",
+                        conditionalPanel("input.el_tipo == 'text'",
                           sliderInput("el_ancho", "Text box width (%) · 0 = auto", 0, 100, 0, step = 0.5),
                           sliderInput("el_alto_texto", "Text box height (%) · 0 = auto", 0, 100, 0, step = 0.5)),
-                        conditionalPanel("input.el_tipo == 'imagen'",
-                          div(class = "ch-studio-two",
+                        conditionalPanel("input.el_tipo == 'image'",
+                          div(class = "qp-studio-two",
                             sliderInput("el_image_width", "Width (%)", 1, 100, 20, step = 1),
                             sliderInput("el_image_height", "Height (%)", 1, 100, 25, step = 1)))),
                       conditionalPanel("input.el_tipo == 'qr'",
@@ -315,32 +382,32 @@ ui <- bslib::page_navbar(
                       conditionalPanel("input.el_tipo == 'qr'",
                         radioButtons("el_qr_fondo", "Background", c("White" = "white",
                           "Transparent" = "transparent"), inline = TRUE)),
-                      conditionalPanel("input.el_tipo == 'imagen'",
+                      conditionalPanel("input.el_tipo == 'image'",
                         radioButtons("el_image_fit", "Image framing", c("Fit" = "fit",
                           "Fill" = "fill"), inline = TRUE)),
                       conditionalPanel("input.el_tipo == 'qr'",
-                        div(class = "ch-studio-color-row", tags$label(`for` = "el_color", "Color"),
+                        div(class = "qp-studio-color-row", tags$label(`for` = "el_color", "Color"),
                           tags$input(type = "color", id = "el_color", value = "#000000",
                             class = "form-control form-control-color")))
                     )
                   )
                 ),
-                div(class = "ch-studio-pane is-active", `data-studio-pane` = "data", role = "tabpanel",
-                  div(class = "ch-studio-section",
+                div(class = "qp-studio-pane is-active", `data-studio-pane` = "data", role = "tabpanel",
+                  div(class = "qp-studio-section",
                     h5(icon("file-image"), " Background"),
                     div(class = "qp-template-upload qp-certificate-upload", id = "qp_cert_upload",
                       fileInput("up_img", NULL, accept = c(".png", ".jpg", ".jpeg"),
                         buttonLabel = "Choose background", placeholder = ""),
                       tags$span(class = "qp-upload-status", id = "qp_cert_upload_status",
                         role = "status", `aria-live` = "polite", hidden = "hidden")),
-                    verde("usar_cert", "Example certificate")
+                    primary_action_button("usar_cert", "Example certificate")
                   ),
-                  div(class = "ch-studio-section",
+                  div(class = "qp-studio-section",
                     h5(icon("database"), " Data connections"),
                     uiOutput("studio_mapeo")
                   ),
-                  div(class = "ch-studio-section",
-                    tags$details(class = "ch-studio-details",
+                  div(class = "qp-studio-section",
+                    tags$details(class = "qp-studio-details",
                       tags$summary("Save or load layout"),
                       fileInput("up_diseno", "Design JSON", accept = ".json",
                         buttonLabel = "Load design", placeholder = ""),
@@ -351,27 +418,27 @@ ui <- bslib::page_navbar(
                 )
               )
             ),
-            tags$div(id = "studio_sidebar_splitter", class = "ch-studio-sidebar-splitter",
+            tags$div(id = "studio_sidebar_splitter", class = "qp-studio-sidebar-splitter",
               role = "separator", tabindex = "0", `aria-orientation` = "vertical",
               `aria-label` = "Resize the inspector panel"),
-            div(class = "ch-studio-main",
-              div(class = "ch-studio-viewport",
-                div(id = "studio_canvas_shell", class = "ch-studio-canvas-shell",
-                  div(id = "studio_canvas", class = "ch-studio-canvas", role = "application",
+            div(class = "qp-studio-main",
+              div(class = "qp-studio-viewport",
+                div(id = "studio_canvas_shell", class = "qp-studio-canvas-shell",
+                  div(id = "studio_canvas", class = "qp-studio-canvas", role = "application",
                     `aria-label` = "Interactive certificate canvas")),
-                div(id = "studio_exact_preview", class = "ch-studio-exact-preview",
+                div(id = "studio_exact_preview", class = "qp-studio-exact-preview",
                   imageOutput("vista", height = "auto"))),
-              div(class = "ch-studio-hint ch-studio-sr-only", id = "studio_hint",
+              div(class = "qp-studio-hint qp-studio-sr-only", id = "studio_hint",
                 "Click an object to edit it. The preview uses the export engine.")
             )
           )
         )
       ),
-      # Un solo panel flotante para Word/Certificate; su contenido depende del modo.
-      bslib::card(id = "ch_studio_export_card", class = "ch-studio-export qp-export-v8",
-                titulo_quipu("download", "Export documents"),
+      # Shared export panel for Word and certificate workflows.
+      bslib::card(id = "qp_studio_export_card", class = "qp-studio-export qp-export-v8",
+                quipu_card_title("download", "Export documents"),
                 tags$button(type = "button", id = "studio_export_close",
-                  class = "ch-studio-export-close btn btn-outline-secondary btn-sm",
+                  class = "qp-studio-export-close btn btn-outline-secondary btn-sm",
                   `aria-label` = "Close export panel", "×"),
                 uiOutput("qp_export_mode_info"),
                 checkboxGroupInput("formatos", "Output formats",
@@ -383,25 +450,24 @@ ui <- bslib::page_navbar(
                 textInput("nombre_zip", "ZIP file name", value = "", placeholder = "Document name"),
                 checkboxInput("prueba", "Test mode: first row only", FALSE),
                 uiOutput("resumen_gen"),
-                actionButton("generar", tagList(icono_quipu("download"), " Generate documents"),
+                actionButton("generar", tagList(quipu_icon("download"), " Generate documents"),
                   class = "btn-primary qp-export-generate"),
                 div(class = "qp-export-result", `aria-live` = "polite",
                   uiOutput("qp_export_result"),
                   conditionalPanel("output.qp_zip_ready",
                     div(class = "qp-export-download",
                       downloadButton("dl_zip", "Download ZIP", class = "btn-outline-primary")))),
-                # Compatibilidad del handler de descargas individuales: oculto,
-                # ya no se muestra como acción duplicada en el exportador.
+                # Keep the existing download handler without duplicating export actions.
                 div(style = "display:none", `aria-hidden` = "true",
                   downloadButton("dl_uno", "Only the one in the preview"))
               )
     )
   ),
 
-  # Help — Fase 6, entrega 6: guía consultable sin entradas reactivas nuevas.
-  bslib::nav_panel(tagList(icono_quipu("circle-help"), "Help"), value = "help",
+  # Static help content is localized without resetting inputs.
+  bslib::nav_panel(tagList(quipu_icon("circle-help"), "Help"), value = "help",
     bslib::card(class = "qp-help-card",
-      titulo_quipu("book-open", "Help center"),
+      quipu_card_title("book-open", "Help center"),
       div(class = "qp-help-content",
         div(class = "qp-help-hero",
           div(class = "qp-help-hero-copy",
@@ -409,14 +475,14 @@ ui <- bslib::page_navbar(
             h2("From spreadsheet to finished document"),
             p("Import your records, prepare a Word or certificate template, " ,
               "then preview and generate your documents from one workspace.")),
-          div(class = "qp-help-hero-mark", icono_quipu("layers"),
+          div(class = "qp-help-hero-mark", quipu_icon("layers"),
               tags$span("DATA  ·  TEMPLATE  ·  EXPORT"))
         ),
         tags$nav(class = "qp-help-shortcuts", `aria-label` = "Help topics",
-          tags$a(href = "#qp-help-steps", icono_quipu("list"), " Quick start"),
-          tags$a(href = "#qp-help-modes", icono_quipu("file-text"), " Templates"),
-          tags$a(href = "#qp-help-faq", icono_quipu("circle-help"), " FAQ"),
-          tags$a(href = "#qp-help-troubleshoot", icono_quipu("triangle-alert"), " Troubleshooting")
+          tags$a(href = "#qp-help-steps", quipu_icon("list"), " Quick start"),
+          tags$a(href = "#qp-help-modes", quipu_icon("file-text"), " Templates"),
+          tags$a(href = "#qp-help-faq", quipu_icon("circle-help"), " FAQ"),
+          tags$a(href = "#qp-help-troubleshoot", quipu_icon("triangle-alert"), " Troubleshooting")
         ),
         tags$section(id = "qp-help-steps", class = "qp-help-section",
           div(class = "qp-help-section-head",
@@ -426,7 +492,7 @@ ui <- bslib::page_navbar(
             tags$article(class = "qp-help-step",
               div(class = "qp-help-step-top",
                 tags$span(class = "qp-help-step-number", "01"),
-                icono_quipu("file-spreadsheet")),
+                quipu_icon("file-spreadsheet")),
               h4("Load data"),
               p("In Data, choose Excel/CSV, Google Sheets, Paste or Manual. " ,
                 "Select the sheet by name when available, then choose Load data."),
@@ -434,7 +500,7 @@ ui <- bslib::page_navbar(
             tags$article(class = "qp-help-step",
               div(class = "qp-help-step-top",
                 tags$span(class = "qp-help-step-number", "02"),
-                icono_quipu("file-text")),
+                quipu_icon("file-text")),
               h4("Choose a template"),
               p("Open Template & generate. Select Word for an existing .docx " ,
                 "or Certificate for a background image and positioned objects."),
@@ -442,7 +508,7 @@ ui <- bslib::page_navbar(
             tags$article(class = "qp-help-step",
               div(class = "qp-help-step-top",
                 tags$span(class = "qp-help-step-number", "03"),
-                icono_quipu("download")),
+                quipu_icon("download")),
               h4("Preview & export"),
               p("Review a sample row. Open Export options, choose output " ,
                 "formats and use Test mode before generating the full batch."),
@@ -456,7 +522,7 @@ ui <- bslib::page_navbar(
           div(class = "qp-help-modes",
             tags$article(class = "qp-help-mode",
               div(class = "qp-help-mode-heading",
-                div(class = "qp-help-mode-icon", icono_quipu("file-text")),
+                div(class = "qp-help-mode-icon", quipu_icon("file-text")),
                 div(h4("Word documents"), p("For letters, forms and official documents"))),
               tags$ol(
                 tags$li("Choose Word and upload a .docx, or use the example letter."),
@@ -467,7 +533,7 @@ ui <- bslib::page_navbar(
             ),
             tags$article(class = "qp-help-mode",
               div(class = "qp-help-mode-heading",
-                div(class = "qp-help-mode-icon qp-help-mode-icon-gold", icono_quipu("file-image")),
+                div(class = "qp-help-mode-icon qp-help-mode-icon-gold", quipu_icon("file-image")),
                 div(h4("Certificates"), p("For designs with text, photos and QR elements"))),
               tags$ol(
                 tags$li("Choose Certificate and upload a PNG/JPG background, " ,
@@ -495,10 +561,10 @@ ui <- bslib::page_navbar(
                 "Quipu can retrieve the available sheet names.")),
             tags$details(
               tags$summary("Can Google Sheets contain images?"),
-              p("Use accessible direct HTTPS image URLs or shared Google Drive file links " ,
-                "(Anyone with the link, Viewer). Private Drive links are not downloaded " ,
-                "with the Google Sheets connection. Native Google Sheets cell images " ,
-                "and IMAGE() formulas are not supported.")),
+              p("Use public HTTPS image URLs or shared Google Drive file links " ,
+                "(Anyone with the link, Viewer). Private Drive links require authorization and are not downloaded " ,
+                "as public URLs. Native Google Sheets cell images " ,
+                "and IMAGE() formulas are available when the Apps Script bridge is configured.")),
             tags$details(
               tags$summary("What happens when a field name differs from the column?"),
               p("Use Fields (Word) or Data connections (Certificate) to map it. " ,
@@ -524,17 +590,17 @@ ui <- bslib::page_navbar(
             p("Check these items before creating a full batch.")),
           div(class = "qp-help-troubleshoot",
             div(class = "qp-help-tip",
-              icono_quipu("circle-check"),
+              quipu_icon("circle-check"),
               div(h4("No rows or wrong values"),
                   p("Confirm the selected sheet and inspect Data preview. " ,
                     "Make sure your template fields use the intended columns."))),
             div(class = "qp-help-tip",
-              icono_quipu("settings"),
+              quipu_icon("settings"),
               div(h4("PDF conversion unavailable"),
-                  p("In Word → Settings, detect or choose a converter. " ,
+                  p("In Word → Settings, check whether dxpdf is available. " ,
                     "The certificate image workflow does not require a Word converter."))),
             div(class = "qp-help-tip",
-              icono_quipu("info"),
+              quipu_icon("info"),
               div(h4("Large batches or missing assets"),
                   p("Generate the first row in Test mode. Check image URLs, " ,
                     "QR inputs and the export log before processing all rows.")))
@@ -547,15 +613,46 @@ ui <- bslib::page_navbar(
   bslib::nav_spacer(),
   bslib::nav_item(tags$a(href = "https://github.com/Vyxugo/quipu/issues",
     target = "_blank", rel = "noopener noreferrer", class = "nav-link",
-    title = "Reportar un problema en Quipu", icon("heart"), " SOPORTE")),
+    title = "Report an issue with Quipu", icon("heart"), " SUPPORT")),
   bslib::nav_item(tags$a(href = "https://github.com/Vyxugo/quipu",
     target = "_blank", rel = "noopener noreferrer", class = "nav-link",
-    title = "Repositorio oficial de Quipu",
-    icon("github"), " REPOSITORIO")),
+    title = "Official Quipu repository",
+    icon("github"), " REPOSITORY")),
   bslib::nav_item(tags$span(class = "nav-link qp-version",
-    "QUIPU 0.3.0.9004"))
-)
+    "QUIPU 0.3.0.9004")),
+  bslib::nav_item(div(class = "qp-language-select",
+    tags$span("Language / Idioma", id = "qp-language-label",
+      class = "visually-hidden"),
+    tags$button(
+      id = "qp-language-trigger", type = "button",
+      class = "qp-language-trigger",
+      `aria-haspopup` = "listbox", `aria-expanded` = "false",
+      `aria-controls` = "qp-language-options",
+      `aria-labelledby` = "qp-language-label qp-language-current",
+      shiny::icon("globe", class = "qp-language-globe"),
+      tags$span("English", id = "qp-language-current"),
+      quipu_icon("chevron-down")
+    ),
+    tags$div(
+      id = "qp-language-options", class = "qp-language-menu",
+      role = "listbox", `aria-label` = "Language / Idioma",
+      hidden = "hidden",
+      tags$div(class = "qp-language-option is-selected",
+        role = "option", tabindex = "-1", `data-language` = "en",
+        `aria-selected` = "true",
+        tags$span("English"),
+        tags$span(class = "qp-language-check", `aria-hidden` = "true",
+          shiny::icon("check"))),
+      tags$div(class = "qp-language-option",
+        role = "option", tabindex = "-1", `data-language` = "es",
+        `aria-selected` = "false",
+        tags$span("Español"),
+        tags$span(class = "qp-language-check", `aria-hidden` = "true",
+          shiny::icon("check")))
+    )
+  ))
+))
 
 ui
 
-# Fin de la interfaz de Quipu
+

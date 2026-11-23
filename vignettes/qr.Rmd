@@ -1,44 +1,31 @@
 ---
-title: "Códigos QR e imágenes dinámicas"
+title: "QR codes and image resources"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{Códigos QR e imágenes dinámicas}
+  %\VignetteIndexEntry{QR codes and image resources}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
 
-```{r, include=FALSE}
+```{r setup, include=FALSE}
 knitr::opts_chunk$set(eval = FALSE, collapse = TRUE, comment = "#>")
 ```
 
-Los códigos QR permiten incluir enlaces o textos variables en cada documento. En Word puedes utilizar un campo `{{qr_enlace}}`; en Certificate se agrega un objeto de tipo QR.
-
-## Campo QR en Word
+Quipu can generate QR codes and insert them into supported Word or certificate workflows.
 
 ```{r}
 library(quipu)
-ej <- quipu_ejemplos()
-plant <- file.path(ej, "oficio_invitacion.docx")
-cp <- campos_plantilla(plant)
-# Agrega {{qr_enlace}} a tu DOCX si todavía no existe.
-m <- lapply(stats::setNames(cp, cp), function(x) list(origen = "columna", valor = x))
-# Para QR dinámicos, el marcador debe estar mapeado a una columna con enlaces.
+generate_qr("https://example.org", file = "example-qr.png")
 ```
 
-Los nombres `qr` o que empiezan por `qr_` permiten reconocer campos QR en la plantilla. Las opciones de tipo y tamaño se configuran desde Word en la aplicación.
+## Image inputs
 
-## QR en certificados
+Supported images and remote HTTPS resources are validated for format, size and safety. Google Sheets native images additionally require OAuth and the Apps Script API bridge.
 
-```{r}
-diseno_imagen("{{enlace}}", x = 15, y = 77, tam = 95, tipo = "qr")
-```
+## Example Word asset
 
-## QR independiente
+The sample Word file is `inst/templates/invitation_letter.docx`.
 
-```{r}
-generar_qr("https://example.org/verificar", "qr.png", tam = 400)
-```
+## Troubleshooting
 
-## Imágenes remotas
-
-Las URL HTTPS que devuelven datos de imagen válidos pueden utilizarse en campos compatibles. En Google Drive, comparte el archivo con permisos adecuados. En el flujo actual de Google Sheets, las imágenes nativas `CellImage`, flotantes y las fórmulas `=IMAGE(...)` no se convierten automáticamente en recursos gráficos.
+Check that resource URLs are publicly reachable, inputs have valid formats and private tokens are never added to bug reports.

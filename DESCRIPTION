@@ -16,14 +16,14 @@ Description: Creates one document (Word, PDF or image) for each row of a spreads
     from a column of links. A Shiny app (in inst/app) shows a live preview.
     The package provides a local Shiny interface for previewing and exporting
     files, with QR codes and image fields where supported.
-License: GPL-3 | file LICENSE
+License: GPL-3
 URL: https://github.com/Vyxugo/quipu
 BugReports: https://github.com/Vyxugo/quipu/issues
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
 Depends: R (>= 4.1.0)
 Imports: curl, shiny (>= 1.7.0), bslib (>= 0.5.0), xml2, zip, readxl, googlesheets4, gargle (>= 1.7.0), magick,
-    jsonlite, DT, writexl, qrcode, processx, grid, grDevices, utils, tools
+    jsonlite, DT, writexl, qrcode, processx, grid, grDevices, stats, utils, tools
 Suggests: testthat (>= 3.0.0), knitr, rmarkdown
 VignetteBuilder: knitr
 Config/testthat/edition: 3

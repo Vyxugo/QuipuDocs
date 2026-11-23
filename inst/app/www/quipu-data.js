@@ -1,26 +1,29 @@
-// Fase 6.3: estado de carga del archivo sin cambiar el enlace reactivo de Shiny.
+// Data uploads and responsive table layout.
 (function () {
   'use strict';
   const uploadId = 'qp_data_upload';
   const statusId = 'qp_archivo_status';
+  const tr = key => window.QuipuI18n.t(key);
+  let currentStatus = {state: 'empty', key: '', filename: ''};
 
-  function setState(state, message, fileName) {
+  function setDataState(state, key, fileName) {
+    currentStatus = {state, key: key || '', filename: fileName || ''};
     const box = document.getElementById(uploadId);
     const status = document.getElementById(statusId);
     if (!box || !status) return;
     box.classList.toggle('is-uploading', state === 'uploading');
     box.classList.toggle('is-ready', state === 'ready');
-    status.hidden = !message;
-    status.textContent = message || '';
+    status.hidden = !key;
+    status.textContent = key ? tr(key) : '';
     status.title = fileName || '';
   }
 
   $(document).on('change', '#archivo', function () {
     if (!this.files || this.files.length === 0) {
-      setState('empty', '');
+      setDataState('empty', '');
       return;
     }
-    setState('uploading', 'Uploading file…');
+    setDataState('uploading', 'ui.browser.data_uploading');
   });
 
   // Shiny publishes file metadata only after its upload has completed.
@@ -29,50 +32,54 @@
     const value = event.value;
     const file = Array.isArray(value) ? value[0] : value;
     if (!file || !file.name) {
-      setState('empty', '');
+      setDataState('empty', '');
       return;
     }
-    setState('ready', 'File ready to load', file.name);
+    setDataState('ready', 'ui.browser.data_ready', file.name);
+  });
+  document.addEventListener('quipu:language-changed', () => {
+    if (currentStatus.key) setDataState(currentStatus.state, currentStatus.key,
+      currentStatus.filename);
   });
 }());
 
 
-// Fase 6 · Entrega 5 — sincronización de columnas en el área DATA.
-// DataTables con scrollX usa tablas separadas para cabecera y registros.
-// Ajustar después del montaje/reactividad y al cambiar el tamaño evita
-// desalineación sin modificar datos, selección, edición ni columnas.
+// DataTables uses separate header and body tables when scrollX is enabled.
 (function () {
   'use strict';
   let pending = null;
-  const SELECTOR = '.ch-data-table-area table.dataTable';
+  const SELECTOR = '.qp-data-table-area table.dataTable';
 
-  function syncVisibleTables() {
+  function syncVisibleDataTables() {
     pending = null;
     if (!$.fn.dataTable || !$.fn.dataTable.isDataTable) return;
     $(SELECTOR).each(function () {
-      // Al alternar Manual / Excel, el panel inactivo es invisible.
-      // Un ajuste con ancho cero invalidaría sus dimensiones.
+      // Skip hidden tables to avoid storing zero-width columns.
       if (!this.isConnected || !this.getClientRects().length ||
           !$.fn.dataTable.isDataTable(this)) return;
       $(this).DataTable().columns.adjust();
     });
   }
 
-  function queueSync() {
+  function queueTableSync() {
     if (pending !== null) window.clearTimeout(pending);
     pending = window.setTimeout(function () {
-      window.requestAnimationFrame(syncVisibleTables);
+      window.requestAnimationFrame(syncVisibleDataTables);
     }, 70);
   }
 
-  // Las tablas dinámicas se reconstruyen al cargar hojas u otros datos.
-  $(document).on('init.dt', SELECTOR, queueSync);
-  // Las pestañas de Shiny y los paneles condicionales cambian visibilidad.
-  $(document).on('shown.bs.tab', queueSync);
-  $(document).on('change', 'input[name="origen"]', queueSync);
+  // Recalculate widths when dynamic tables are recreated.
+  $(document).on('init.dt', SELECTOR, queueTableSync);
+  // Tab and conditional panel changes also alter available width.
+  $(document).on('shown.bs.tab', queueTableSync);
+  // A conditional Shiny output can become visible without a tab change.
+  $(document).on('shiny:visualchange', function (event) {
+    if (event.target && event.target.id === 'tabla') queueTableSync();
+  });
+  $(document).on('change', 'input[name="origen"]', queueTableSync);
   $(document).on('shiny:value', function (event) {
     if (event.target && (event.target.id === 'tabla' ||
-        event.target.id === 'tabla_manual')) queueSync();
+        event.target.id === 'tabla_manual')) queueTableSync();
   });
-  window.addEventListener('resize', queueSync, { passive: true });
+  window.addEventListener('resize', queueTableSync, { passive: true });
 }());

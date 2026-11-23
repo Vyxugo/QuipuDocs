@@ -1,36 +1,33 @@
 ---
-title: "Diseño de certificados"
+title: "Visual certificates"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{Diseño de certificados}
+  %\VignetteIndexEntry{Visual certificates}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
 
-```{r, include=FALSE}
+```{r setup, include=FALSE}
 knitr::opts_chunk$set(eval = FALSE, collapse = TRUE, comment = "#>")
 ```
 
-Quipu permite componer certificados sobre un fondo PNG o JPG, colocando textos, imágenes y códigos QR en coordenadas relativas. El editor visual permite ajustar los objetos y previsualizar el resultado.
+Quipu can compose certificates over a background image with text, image and QR objects.
 
-## Ejemplo desde R
+## Example assets
 
-```{r}
-library(quipu)
-ej <- quipu_ejemplos()
-elementos <- leer_diseno(file.path(ej, "certificado_diseno.json"))
-datos <- leer_datos(file.path(ej, "datos_ejemplo.xlsx"), hoja = "certificados")
-
-generar_lote(datos, file.path(ej, "certificado_fondo.png"), "salida",
-             formatos = c("png", "pdf"), elementos = elementos, comprimir = TRUE)
-```
-
-## Un objeto de texto
+- `inst/templates/certificate_background.png`
+- `inst/templates/certificate_design.json`
+- `inst/templates/example_data.xlsx`
 
 ```{r}
-diseno_imagen("{{participante}}", x = 50, y = 45, tam = 38, negrita = TRUE)
+example_dir <- quipu_examples()
+file.path(example_dir, "certificate_design.json")
 ```
 
-En la aplicación puedes configurar el DPI de exportación (300 como valor inicial) y seleccionar PNG, JPG o PDF. El PDF de certificados se construye a partir de la imagen renderizada, por lo que no necesita el motor de conversión DOCX.
+## Design workflow
 
-> **Nota:** el guardado integral de proyectos `.qip` y la edición de catálogos multipágina son mejoras planeadas, no funciones disponibles en esta versión.
+Add objects, bind fields, adjust their visual properties and preview the certificate. The design JSON stores the background and elements; the sample references `certificate_background.png`.
+
+## Export
+
+The rendering pipeline supports image and PDF outputs. Check page sizing, DPI and font availability before generating real documents. Interactive canvas positioning needs regression testing after module refactor.

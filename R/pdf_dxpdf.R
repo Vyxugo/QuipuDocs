@@ -1,34 +1,33 @@
-# Motor PDF local basado en dxpdf.
-# Python solo se utiliza para convertir DOCX a PDF.
+# Local DOCX-to-PDF conversion through a Python dxpdf installation.
 
-.ch_dxpdf_python <- function() {
+.find_dxpdf_python <- function() {
   if (.Platform$OS.type == "windows") {
     py <- unname(Sys.which("py"))
     if (nzchar(py)) {
-      return(list(comando = py, prefijo = "-3"))
+      return(list(command = py, prefix = "-3"))
     }
   }
 
-  for (nombre in c("python3", "python")) {
-    py <- unname(Sys.which(nombre))
+  for (name in c("python3", "python")) {
+    py <- unname(Sys.which(name))
     if (nzchar(py)) {
-      return(list(comando = py, prefijo = character()))
+      return(list(command = py, prefix = character()))
     }
   }
 
   NULL
 }
 
-# Comprobar que Python puede importar dxpdf.
-.ch_dxpdf_disponible <- function() {
-  py <- .ch_dxpdf_python()
+# Check whether the configured Python interpreter can import dxpdf.
+.is_dxpdf_available <- function() {
+  py <- .find_dxpdf_python()
   if (is.null(py)) return(FALSE)
 
-  resultado <- tryCatch(
+  result <- tryCatch(
     processx::run(
-      command = py$comando,
-      args = c(py$prefijo, "-c", "import dxpdf"),
-      timeout = 6,
+      command = py$command,
+      args = c(py$prefix, "-c", "import dxpdf"),
+      timeout = 6000,
       cleanup_tree = TRUE,
       windows_hide_window = TRUE,
       error_on_status = FALSE
@@ -36,64 +35,64 @@
     error = identity
   )
 
-  !inherits(resultado, "error") &&
-    isTRUE(resultado$status == 0L)
+  !inherits(result, "error") &&
+    isTRUE(result$status == 0L)
 }
 
-# Convertir archivos DOCX sin usar Microsoft Word.
-.ch_dxpdf_convertir <- function(archivos, dir_salida,
-                                timeout_segundos = 15) {
-  py <- .ch_dxpdf_python()
+# Convert DOCX files.
+.convert_docx_with_dxpdf <- function(files, output_dir,
+                                timeout_seconds = 15) {
+  py <- .find_dxpdf_python()
 
   if (is.null(py)) {
-    stop("Python no está disponible.", call. = FALSE)
+    abort_quipu("errors.pdf_python_missing")
   }
 
-  if (!is.numeric(timeout_segundos) ||
-      length(timeout_segundos) != 1L ||
-      !is.finite(timeout_segundos) ||
-      timeout_segundos <= 0) {
-    stop("El tiempo límite de dxpdf no es válido.")
+  if (!is.numeric(timeout_seconds) ||
+      length(timeout_seconds) != 1L ||
+      !is.finite(timeout_seconds) ||
+      timeout_seconds <= 0) {
+    abort_quipu("errors.pdf_timeout_invalid")
   }
 
-  dir.create(dir_salida, recursive = TRUE,
+  dir.create(output_dir, recursive = TRUE,
              showWarnings = FALSE)
 
-  dir_salida <- normalizePath(
-    dir_salida, winslash = "/", mustWork = TRUE
+  output_dir <- normalizePath(
+    output_dir, winslash = "/", mustWork = TRUE
   )
 
-  script_python <- paste(
+  python_script <- paste(
     "import sys; import dxpdf;",
     "dxpdf.convert_file(sys.argv[1], sys.argv[2])"
   )
 
-  salidas <- character()
-  errores <- character()
+  outputs <- character()
+  errors <- character()
 
-  for (archivo in archivos) {
-    entrada <- normalizePath(
-      archivo, winslash = "/", mustWork = TRUE
+  for (file in files) {
+    input <- normalizePath(
+      file, winslash = "/", mustWork = TRUE
     )
 
-    nombre <- paste0(
-      tools::file_path_sans_ext(basename(entrada)),
+    name <- paste0(
+      tools::file_path_sans_ext(basename(input)),
       ".pdf"
     )
 
-    salida <- file.path(dir_salida, nombre)
+    output <- file.path(output_dir, name)
 
-    # Evitar confundir un PDF anterior con uno nuevo.
-    if (file.exists(salida)) unlink(salida)
+    # Remove stale PDF outputs before conversion.
+    if (file.exists(output)) unlink(output)
 
-    resultado <- tryCatch(
+    result <- tryCatch(
       processx::run(
-        command = py$comando,
+        command = py$command,
         args = c(
-          py$prefijo, "-c", script_python,
-          entrada, salida
+          py$prefix, "-c", python_script,
+          input, output
         ),
-        timeout = timeout_segundos,
+        timeout = 1000 * timeout_seconds,
         cleanup_tree = TRUE,
         windows_hide_window = TRUE,
         error_on_status = FALSE
@@ -101,44 +100,44 @@
       error = identity
     )
 
-    correcto <- !inherits(resultado, "error") &&
-      isTRUE(resultado$status == 0L) &&
-      file.exists(salida)
+    valid <- !inherits(result, "error") &&
+      isTRUE(result$status == 0L) &&
+      file.exists(output)
 
-    if (correcto) {
-      tamano <- file.info(salida)$size
-      correcto <- is.finite(tamano) && tamano > 5L
+    if (valid) {
+      size <- file.info(output)$size
+      valid <- is.finite(size) && size > 5L
     }
 
-    # Verificar la cabecera PDF.
-    if (correcto) {
-      cabecera <- tryCatch(
-        readBin(salida, what = "raw", n = 5L),
+    # Verify the PDF file signature.
+    if (valid) {
+      header <- tryCatch(
+        readBin(output, what = "raw", n = 5L),
         error = function(e) raw()
       )
-      correcto <- identical(
-        cabecera, charToRaw("%PDF-")
+      valid <- identical(
+        header, charToRaw("%PDF-")
       )
     }
 
-    if (correcto) {
-      salidas <- c(salidas, salida)
+    if (valid) {
+      outputs <- c(outputs, output)
     } else {
-      detalle <- if (inherits(resultado, "error")) {
-        conditionMessage(resultado)
+      detail <- if (inherits(result, "error")) {
+        conditionMessage(result)
       } else {
         paste(
-          "Estado:", resultado$status,
-          resultado$stderr, resultado$stdout
+          "Status:", result$status,
+          result$stderr, result$stdout
         )
       }
 
-      errores <- c(
-        errores, paste(basename(entrada), detalle)
+      errors <- c(
+        errors, paste(basename(input), detail)
       )
-      if (file.exists(salida)) unlink(salida)
+      if (file.exists(output)) unlink(output)
     }
   }
 
-  list(salidas = salidas, log = errores)
+  list(outputs = outputs, log = errors)
 }

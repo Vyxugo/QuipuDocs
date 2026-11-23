@@ -1,4 +1,5 @@
 url: https://vyxugo.github.io/quipu/
+destination: pkgdown-site
 
 development:
   mode: auto
@@ -10,91 +11,66 @@ authors:
     href: https://lozanoisla.com/
   Yoel Diaz-Saucedo:
     href: https://orcid.org/0009-0003-9765-136X
-  footer:
-    roles: [cre]
-    text: "Developed by"
-  sidebar:
-    roles: [aut, ctb, cph]
+
+home:
+  title: Quipu
+  description: R and Shiny tools for generating documents and certificates from structured data.
+  links:
+  - text: Project website
+    href: https://vyxugo.github.io/quipu/
+  - text: Report an issue
+    href: https://github.com/Vyxugo/quipu/issues
 
 template:
   bootstrap: 5
   bootswatch: sandstone
-  math-rendering: mathjax
   light-switch: true
   opengraph:
     image:
       src: man/figures/logo.png
 
-home:
-  title: Quipu
-  description: Batch Letters, Official Documents and Certificates from Templates
-  links:
-  - text: Report a bug
-    href: https://github.com/Vyxugo/quipu/issues
-  - text: Author's website
-    href: https://vyxugo.github.io/web/
-
 navbar:
-  bg: dark
-  type: light
   structure:
     left: [home, intro, templates, qr, app, reference, news]
     right: [search, github]
   components:
-    home:
-      icon: fa-home fa-lg
-      href: index.html
     intro:
-      text: "Intro"
-      icon: fa-seedling fa-lg
+      text: Introduction
       href: articles/package.html
     templates:
-      text: "Templates"
-      icon: fa-file-alt fa-lg
+      text: Templates
       menu:
-      - text: "Word templates"
+      - text: Word templates
         href: articles/word.html
-      - text: "Image certificates"
+      - text: Certificates
         href: articles/certificates.html
     qr:
-      text: "QR codes"
-      icon: fa-qrcode fa-lg
+      text: QR codes
       href: articles/qr.html
     app:
-      text: "App"
-      icon: fa-desktop fa-lg
+      text: App
       href: articles/app.html
     github:
-      icon: fab fa-github fa-lg
+      icon: fab fa-github
       href: https://github.com/Vyxugo/quipu/
-    reference:
-      text: "Functions"
-      icon: fa-file-code fa-lg
-      href: reference/index.html
-    news:
-      text: "News"
-      icon: fa-file-alt fa-lg
-      href: news/index.html
 
 reference:
-  - title: "Open the app"
-    contents: [quipu, quipu_ejemplos]
-  - title: "Data"
-    contents: [leer_datos, datos_desde_texto, validar_datos, valores_fila, excel_modelo]
-  - title: "Fields and mapping"
-    contents: [campos_plantilla, mapeo_automatico, mapear_datos, guardar_config, leer_config, editar_campos_docx]
-  - title: "QR codes"
-    contents: [generar_qr, es_campo_qr]
-  - title: "Word templates"
-    contents: [rellenar_docx, parrafos_docx, vista_html_docx, vista_previa_docx, docx_a_pdf, docx_a_png]
-  - title: "Image certificates"
-    contents: [diseno_imagen, guardar_diseno, leer_diseno, renderizar_imagen, imagen_a_pdf]
-  - title: "Generate documents"
-    contents: [generar_lote, generar_uno]
-  - title: "Utilities"
-    contents: [fecha_es, normalizar_nombre, campos_en_texto, rellenar_texto]
+- title: Launch and examples
+  contents: [quipu, quipu_examples]
+- title: Data and mapping
+  contents: [read_data, validate_data, row_values, parse_table_text, create_excel_template, auto_map_fields, apply_field_mapping, save_mapping_config, read_mapping_config]
+- title: Word and document conversion
+  contents: [get_template_fields, edit_docx_fields, fill_docx_template, extract_docx_paragraphs, render_docx_html_preview, create_docx_preview, convert_docx_to_pdf, convert_docx_to_png, detect_pdf_engine]
+- title: Certificates and batches
+  contents: [new_certificate_element, save_design, read_design, render_certificate, convert_image_to_pdf, generate_batch, generate_document]
+- title: Images and QR
+  contents: [generate_qr, is_qr_field, read_excel_cell_images, read_sheets_cell_images, resolve_image_url, create_image_cache, clear_image_cache]
+- title: Text utilities
+  contents: [normalize_field_name, extract_text_fields, fill_text_template, format_date]
+- title: Translations and conditions
+  contents: [translate_quipu, abort_quipu, warn_quipu, inform_quipu, format_quipu_condition]
 
 articles:
-  - title: "Guides"
-    navbar: ~
-    contents: [package, word, certificates, qr, app]
+- title: Guides
+  navbar: ~
+  contents: [package, word, certificates, qr, app]

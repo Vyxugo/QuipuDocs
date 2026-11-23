@@ -1,0 +1,355 @@
+# Raster rendering uses the same center-based element geometry as the editor.
+
+.resolve_image_font <- function(font) {
+  font <- font %||% "serif"
+  desktop <- .Platform$OS.type == "windows" ||
+    identical(Sys.info()[["sysname"]], "Darwin")
+  switch(tolower(font),
+         serif = if (desktop) "Times New Roman" else "DejaVu Serif",
+         sans = if (desktop) "Arial" else "DejaVu Sans",
+         mono = if (desktop) "Courier New" else "DejaVu Sans Mono",
+         font)
+}
+
+.format_image_offset <- function(x, y) {
+  sprintf("%+d%+d", as.integer(round(x)), as.integer(round(y)))
+}
+
+.draw_certificate_image <- function(path, width, height, mode = "fit") {
+  image <- magick::image_read(path)[1L]
+  geometry <- sprintf("%dx%d", as.integer(width), as.integer(height))
+  scaled <- magick::image_resize(
+    image, paste0(geometry, if (identical(mode, "fill")) "^" else ""))
+  magick::image_extent(scaled, geometry, gravity = "center", color = "none")
+}
+
+.draw_certificate_guide <- function(canvas, element, width, height,
+                                    label, box_width = 0, box_height = 0) {
+  box_width <- if (box_width > 0) box_width else max(95L, round(width * .11))
+  box_height <- if (box_height > 0) box_height else max(48L, round(height * .07))
+  box_width <- min(width, as.integer(box_width))
+  box_height <- min(height, as.integer(box_height))
+  layer <- magick::image_blank(box_width, box_height, color = "#F1F5F9E0")
+  layer <- magick::image_border(layer, "#B4BCC8", "1x1")
+  layer <- magick::image_annotate(layer, substr(label, 1L, 24L),
+    gravity = "center", size = max(10L, min(19L, floor(box_width / 12))),
+    color = "#475569", font = .resolve_image_font("sans"))
+  magick::image_composite(canvas, layer, offset = .format_image_offset(
+    element$x / 100 * width - box_width / 2,
+    element$y / 100 * height - box_height / 2))
+}
+
+.draw_justified_image_text <- function(text, width, size, color, font,
+                                       bold = FALSE, italic = FALSE) {
+  width <- max(4L, as.integer(round(width)))
+  step <- max(12L, as.integer(ceiling(size * 1.6)))
+  char_limit <- max(8L, as.integer(floor(width / (size * .5))))
+  paragraphs <- strsplit(text, "\n", fixed = TRUE)[[1L]]
+  if (!length(paragraphs)) paragraphs <- ""
+  lines <- list()
+  for (paragraph in paragraphs) {
+    wrapped <- if (nzchar(paragraph)) strwrap(paragraph, width = char_limit) else ""
+    if (!length(wrapped)) wrapped <- ""
+    for (index in seq_along(wrapped)) {
+      lines[[length(lines) + 1L]] <- list(
+        text = wrapped[[index]], justify = index < length(wrapped))
+    }
+  }
+  canvas <- magick::image_blank(width,
+    as.integer(step * length(lines) + max(12, size / 2)), color = "none")
+  font <- .resolve_image_font(font)
+  weight <- if (bold) 700 else 400
+  style <- if (italic) "italic" else "normal"
+  measures <- new.env(parent = emptyenv())
+  measure_word <- function(word) {
+    if (exists(word, envir = measures, inherits = FALSE)) {
+      return(get(word, envir = measures, inherits = FALSE))
+    }
+    sample <- magick::image_blank(max(width, 100L), step + 20L, color = "none")
+    sample <- magick::image_annotate(sample, word,
+      gravity = "northwest", size = size, color = color,
+      font = font, weight = weight, style = style)
+    measured <- magick::image_info(magick::image_trim(sample))$width[[1L]]
+    assign(word, as.numeric(measured), envir = measures)
+    as.numeric(measured)
+  }
+  for (index in seq_along(lines)) {
+    line <- lines[[index]]
+    words <- strsplit(trimws(line$text), "[[:space:]]+", perl = TRUE)[[1L]]
+    if (!length(words) || !nzchar(words[[1L]])) next
+    widths <- vapply(words, measure_word, numeric(1))
+    gap <- measure_word("n") * .35
+    remaining <- width - sum(widths)
+    if (line$justify && length(words) > 1L &&
+        remaining > (length(words) - 1L) * gap) {
+      gap <- remaining / (length(words) - 1L)
+    }
+    offset <- 0
+    for (word_index in seq_along(words)) {
+      canvas <- magick::image_annotate(canvas, words[[word_index]],
+        gravity = "northwest",
+        location = .format_image_offset(offset, (index - 1L) * step),
+        size = size, color = color, font = font,
+        weight = weight, style = style)
+      offset <- offset + widths[[word_index]] + gap
+    }
+  }
+  canvas
+}
+
+# Draw text inside a geometrically stable box. Alignment never changes the
+# box center; it only affects the contents within that fixed box.
+.certificate_text_layer <- function(element, text, width, height) {
+  font_size <- max(6, element$size * width / 1000)
+  target_width <- if (element$text_width > 0) {
+    max(2L, round(element$text_width / 100 * width))
+  } else if (identical(element$alignment, "justify")) {
+    max(2L, round(.65 * width))
+  } else {
+    # Auto width encloses the visible glyphs, avoiding position shifts when
+    # switching between left/center/right alignment modes.
+    max(2L, min(width, as.integer(ceiling(
+      max(nchar(strsplit(text, "\n", fixed = TRUE)[[1L]], type = "width"), 1L) *
+        font_size * .65 + 12L))))
+  }
+  line_height <- max(12L, as.integer(ceiling(font_size * 1.55)))
+  if (identical(element$alignment, "justify")) {
+    content <- .draw_justified_image_text(
+      text, target_width, font_size, element$color, element$font,
+      element$bold, element$italic)
+    content_height <- magick::image_info(content)$height[[1L]]
+  } else {
+    paragraphs <- strsplit(text, "\n", fixed = TRUE)[[1L]]
+    if (!length(paragraphs)) paragraphs <- ""
+    char_limit <- max(1L, floor(target_width / max(1, font_size * .56)))
+    lines <- unlist(lapply(paragraphs, function(paragraph) {
+      if (!nzchar(paragraph)) return("")
+      if (element$text_width <= 0) return(paragraph)
+      wrapped <- strwrap(paragraph, width = char_limit)
+      if (!length(wrapped)) "" else wrapped
+    }), use.names = FALSE)
+    content_height <- as.integer(max(1L, length(lines)) * line_height)
+    content <- magick::image_blank(target_width, content_height, color = "none")
+    gravity <- switch(element$alignment,
+      left = "west", right = "east", center = "center", "center")
+    for (index in seq_along(lines)) {
+      if (!nzchar(lines[[index]])) next
+      row <- magick::image_blank(target_width, line_height, color = "none")
+      row <- magick::image_annotate(row, lines[[index]], gravity = gravity,
+        size = font_size, color = element$color,
+        font = .resolve_image_font(element$font),
+        weight = if (element$bold) 700 else 400,
+        style = if (element$italic) "italic" else "normal")
+      content <- magick::image_composite(content, row, offset =
+        .format_image_offset(0, (index - 1L) * line_height))
+    }
+  }
+  target_height <- if (element$text_height > 0) {
+    max(content_height, round(element$text_height / 100 * height))
+  } else content_height
+  target_height <- max(2L, as.integer(target_height))
+  box <- magick::image_blank(target_width, target_height, color = "none")
+  magick::image_composite(box, content, offset =
+    .format_image_offset(0, (target_height - content_height) / 2))
+}
+
+#' Render a certificate as an image
+#'
+#' Renders the current Quipu certificate schema. Text alignment does not
+#' affect the object position. Missing image or QR values are skipped unless
+#' `preview` is set, in which case localized placeholders are displayed.
+#'
+#' @param background Path to the background image.
+#' @param elements Certificate design elements.
+#' @param values Named values for the selected data row.
+#' @param output_width Optional output width in pixels.
+#' @param image_cache_dir Optional private image-cache path.
+#' @param allow_local_images Whether local image paths can be used.
+#' @param preview Show placeholders for missing sources when TRUE.
+#' @param language User-facing message language (`en` or `es`).
+#' @return A `magick-image` certificate.
+#' @export
+render_certificate <- function(background, elements, values = list(),
+                               output_width = NULL, image_cache_dir = NULL,
+                               allow_local_images = TRUE, preview = FALSE,
+                               language = "en") {
+  language <- .validate_quipu_language(language)
+  elements <- .normalize_design_elements(elements)
+  if (!is.list(values) ||
+      (length(values) && (is.null(names(values)) || any(!nzchar(names(values)))))) {
+    abort_quipu("errors.design_invalid_values")
+  }
+  canvas <- tryCatch(magick::image_read(background)[1L],
+                     error = function(error) NULL)
+  if (is.null(canvas)) abort_quipu("errors.design_invalid_background")
+  if (!is.null(output_width)) {
+    if (!.design_scalar_number(output_width, 1, 20000)) {
+      abort_quipu("errors.design_invalid_number")
+    }
+    canvas <- magick::image_scale(canvas, as.character(round(output_width)))
+  }
+  dimensions <- magick::image_info(canvas)
+  width <- dimensions$width[[1L]]
+  height <- dimensions$height[[1L]]
+  if (!is.finite(width * as.double(height)) ||
+      width * as.double(height) > 160e6) abort_quipu("errors.design_pixel_limit")
+  references <- attr(values, "quipu_image_refs")
+  unassigned <- attr(values, "quipu_preview_unassigned")
+  if (is.null(unassigned)) {
+    unassigned <- unique(unlist(lapply(elements, function(element)
+      extract_text_fields(element$text)), use.names = FALSE))
+    unassigned <- setdiff(unassigned, names(values))
+  }
+  cache <- image_cache_dir
+  for (element in elements) {
+    fields <- extract_text_fields(element$text)
+    display_values <- values
+    for (field in fields) {
+      current <- display_values[[field]]
+      if (is.list(current) && identical(current$status, "ok") &&
+          is.character(current$local_path)) {
+        display_values[[field]] <- current$local_path
+      } else if (isTRUE(preview) && field %in% unassigned &&
+                 (is.null(current) || length(current) != 1L ||
+                  is.na(current) || !nzchar(trimws(as.character(current))))) {
+        display_values[[field]] <- paste0("{{", field, "}}")
+      }
+    }
+    text <- fill_text_template(element$text, display_values)
+    kind <- element$type
+    if (identical(kind, "text")) {
+      if (!nzchar(text)) next
+      layer <- tryCatch(.certificate_text_layer(element, text, width, height),
+                        error = function(error) NULL)
+      if (is.null(layer)) abort_quipu("errors.design_render_failed")
+      info <- magick::image_info(layer)
+      canvas <- magick::image_composite(canvas, layer,
+        offset = .format_image_offset(element$x / 100 * width - info$width / 2,
+                                      element$y / 100 * height - info$height / 2))
+      next
+    }
+    has_reference <- identical(kind, "image") && length(fields) == 1L &&
+      is.list(references) && !is.null(references[[fields[[1L]]]])
+    if ((!nzchar(trimws(text)) && !has_reference) ||
+        (length(fields) && any(fields %in% unassigned))) {
+      if (preview) {
+        label <- if (kind == "image") "messages.studio_missing_image" else
+          "messages.studio_missing_qr"
+        canvas <- .draw_certificate_guide(canvas, element, width, height,
+          translate_quipu(label, language),
+          if (kind == "image") width * element$image_width / 100 else 0,
+          if (kind == "image") height * element$image_height / 100 else 0)
+      }
+      next
+    }
+    if (identical(kind, "qr")) {
+      side <- max(24L, as.integer(round(element$size * width / 1000)))
+      qr <- tryCatch(generate_qr(text, size = side, color = element$color,
+        background = if (element$qr_background == "transparent") "#FFFFFF00" else
+          "#FFFFFF"), error = function(error) NULL)
+      if (is.null(qr)) {
+        warn_quipu("errors.studio_qr_unavailable")
+        next
+      }
+      canvas <- magick::image_composite(canvas, qr, offset = .format_image_offset(
+        element$x / 100 * width - side / 2,
+        element$y / 100 * height - side / 2))
+      next
+    }
+    if (identical(kind, "image")) {
+      if (length(fields) > 1L ||
+          (length(fields) == 1L &&
+           !identical(trimws(element$text), paste0("{{", fields[[1L]], "}}")))) {
+        abort_quipu("errors.design_image_source")
+      }
+      if (is.null(cache)) {
+        cache <- create_image_cache()
+        on.exit(clear_image_cache(cache), add = TRUE)
+      }
+      reference <- if (length(fields) == 1L && is.list(references))
+        references[[fields[[1L]]]] else NULL
+      value <- if (length(fields) == 1L) values[[fields[[1L]]]] else text
+      path <- tryCatch({
+        candidate <- .word_image_path(value, reference, cache,
+                                      allow_local_images = allow_local_images)
+        .validate_word_image(candidate)
+        candidate
+      }, error = function(error) NULL)
+      if (is.null(path)) {
+        if (preview) {
+          canvas <- .draw_certificate_guide(canvas, element, width, height,
+            translate_quipu("messages.studio_missing_image", language))
+          next
+        }
+        abort_quipu("errors.design_image_unavailable")
+      }
+      box_width <- max(2L, round(width * element$image_width / 100))
+      box_height <- max(2L, round(height * element$image_height / 100))
+      layer <- .draw_certificate_image(path, box_width, box_height, element$image_fit)
+      canvas <- magick::image_composite(canvas, layer,
+        offset = .format_image_offset(element$x / 100 * width - box_width / 2,
+                                      element$y / 100 * height - box_height / 2))
+    }
+  }
+  canvas
+}
+
+.validate_certificate_dpi <- function(dpi) {
+  if (!.design_scalar_number(dpi, 72, 1200) || dpi != floor(dpi)) {
+    abort_quipu("errors.design_invalid_dpi")
+  }
+  as.integer(dpi)
+}
+
+.certificate_pixel_dimensions <- function(background, dpi = 300) {
+  dpi <- .validate_certificate_dpi(dpi)
+  info <- tryCatch(magick::image_info(magick::image_read(background)[1L]),
+                   error = function(error) NULL)
+  if (is.null(info) || info$width[[1L]] < 1L || info$height[[1L]] < 1L) {
+    abort_quipu("errors.design_invalid_background")
+  }
+  width <- info$width[[1L]]
+  height <- info$height[[1L]]
+  landscape <- width >= height
+  max_width <- if (landscape) 297 / 25.4 else 210 / 25.4
+  max_height <- if (landscape) 210 / 25.4 else 297 / 25.4
+  factor <- min(max_width / width, max_height / height) * dpi
+  output_width <- max(1L, round(width * factor))
+  output_height <- max(1L, round(height * factor))
+  if (!is.finite(output_width * as.double(output_height)) ||
+      output_width * as.double(output_height) > 160e6) {
+    abort_quipu("errors.design_pixel_limit")
+  }
+  c(width = output_width, height = output_height)
+}
+
+#' Save a certificate image as a one-page PDF
+#'
+#' Preserves aspect ratio on an ISO A4 page without DOCX conversion.
+#'
+#' @param image A `magick-image` object.
+#' @param file Output PDF path.
+#' @return The output file path, invisibly.
+#' @export
+convert_image_to_pdf <- function(image, file) {
+  if (!is.character(file) || length(file) != 1L || is.na(file) ||
+      !nzchar(file) || !dir.exists(dirname(file))) {
+    abort_quipu("errors.design_invalid_output")
+  }
+  info <- tryCatch(magick::image_info(image), error = function(error) NULL)
+  if (is.null(info) || nrow(info) != 1L ||
+      info$width[[1L]] < 1L || info$height[[1L]] < 1L) {
+    abort_quipu("errors.design_invalid_element")
+  }
+  landscape <- info$width[[1L]] >= info$height[[1L]]
+  page_width <- if (landscape) 297 / 25.4 else 210 / 25.4
+  page_height <- if (landscape) 210 / 25.4 else 297 / 25.4
+  factor <- min(page_width / info$width[[1L]], page_height / info$height[[1L]])
+  grDevices::pdf(file, width = page_width, height = page_height, title = "Quipu")
+  on.exit(grDevices::dev.off(), add = TRUE)
+  grid::grid.newpage()
+  grid::grid.raster(grDevices::as.raster(image),
+    width = grid::unit(info$width[[1L]] * factor, "inches"),
+    height = grid::unit(info$height[[1L]] * factor, "inches"), interpolate = TRUE)
+  invisible(file)
+}

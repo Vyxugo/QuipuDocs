@@ -1,0 +1,23 @@
+# Store source files with LF line endings across platforms.
+* text=auto
+*.R text eol=lf
+*.Rmd text eol=lf
+*.Rd text eol=lf
+*.md text eol=lf
+*.json text eol=lf
+*.yaml text eol=lf
+*.yml text eol=lf
+*.js text eol=lf
+*.gs text eol=lf
+*.css text eol=lf
+*.svg text eol=lf
+
+# Preserve binary formats without line-ending conversion.
+*.docx binary
+*.xlsx binary
+*.xlsm binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.pdf binary
+*.zip binary

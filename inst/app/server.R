@@ -1,19 +1,15 @@
-# Servidor de la aplicación Shiny
-
-# Cada módulo se evalúa en el entorno de esta misma sesión. Así, las
-# funciones y los observadores comparten rv, input, output y session.
-cargar_modulo_servidor <- function(nombre) {
-  archivo <- system.file("app", "modulos", "servidor",
-    paste0(nombre, ".R"), package = "quipu", mustWork = TRUE)
-  sys.source(archivo, envir = parent.frame())
+# Load Shiny server modules into the current session environment.
+load_server_module <- function(module_name) {
+  module_file <- system.file("app", "modules", "server",
+    paste0(module_name, ".R"), package = "quipu", mustWork = TRUE)
+  sys.source(module_file, envir = parent.frame())
   invisible(NULL)
 }
 
 server <- function(input, output, session) {
-  # Los controles reactivos del servidor usan el mismo icono SVG que la UI.
-  # La UI se ejecuta en otro entorno; importar aquí evita errores en renderUI().
+  # Share SVG components with the UI.
   source(file.path(system.file("app", package = "quipu"),
-                   "modulos", "componentes_ui.R"), local = TRUE)
+                   "modules", "ui_components.R"), local = TRUE)
   rv <- reactiveValues(datos = NULL, plantilla = NULL, tipo = NULL, campos_word = character(),
                        elementos = list(), resultado = NULL, plantilla_orig = NULL,
                        heredar = list(), manual = NULL, man_ver = 0,
@@ -22,12 +18,11 @@ server <- function(input, output, session) {
                        studio_sources = list(), studio_explicit = character(),
                        studio_manuals = list(), studio_last_seq = list(),
                        studio_epoch = 0L, studio_latest_field = NULL)
-  # Errors are reported in DATA; importing never changes the selected tab.
+  # Import errors remain within Data without changing the selected tab.
   data_error <- reactiveVal(NULL)
   S <- req
   local_addin <- (session$request$REMOTE_ADDR %||% "") %in%
     c("127.0.0.1", "::1", "::ffff:127.0.0.1")
-  # La aplicación usa solamente dxpdf para Word. Certificate exporta sin conversor DOCX.
   pdf_detection_revision <- reactiveVal(0L)
   pdf_test_status <- reactiveVal(NULL)
   preview_files <- new.env(parent = emptyenv())
@@ -38,9 +33,7 @@ server <- function(input, output, session) {
   preview_files$old_files <- character()
   preview_dir <- tempfile("quipu_preview_session_")
   dir.create(preview_dir)
-
-  # Recursos privados de cada sesión
-  cargar_modulo_servidor("archivos_sesion")
+  load_server_module("session_files")
   # Private PDF endpoint per Shiny session, never a public www/ asset.
   preview_pdf_url <- session$registerDataObj(
     "quipu_preview_pdf", preview_files,
@@ -57,67 +50,84 @@ server <- function(input, output, session) {
              "X-Content-Type-Options" = "nosniff"),
            body = readBin(path, what = "raw", n = size))
     })
+  load_server_module("session_helpers")
 
-
-  # Funciones auxiliares de la sesión
-  cargar_modulo_servidor("auxiliares_sesion")
-
-  # Autenticación y estado de Google Sheets
-  cargar_modulo_servidor("google_autenticacion")
-
-  # Detección de pestañas del origen y selector de hojas
-  cargar_modulo_servidor("hojas_fuentes")
-
-  # Carga, errores y sincronización de datos
-  cargar_modulo_servidor("datos_importacion")
+  # Send only browser-facing translations for the active Shiny session.
+  browser_translation_keys <- c(
+    "ui.browser.data_uploading",
+    "ui.browser.data_ready",
+    "ui.browser.template_uploading",
+    "ui.browser.template_uploaded",
+    "ui.browser.background_uploading",
+    "ui.browser.background_uploaded",
+    "ui.browser.qr_source_missing",
+    "ui.browser.image_source_missing",
+    "ui.browser.media_unavailable",
+    "ui.browser.qr_alt",
+    "ui.browser.mapped_image_alt",
+    "ui.browser.background_alt",
+    "ui.browser.edit_manual_text",
+    "ui.browser.object_type_text",
+    "ui.browser.object_type_image",
+    "ui.browser.object_type_qr",
+    "ui.browser.zoom_fit",
+    "ui.browser.pdf_page",
+    "ui.browser.pdf_preview_failed",
+    "ui.browser.pdf_render_failed"
+  )
+  browser_translation_keys <- c(
+    browser_translation_keys,
+    grep("^ui\\.static\\.", names(jsonlite::fromJSON(
+      system.file("app", "i18n", "en.json", package = "quipu"))),
+      value = TRUE)
+  )
+  shiny::observeEvent(current_language(), {
+    language <- current_language()
+    messages <- stats::setNames(lapply(browser_translation_keys, function(key)
+      quipu::translate_quipu(key, language = language)), browser_translation_keys)
+    session$sendCustomMessage("quipu_i18n_catalog",
+      list(language = language, messages = messages))
+  }, ignoreInit = FALSE)
+  load_server_module("google_authentication")
+  load_server_module("sheet_sources")
+  load_server_module("data_import")
 
   observeEvent(input$ej_oficios, {
     google_loaded_private(FALSE)
     data_error(NULL)
-    rv$datos <- leer_datos(ruta_ej("datos_ejemplo.xlsx"), hoja = "oficios")
-    poner_plantilla(ruta_ej("oficio_invitacion.docx"), "word")
+    rv$datos <- read_data(example_file_path("example_data.xlsx"), sheet = "oficios")
+    set_template(example_file_path("invitation_letter.docx"), "word")
   })
   observeEvent(input$ej_certs, {
     google_loaded_private(FALSE)
     data_error(NULL)
-    rv$datos <- leer_datos(ruta_ej("datos_ejemplo.xlsx"), hoja = "certificados")
-    rv$elementos <- leer_diseno(ruta_ej("certificado_diseno.json"))
-    poner_plantilla(ruta_ej("certificado_fondo.png"), "imagen")
+    rv$datos <- read_data(example_file_path("example_data.xlsx"), sheet = "certificados")
+    rv$elementos <- read_design(example_file_path("certificate_design.json"))
+    set_template(example_file_path("certificate_background.png"), "imagen")
   })
   observeEvent(input$ir_plantilla, {
     S(rv$datos)
     updateTabsetPanel(session, "nav", selected = "template")
   })
-  # Visualización de la tabla y estado de datos
-  cargar_modulo_servidor("datos_vista")
-
-  # Edición de tablas manuales
-  cargar_modulo_servidor("datos_manuales")
-
-  # Carga de plantillas Word e imágenes
-  cargar_modulo_servidor("plantillas_entrada")
-
-  # Edición de campos de plantillas Word
-  cargar_modulo_servidor("plantillas_campos")
-
-  # Preparación de tipos de campo y opciones de imagen
-  cargar_modulo_servidor("campos_renderizado")
-
-  # Campos visibles de asignación
-  cargar_modulo_servidor("mapeo_interfaz")
+  load_server_module("data_preview")
+  load_server_module("manual_data")
+  load_server_module("template_upload")
+  load_server_module("template_fields")
+  load_server_module("field_rendering")
+  load_server_module("mapping_ui")
 
   observeEvent(rv$datos, {
-    cp <- campos(); cols <- names(rv$datos)
-    ch <- opciones_col(cols)
-    auto <- tryCatch(mapeo_automatico(cp, cols), error = function(e) list())
+    cp <- template_fields(); cols <- names(rv$datos)
+    ch <- column_choices(cols)
+    auto <- tryCatch(auto_map_fields(cp, cols), error = function(e) list())
     # Word keeps its original source controls. Certificate sources are kept in
     # sync by a lightweight browser message, not repeated updateSelectInput()
     # calls that interrupt an open dropdown.
     if (identical(rv$tipo, "word")) for (x in cp) tryCatch({
       prev <- input[[paste0("map_", x)]]
-      conserva <- !is.null(prev) && (prev %in% c(cols, HOY, FECHA) ||
-        (identical(prev, MANUAL) && nzchar(input[[paste0("man_", x)]] %||% "")))
-      sel <- if (conserva) prev else (auto[[x]] %||% MANUAL)
+      conserva <- !is.null(prev) && (prev %in% c(cols, SOURCE_TODAY, SOURCE_DATE) ||
+        (identical(prev, SOURCE_MANUAL) && nzchar(input[[paste0("man_", x)]] %||% "")))
+      sel <- if (conserva) prev else (auto[[x]] %||% SOURCE_MANUAL)
       updateSelectInput(session, paste0("map_", x), choices = ch, selected = sel)
     }, error = function(e) NULL)
   }, ignoreNULL = FALSE)
@@ -126,10 +136,10 @@ server <- function(input, output, session) {
   # objects referencing it. Data and Properties are views of the same mapping.
   observe({
     if (!identical(rv$tipo, "imagen") || is.null(rv$plantilla)) return()
-    cp <- campos()
+    cp <- template_fields()
     cols <- names(rv$datos)
     previous <- isolate(rv$studio_sources)
-    next_sources <- quipu:::.studio_fuentes_iniciales(
+    next_sources <- quipu:::.studio_initial_sources(
       cp, cols, previous, isolate(rv$studio_explicit))
     if (!identical(next_sources, previous)) {
       rv$studio_latest_field <- NULL
@@ -145,7 +155,7 @@ server <- function(input, output, session) {
     # The browser may change a newly inserted marker before studio_fields
     # flushes. Validate against the current objects, not a delayed UI cache.
     available <- setdiff(unique(unlist(lapply(rv$elementos,
-      function(e) campos_en_texto(e$texto)), use.names = FALSE)), .oculto)
+      function(e) extract_text_fields(e$text)), use.names = FALSE)), .hidden_fields)
     if (!is.list(a) || !is.character(a$field) || length(a$field) != 1L ||
         is.na(a$field) || !a$field %in% available ||
         !is.numeric(a$epoch) || length(a$epoch) != 1L ||
@@ -158,7 +168,7 @@ server <- function(input, output, session) {
       source <- a$value
       # Reply even when rejected or unchanged, so the browser does not remain
       # optimistic forever and a stale response cannot undo the last choice.
-      if (quipu:::.studio_fuente_valida(field, source, available, names(rv$datos))) {
+      if (quipu:::.studio_valid_source(field, source, available, names(rv$datos))) {
         rv$studio_explicit <- union(rv$studio_explicit, field)
         if (!identical(rv$studio_sources[[field]], source)) {
           updated <- rv$studio_sources
@@ -172,10 +182,10 @@ server <- function(input, output, session) {
       # runs AFTER the reactive flush, outside a reactive consumer; reading
       # rv$studio_sources or rv$datos inside its callback throws and can leave
       # the entire Shiny UI in its busy/disabled state.
-      acknowledged_source <- quipu:::.studio_fuente_efectiva(
+      acknowledged_source <- quipu:::.studio_effective_source(
         field, rv$studio_sources, names(rv$datos))
       session$onFlushed(function() {
-        session$sendCustomMessage("chasqui_studio_mapping_ack", list(
+        session$sendCustomMessage("quipu_studio_mapping_ack", list(
           field = field, seq = requested_seq,
           epoch = requested_epoch, source = acknowledged_source))
       }, once = TRUE)
@@ -191,15 +201,15 @@ server <- function(input, output, session) {
   })
   # Send only the canonical values; do not rebuild or reinitialize native
   # dropdowns. The client ignores state older than its newest local selection.
-  observeEvent(list(rv$studio_sources, rv$studio_epoch, names(rv$datos), campos()), {
+  observeEvent(list(rv$studio_sources, rv$studio_epoch, names(rv$datos), template_fields()), {
     if (!identical(rv$tipo, "imagen")) return()
-    cp <- campos()
+    cp <- template_fields()
     sources <- stats::setNames(lapply(cp, function(field)
-      quipu:::.studio_fuente_efectiva(field, rv$studio_sources, names(rv$datos))), cp)
+      quipu:::.studio_effective_source(field, rv$studio_sources, names(rv$datos))), cp)
     state <- list(sources = sources, last_seq = isolate(rv$studio_last_seq),
       epoch = rv$studio_epoch)
     session$onFlushed(function()
-      session$sendCustomMessage("chasqui_studio_mapping_state", state), once = TRUE)
+      session$sendCustomMessage("quipu_studio_mapping_state", state), once = TRUE)
   })
   observeEvent(rv$studio_manuals, {
     if (!identical(rv$tipo, "imagen")) return()
@@ -213,10 +223,8 @@ server <- function(input, output, session) {
   })
 
   # Valores de las fuentes asignadas
-  cargar_modulo_servidor("mapeo_valores")
-
-  # Asignación final de datos y configuración de documentos
-  cargar_modulo_servidor("configuracion_documentos")
+  load_server_module("mapping_values")
+  load_server_module("document_settings")
 
   # Editor de certificados
   # A selected element is tracked by immutable ID, never by list position.
@@ -224,12 +232,12 @@ server <- function(input, output, session) {
   # unnecessary UI updates when dragging sliders or editing appearance.
   ultimas_etiquetas <- reactiveVal(NULL)
   observeEvent(rv$elementos, {
-    els <- quipu:::.normalizar_elementos_diseno(rv$elementos)
+    els <- quipu:::.normalize_design_elements(rv$elementos)
     if (!identical(els, rv$elementos)) {
       rv$elementos <- els
       return()
     }
-    ch <- etiquetas(els)
+    ch <- field_labels(els)
     ids <- unname(ch)
     sel <- rv$selected_element_id
     if (!length(ids)) sel <- NULL
@@ -245,14 +253,14 @@ server <- function(input, output, session) {
     }
   }, ignoreNULL = FALSE)
 
-  elegido <- reactive(quipu:::.indice_elemento_diseno(rv$elementos, rv$selected_element_id))
+  selected_element_index <- reactive(quipu:::.find_design_element_index(rv$elementos, rv$selected_element_id))
 
   observeEvent(input$el_sel, {
     id <- input$el_sel
     if (identical(id, "")) {
       rv$studio_deselected <- TRUE
       if (!is.null(rv$selected_element_id)) rv$selected_element_id <- NULL
-    } else if (!is.null(quipu:::.indice_elemento_diseno(rv$elementos, id))) {
+    } else if (!is.null(quipu:::.find_design_element_index(rv$elementos, id))) {
       rv$studio_deselected <- FALSE
       if (!identical(rv$selected_element_id, id)) rv$selected_element_id <- id
     }
@@ -262,10 +270,10 @@ server <- function(input, output, session) {
   # Only the selected object's identity, type or marker names do.
   studio_field_context <- reactiveVal(list(id = NULL, fields = character(), type = NULL))
   observe({
-    i <- elegido()
+    i <- selected_element_index()
     e <- if (is.null(i)) NULL else rv$elementos[[i]]
     context <- list(id = e$id %||% NULL,
-      fields = quipu:::.studio_campos_objeto(e), type = e$tipo %||% NULL)
+      fields = quipu:::.studio_element_fields(e), type = e$type %||% NULL)
     if (!identical(context, isolate(studio_field_context())))
       studio_field_context(context)
   })
@@ -276,7 +284,7 @@ server <- function(input, output, session) {
     fields <- context$fields
     cols <- names(rv$datos)
     if (!length(fields)) {
-      if (context$type %in% c("qr", "imagen")) return(tagList(
+      if (context$type %in% c("qr", "image")) return(tagList(
         selectInput("studio_media_field", "Data source", choices = c(
           "— Use literal content above —" = "", stats::setNames(cols, cols)),
           selected = "", width = "100%", selectize = FALSE),
@@ -284,21 +292,21 @@ server <- function(input, output, session) {
       return(p(class = "text-muted small",
         "Manual text. Use Insert dynamic field to link spreadsheet data."))
     }
-    options <- opciones_col(cols)
+    options <- column_choices(cols)
     tagList(
-      div(class = "ch-studio-sources-heading", icon("link"),
-        if (identical(context$type, "texto")) "Dynamic fields in this text" else "Data source"),
+      div(class = "qp-studio-sources-heading", icon("link"),
+        if (identical(context$type, "text")) "Dynamic fields in this text" else "Data source"),
       lapply(fields, function(field) {
-        chosen <- quipu:::.studio_fuente_efectiva(
+        chosen <- quipu:::.studio_effective_source(
           field, isolate(rv$studio_sources), cols)
-        if (!chosen %in% unname(options)) chosen <- MANUAL
-        div(class = "ch-studio-source-item",
-          tags$div(class = "ch-studio-source-label", paste0("{{", field, "}}")),
+        if (!chosen %in% unname(options)) chosen <- SOURCE_MANUAL
+        div(class = "qp-studio-source-item",
+          tags$div(class = "qp-studio-source-label", paste0("{{", field, "}}")),
           selectInput(paste0("studio_src_", field), "Value from", choices = options,
                       selected = chosen, width = "100%", selectize = FALSE),
           conditionalPanel(sprintf("input[%s] == %s",
               as.character(jsonlite::toJSON(paste0("studio_src_", field), auto_unbox = TRUE)),
-              as.character(jsonlite::toJSON(MANUAL, auto_unbox = TRUE))),
+              as.character(jsonlite::toJSON(SOURCE_MANUAL, auto_unbox = TRUE))),
             textInput(paste0("studio_man_", field), "Manual value",
               value = isolate(rv$studio_manuals[[field]]) %||% "", width = "100%")))
       }),
@@ -312,10 +320,10 @@ server <- function(input, output, session) {
         !is.character(a$id) || !is.character(a$field) ||
         length(a$id) != 1L || length(a$field) != 1L ||
         !a$field %in% names(rv$datos)) return()
-    i <- quipu:::.indice_elemento_diseno(rv$elementos, a$id)
-    if (is.null(i) || !rv$elementos[[i]]$tipo %in% c("qr", "imagen")) return()
-    rv$elementos <- quipu:::.actualizar_elemento_diseno(rv$elementos,
-      a$id, list(texto = paste0("{{", a$field, "}}")))
+    i <- quipu:::.find_design_element_index(rv$elementos, a$id)
+    if (is.null(i) || !rv$elementos[[i]]$type %in% c("qr", "image")) return()
+    rv$elementos <- quipu:::.update_design_element(rv$elementos,
+      a$id, list(text = paste0("{{", a$field, "}}")))
   })
 
   observeEvent(rv$selected_element_id, {
@@ -324,7 +332,7 @@ server <- function(input, output, session) {
     # when rv$elementos changes leaves Properties blank until an object moves.
     current_id <- rv$selected_element_id %||% ""
     updateRadioButtons(session, "el_sel", selected = current_id)
-    i <- elegido(); S(i)
+    i <- selected_element_index(); S(i)
     e <- rv$elementos[[i]]
     # Prevent old controls from overwriting the newly selected element while
     # Shiny processes the update messages in this flush cycle.
@@ -332,59 +340,60 @@ server <- function(input, output, session) {
                  "el_image_width", "el_image_height", "el_image_fit",
                  "el_qr_fondo", "el_color"))
       freezeReactiveValue(input, id)
-    updateRadioButtons(session, "el_tipo", selected = e$tipo %||% "texto")
-    updateTextAreaInput(session, "el_texto", value = e$texto)
+    updateRadioButtons(session, "el_tipo", selected = e$type %||% "text")
+    updateTextAreaInput(session, "el_texto", value = e$text)
     updateSliderInput(session, "el_x", value = e$x)
     updateSliderInput(session, "el_y", value = e$y)
-    updateSliderInput(session, "el_tam", value = e$tam)
-    updateSliderInput(session, "el_ancho", value = e$ancho %||% 0)
-    updateSliderInput(session, "el_alto_texto", value = e$alto_texto %||% 0)
+    updateSliderInput(session, "el_tam", value = e$size)
+    updateSliderInput(session, "el_ancho", value = e$text_width %||% 0)
+    updateSliderInput(session, "el_alto_texto", value = e$text_height %||% 0)
     updateSliderInput(session, "el_image_width", value = e$image_width %||% 20)
     updateSliderInput(session, "el_image_height", value = e$image_height %||% 25)
     updateRadioButtons(session, "el_image_fit", selected = e$image_fit %||% "fit")
-    updateRadioButtons(session, "el_qr_fondo", selected = e$qr_fondo %||% "white")
+    updateRadioButtons(session, "el_qr_fondo", selected = e$qr_background %||% "white")
     session$sendCustomMessage("setColor", e$color)
   })
 
-  observeEvent(list(input$el_tipo, input$el_texto, input$el_x, input$el_y, input$el_tam, input$el_ancho, input$el_alto_texto, input$el_color,
-                    input$el_image_width, input$el_image_height, input$el_image_fit,
-                    input$el_qr_fondo), {
-    i <- elegido(); S(i)
-    e <- rv$elementos[[i]]
-    nuevo <- e
-    nuevo$tipo <- input$el_tipo %||% e$tipo %||% "texto"
-    nuevo$texto <- input$el_texto %||% e$texto
-    nuevo$x <- input$el_x %||% e$x; nuevo$y <- input$el_y %||% e$y
-    # Text size and typography are owned by the contextual toolbar; the
-    # hidden QR slider must never overwrite the selected text's typography.
-    nuevo$tam <- if (identical(e$tipo, "qr")) input$el_tam %||% e$tam else e$tam
-    nuevo$ancho <- input$el_ancho %||% e$ancho %||% 0
-    nuevo$alto_texto <- input$el_alto_texto %||% e$alto_texto %||% 0
-    nuevo$color <- if (identical(e$tipo, "qr")) input$el_color %||% e$color else e$color
-    nuevo$alineacion <- e$alineacion
-    nuevo$fuente <- e$fuente
-    nuevo$negrita <- e$negrita; nuevo$cursiva <- e$cursiva
-    nuevo$image_width <- input$el_image_width %||% e$image_width %||% 20
-    nuevo$image_height <- input$el_image_height %||% e$image_height %||% 25
-    nuevo$image_fit <- input$el_image_fit %||% e$image_fit %||% "fit"
-    nuevo$qr_fondo <- input$el_qr_fondo %||% e$qr_fondo %||% "white"
-    # Validate a single object's change without touching other elements.
-    if (!isTRUE(all.equal(nuevo, e))) {
-      cambios <- nuevo[setdiff(names(nuevo), "id")]
-      actualizado <- tryCatch(quipu:::.actualizar_elemento_diseno(
-        rv$elementos, rv$selected_element_id, cambios), error = function(e) e)
-      if (inherits(actualizado, "error")) aviso(conditionMessage(actualizado))
-      else rv$elementos <- actualizado
-    }
-  }, ignoreInit = TRUE)
-
-  # Edición directa y formato de texto en certificados
-  cargar_modulo_servidor("certificados_formato")
+  # Apply one explicit field change from an actual user control event.
+  # Programmatically refreshed slider values never write back into the model.
+  observeEvent(input$studio_property_action, {
+    action <- input$studio_property_action
+    if (!identical(rv$tipo, "imagen") || !is.list(action) ||
+        !is.character(action$id) || length(action$id) != 1L ||
+        !is.character(action$field) || length(action$field) != 1L) return()
+    index <- quipu:::.find_design_element_index(rv$elementos, action$id)
+    accepted <- FALSE
+    authoritative_state <- if (!is.null(index)) rv$elementos[[index]] else NULL
+    nonce <- action$nonce
+    on.exit(session$onFlushed(function() session$sendCustomMessage(
+      "quipu_studio_model_ack", list(id = action$id, nonce = nonce,
+        accepted = accepted, state = authoritative_state)), once = TRUE), add = TRUE)
+    if (is.null(index)) return()
+    allowed <- c("type", "text", "x", "y", "size", "text_width",
+                 "text_height", "image_width", "image_height",
+                 "image_fit", "qr_background", "color")
+    if (!action$field %in% allowed) return()
+    value <- action$value
+    if (action$field %in% c("x", "y", "size", "text_width", "text_height",
+                           "image_width", "image_height")) {
+      if (!is.numeric(value) || length(value) != 1L || !is.finite(value)) return()
+    } else if (!is.character(value) || length(value) != 1L || is.na(value)) return()
+    changes <- stats::setNames(list(value), action$field)
+    updated <- tryCatch(quipu:::.update_design_element(
+      rv$elementos, action$id, changes,
+      expected_revision = action$base_revision), error = function(error) error)
+    if (inherits(updated, "error")) return()
+    rv$elementos <- updated
+    authoritative_state <- updated[[index]]
+    accepted <- TRUE
+  })
+  load_server_module("certificate_formatting")
 
   observeEvent(input$studio_action, {
     a <- input$studio_action
     if (!is.list(a)) return()
     accepted <- FALSE
+    authoritative_state <- NULL
     # Even an invalid/rejected operation must release the browser's pending
     # geometry lock. Otherwise later renders remain deferred indefinitely.
     if (identical(a$kind, "move") || identical(a$kind, "resize")) {
@@ -393,8 +402,9 @@ server <- function(input, output, session) {
       if (!is.null(nonce) && length(nonce) == 1L) on.exit({
         status <- accepted
         session$onFlushed(function() session$sendCustomMessage(
-          "chasqui_studio_ack", list(nonce = nonce, id = object_id,
-                                     accepted = status)), once = TRUE)
+          "quipu_studio_ack", list(nonce = nonce, id = object_id,
+                                     accepted = status,
+                                     state = authoritative_state)), once = TRUE)
       }, add = TRUE)
     }
     if (identical(a$kind, "deselect") && identical(rv$tipo, "imagen")) {
@@ -404,28 +414,30 @@ server <- function(input, output, session) {
       return()
     }
     if (!is.character(a$id) || length(a$id) != 1L) return()
-    i <- quipu:::.indice_elemento_diseno(rv$elementos, a$id)
+    i <- quipu:::.find_design_element_index(rv$elementos, a$id)
     if (is.null(i) || !identical(rv$tipo, "imagen")) return()
     if (identical(a$kind, "select")) {
       rv$studio_deselected <- FALSE
       if (!identical(rv$selected_element_id, a$id)) rv$selected_element_id <- a$id
       return()
     }
-    changes <- quipu:::.studio_geometria(a, rv$elementos[[i]])
+    changes <- quipu:::.studio_update_geometry(a, rv$elementos[[i]])
     if (is.null(changes)) return()
     rv$selected_element_id <- a$id
-    updated <- tryCatch(quipu:::.actualizar_elemento_diseno(
-      rv$elementos, a$id, changes), error = function(e) e)
-    if (inherits(updated, "error")) {aviso(conditionMessage(updated)); return()}
+    updated <- tryCatch(quipu:::.update_design_element(
+      rv$elementos, a$id, changes,
+      expected_revision = a$base_revision), error = function(e) e)
+    if (inherits(updated, "error")) {notify_user(updated); return()}
     rv$elementos <- updated
+    authoritative_state <- updated[[i]]
     if (!is.null(changes$x)) {
       updateSliderInput(session, "el_x", value = changes$x)
       updateSliderInput(session, "el_y", value = changes$y)
     }
-    if (!is.null(changes$tam)) updateSliderInput(session, "el_tam", value = changes$tam)
-    if (!is.null(changes$ancho)) {
-      updateSliderInput(session, "el_ancho", value = changes$ancho)
-      updateSliderInput(session, "el_alto_texto", value = changes$alto_texto)
+    if (!is.null(changes$size)) updateSliderInput(session, "el_tam", value = changes$size)
+    if (!is.null(changes$text_width)) {
+      updateSliderInput(session, "el_ancho", value = changes$text_width)
+      updateSliderInput(session, "el_alto_texto", value = changes$text_height)
     }
     if (!is.null(changes$image_width)) {
       updateSliderInput(session, "el_image_width", value = changes$image_width)
@@ -435,31 +447,19 @@ server <- function(input, output, session) {
   })
 
   # Acciones de los objetos del certificado
-  cargar_modulo_servidor("certificados_objetos")
-
-
-  # Datos y valores de previsualización
-  cargar_modulo_servidor("previsualizacion_valores")
-
-  # Configuración y diagnóstico de motores PDF
-  cargar_modulo_servidor("configuracion_pdf")
-  # Previsualización de plantillas DOCX en PDF
-  cargar_modulo_servidor("previsualizacion_pdf")
-
-  # Previsualización y sincronización del editor de certificados
-  cargar_modulo_servidor("previsualizacion_certificados")
+  load_server_module("certificate_objects")
+  load_server_module("preview_values")
+  load_server_module("pdf_settings")
+  load_server_module("pdf_preview")
+  load_server_module("certificate_preview")
 
   # Opciones de QR para plantillas Word
-  cargar_modulo_servidor("opciones_qr_word")
-
-  # Resumen de la generación de documentos
-  cargar_modulo_servidor("resumen_generacion")
-
-  # Generación y descargas de documentos
-  cargar_modulo_servidor("generacion_documentos")
+  load_server_module("word_qr_options")
+  load_server_module("generation_summary")
+  load_server_module("document_generation")
 
   # Descarga de un documento individual
-  cargar_modulo_servidor("descargas_individuales")
+  load_server_module("individual_downloads")
 
 }
 

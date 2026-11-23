@@ -1,14 +1,21 @@
 /**
- * Chasqui phase 5: per-caller Google Sheets cell-image API executable.
+ * Quipu cell-image API executable for Google Sheets.
  * Deploy ONCE as an Apps Script API executable under the same standard Google
  * Cloud project as the OAuth client used by the calling R app.
  * Invocations through scripts.run run with the *caller's* authorization.
  * Do NOT deploy as a public web app executing as its owner.
  * No tokens, signed getContentUrl() URLs, or image bytes are logged.
  */
-function chasquiSheet_(spreadsheetId, sheetRef) {
+function quipuSheet_(spreadsheetId, sheetRef) {
   if (typeof spreadsheetId !== 'string' || !/^[A-Za-z0-9_-]{15,200}$/.test(spreadsheetId))
     throw new Error('Invalid spreadsheet ID.');
+  if (typeof sheetRef !== 'string' && typeof sheetRef !== 'number')
+    throw new Error('Invalid sheet reference.');
+  if (typeof sheetRef === 'number' &&
+      (!Number.isInteger(sheetRef) || sheetRef < 1))
+    throw new Error('Invalid sheet index.');
+  if (typeof sheetRef === 'string' && !sheetRef.trim())
+    throw new Error('Invalid sheet name.');
   const book = SpreadsheetApp.openById(spreadsheetId);
   const sheet = typeof sheetRef === 'number'
     ? book.getSheets()[sheetRef - 1]
@@ -17,7 +24,7 @@ function chasquiSheet_(spreadsheetId, sheetRef) {
   return sheet;
 }
 
-function chasquiImageKind_(value, formula) {
+function quipuImageKind_(value, formula) {
   if (typeof formula === 'string' && /^\s*=\s*IMAGE\s*\(/i.test(formula))
     return 'image_formula';
   if (value && value.valueType === SpreadsheetApp.ValueType.IMAGE)
@@ -25,8 +32,19 @@ function chasquiImageKind_(value, formula) {
   return null;
 }
 
-function chasquiIndexCellImages(spreadsheetId, sheetRef, maxCells) {
-  const sheet = chasquiSheet_(spreadsheetId, sheetRef);
+// Convert a one-based column index into Excel/Sheets column letters.
+function quipuColumnLabel_(column) {
+  let label = '';
+  while (column > 0) {
+    column -= 1;
+    label = String.fromCharCode(65 + column % 26) + label;
+    column = Math.floor(column / 26);
+  }
+  return label;
+}
+
+function quipuIndexCellImages(spreadsheetId, sheetRef, maxCells) {
+  const sheet = quipuSheet_(spreadsheetId, sheetRef);
   const lastRow = Math.max(sheet.getLastRow(), 1);
   const lastColumn = Math.max(sheet.getLastColumn(), 1);
   const limit = Number(maxCells);
@@ -36,16 +54,17 @@ function chasquiIndexCellImages(spreadsheetId, sheetRef, maxCells) {
   const results = [];
   // Inspect metadata in bounded chunks. No getContentUrl() and no UrlFetchApp
   // calls occur during the index operation.
-  for (let first = 2; first <= lastRow; first += 200) {
-    const rows = Math.min(200, lastRow - first + 1);
+  const chunkRows = Math.max(1, Math.min(200, Math.floor(20000 / lastColumn)));
+  for (let first = 2; first <= lastRow; first += chunkRows) {
+    const rows = Math.min(chunkRows, lastRow - first + 1);
     const range = sheet.getRange(first, 1, rows, lastColumn);
     const values = range.getValues();
     const formulas = range.getFormulas();
     for (let ri = 0; ri < rows; ri++) {
       for (let ci = 0; ci < lastColumn; ci++) {
-        const kind = chasquiImageKind_(values[ri][ci], formulas[ri][ci]);
+        const kind = quipuImageKind_(values[ri][ci], formulas[ri][ci]);
         if (kind) results.push({
-          cell: sheet.getRange(first + ri, ci + 1).getA1Notation(),
+          cell: quipuColumnLabel_(ci + 1) + String(first + ri),
           row: first + ri, column: ci + 1, kind: kind
         });
       }
@@ -55,20 +74,21 @@ function chasquiIndexCellImages(spreadsheetId, sheetRef, maxCells) {
           lastColumn: lastColumn, images: results};
 }
 
-function chasquiFetchCellImage(spreadsheetId, sheetName, cell, maxBytes) {
-  if (typeof sheetName !== 'string' || typeof cell !== 'string' ||
+function quipuFetchCellImage(spreadsheetId, sheetName, cell, maxBytes) {
+  if (typeof sheetName !== 'string' || !sheetName.trim() ||
+      typeof cell !== 'string' ||
       !/^[A-Z]+[1-9][0-9]*$/.test(cell))
     throw new Error('Invalid image cell.');
   const limit = Number(maxBytes);
   if (!Number.isInteger(limit) || limit < 1024 || limit > 4000000)
     throw new Error('Invalid image size limit.');
-  const sheet = chasquiSheet_(spreadsheetId, sheetName);
+  const sheet = quipuSheet_(spreadsheetId, sheetName);
   const range = sheet.getRange(cell);
   if (range.getNumRows() !== 1 || range.getNumColumns() !== 1 ||
       range.getRow() < 2) throw new Error('Invalid image cell.');
   const formula = range.getFormula();
   const value = range.getValue();
-  const kind = chasquiImageKind_(value, formula);
+  const kind = quipuImageKind_(value, formula);
   if (kind === 'image_formula') {
     // Only a literal HTTPS first IMAGE() argument is supported: dynamic
     // formulas or formulas referencing other cells are reported as unsupported.
@@ -97,9 +117,10 @@ function chasquiFetchCellImage(spreadsheetId, sheetName, cell, maxBytes) {
 
 
 /** Read a bounded chunk of display values as the SAME calling user. */
-function chasquiReadCellTable(spreadsheetId, sheetName, first, count, columns) {
-  if (typeof sheetName !== 'string') throw new Error('Invalid tab name.');
-  const sheet = chasquiSheet_(spreadsheetId, sheetName);
+function quipuReadCellTable(spreadsheetId, sheetName, first, count, columns) {
+  if (typeof sheetName !== 'string' || !sheetName.trim())
+    throw new Error('Invalid tab name.');
+  const sheet = quipuSheet_(spreadsheetId, sheetName);
   first = Number(first); count = Number(count); columns = Number(columns);
   if (![first, count, columns].every(Number.isInteger) || first < 1 ||
       count < 1 || count > 200 || columns < 1 || columns > sheet.getLastColumn() ||

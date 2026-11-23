@@ -1,4 +1,4 @@
-// Fase 6, entrega 5: plantillas compactas sin romper los fileInput de Shiny.
+// Word template and certificate background upload notices.
 (function () {
   'use strict';
   const files = [
@@ -6,18 +6,20 @@
     {id:'up_img', box:'qp_cert_upload', status:'qp_cert_upload_status', example:'usar_cert'}
   ];
   const timers = new Map();
-  function update(item, state, message, filename) {
+  const states = new Map();
+  const tr = key => window.QuipuI18n.t(key);
+  function updateTemplateState(item, state, key, filename) {
+    states.set(item.id, {state, key: key || '', filename: filename || ''});
     const box = document.getElementById(item.box);
     const status = document.getElementById(item.status);
     if (!box || !status) return;
     if (timers.has(item.id)) { clearTimeout(timers.get(item.id)); timers.delete(item.id); }
     box.classList.toggle('is-uploading', state === 'uploading');
     box.classList.toggle('is-ready', state === 'ready');
-    status.hidden = !message;
-    status.textContent = message || '';
+    status.hidden = !key;
+    status.textContent = key ? tr(key) : '';
     status.title = filename || '';
-    // El mensaje confirma la carga brevemente; nunca deja una barra de progreso
-    // visible ni publica el nombre del archivo en la interfaz.
+    // Clear the upload notice after confirmation; keep the file input intact.
     if (state === 'ready') {
       timers.set(item.id, setTimeout(() => {
         status.hidden = true;
@@ -30,15 +32,26 @@
   for (const item of files) {
     $(document).on('change', '#' + item.id, function () {
       const file = this.files && this.files[0];
-      update(item, file ? 'uploading' : 'empty', file ? 'Uploading…' : '');
+      updateTemplateState(item, file ? 'uploading' : 'empty', file ? (item.id === 'up_docx' ? 'ui.browser.template_uploading' :
+        'ui.browser.background_uploading') : '');
     });
-    $(document).on('click', '#' + item.example, () => update(item, 'empty', ''));
+    $(document).on('click', '#' + item.example, () => updateTemplateState(item, 'empty', ''));
   }
   $(document).on('shiny:inputchanged', function (event) {
     const item = files.find(it => it.id === event.name);
     if (!item) return;
     const file = Array.isArray(event.value) ? event.value[0] : event.value;
-    if (file && file.name) update(item, 'ready', 'File uploaded', file.name);
-    else update(item, 'empty', '');
+    if (file && file.name) updateTemplateState(item, 'ready', item.id === 'up_docx' ? 'ui.browser.template_uploaded' :
+      'ui.browser.background_uploaded', file.name);
+    else updateTemplateState(item, 'empty', '');
+  });
+  document.addEventListener('quipu:language-changed', () => {
+    for (const item of files) {
+      const saved = states.get(item.id);
+      if (saved && saved.key) {
+        const status = document.getElementById(item.status);
+        if (status && !status.hidden) status.textContent = tr(saved.key);
+      }
+    }
   });
 }());

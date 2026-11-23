@@ -1,49 +1,35 @@
 ---
-title: "Plantillas Word y generación por lotes"
+title: "Word templates and field mapping"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{Plantillas Word y generación por lotes}
+  %\VignetteIndexEntry{Word templates and field mapping}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
 
-```{r, include=FALSE}
+```{r setup, include=FALSE}
 knitr::opts_chunk$set(eval = FALSE, collapse = TRUE, comment = "#>")
 ```
 
-## Prepara tu plantilla
+Use Word `.docx` files as templates for structured data.
 
-Escribe campos entre dobles llaves en un archivo Word: `{{nombre}}`, `{{cargo}}`, `{{fecha}}` o `{{numero}}`. Quipu utiliza el DOCX original como plantilla editable.
+## Placeholders
 
-```{r}
-library(quipu)
-ej <- quipu_ejemplos()
-datos <- leer_datos(file.path(ej, "datos_ejemplo.xlsx"), hoja = "oficios")
-plant <- file.path(ej, "oficio_invitacion.docx")
+Create a Word file with fields such as `{{name}}`, `{{course}}` and `{{date}}`. Map these placeholders to columns or manual values in the app.
 
-campos_plantilla(plant)
-```
+## Example template
 
-## Relaciona campos y columnas
+The installed sample is `inst/templates/invitation_letter.docx`.
 
 ```{r}
-cp <- campos_plantilla(plant)
-m <- lapply(stats::setNames(cp, cp), function(x) list(origen = "columna", valor = x))
-m$asunto <- list(origen = "manual", valor = "INVITACIÓN")
-tabla <- mapear_datos(datos, cp, m)
+example_dir <- quipu_examples()
+file.path(example_dir, "invitation_letter.docx")
 ```
 
-El campo manual del ejemplo presupone que `{{asunto}}` está presente en el DOCX. Ajusta el mapeo a los marcadores que realmente devuelve `campos_plantilla()`.
+## Generate outputs
 
-## Genera los documentos
+The application can generate individual or batch DOCX documents. PDF output depends on dxpdf and the configured environment. Preview Word documents before exporting.
 
-```{r}
-generar_lote(tabla, plant, "salida", formatos = c("docx", "pdf"),
-             patron_nombre = "Oficio_{{numero}}_{{nombre}}", comprimir = TRUE)
-```
+## Notes
 
-La generación PDF a partir del DOCX utiliza **dxpdf** en Python. No utiliza Microsoft Word COM ni LibreOffice. Revisa el resultado frente a tu plantilla si tiene fuentes, formas o elementos complejos. El visor de previsualización es una ayuda para validar la salida antes del lote.
-
-## Imágenes y QR
-
-Los campos Word pueden configurarse como **Text**, **QR code** o **Image** desde la interfaz. Se admiten archivos locales, URL de imagen compatibles y recursos de Google Drive con permisos adecuados. Las imágenes en celdas Excel se admiten cuando su formato es compatible; las imágenes `CellImage` nativas de Google Sheets no están soportadas en este flujo.
+Image and QR placeholders require compatible values and sufficient permissions for any remote resources. The new API uses functions such as `get_template_fields()`, `fill_docx_template()` and `generate_batch()`.
