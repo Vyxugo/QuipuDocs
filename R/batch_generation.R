@@ -393,8 +393,9 @@ generate_batch <- function(data, template, output_dir = "output",
         output <- file.path(docx_dir, paste0(filenames[[row]], ".docx"))
         if (file.exists(output)) abort_quipu("errors.batch_output_exists")
         created <- c(created, output)
-        fill_docx_template(
-          template, values, output, qr_size_cm = qr_size_cm,
+        .fill_docx_template_impl(
+          template, values, output, docx_fields = fields,
+          qr_size_cm = qr_size_cm,
           qr_background = qr_background, qr_color = qr_color,
           qr_border = qr_border, render_as = render_as,
           image_fit = image_fit, image_width_cm = image_width_cm,

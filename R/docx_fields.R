@@ -63,8 +63,15 @@
 get_template_fields <- function(template) {
   tmp <- tempfile("quipu_"); dir.create(tmp); on.exit(unlink(tmp, recursive = TRUE))
   .unpack_docx(template, tmp)
-  txt <- unlist(lapply(.list_docx_text_parts(tmp), function(f) .extract_paragraph_text(xml2::read_xml(f))))
-  extract_text_fields(txt)
+  .docx_fields_from_directory(tmp)
+}
+
+# Read placeholders from an already-extracted DOCX, without unpacking again.
+.docx_fields_from_directory <- function(directory) {
+  text <- unlist(lapply(.list_docx_text_parts(directory), function(file) {
+    .extract_paragraph_text(xml2::read_xml(file))
+  }), use.names = FALSE)
+  extract_text_fields(text)
 }
 
 .replace_in_paragraph <- function(p, locate_field, get_value) {
@@ -223,6 +230,28 @@ fill_docx_template <- function(template, values, output, qr_size_cm = 3,
                           image_height_cm = NULL, image_options = NULL,
                           image_cache_dir = NULL, allow_local_images = TRUE,
                           preserve_unassigned = character()) {
+  .fill_docx_template_impl(
+    template, values, output, qr_size_cm = qr_size_cm,
+    qr_background = qr_background, qr_color = qr_color,
+    qr_border = qr_border, render_as = render_as,
+    image_fit = image_fit, image_width_cm = image_width_cm,
+    image_height_cm = image_height_cm, image_options = image_options,
+    image_cache_dir = image_cache_dir,
+    allow_local_images = allow_local_images,
+    preserve_unassigned = preserve_unassigned
+  )
+}
+
+# Batch calls provide fields discovered once from the original template.
+# Single-document calls scan the already-unpacked private directory.
+.fill_docx_template_impl <- function(template, values, output, qr_size_cm = 3,
+                          qr_background = "white", qr_color = "#000000",
+                          qr_border = "match", render_as = NULL,
+                          image_fit = "fit", image_width_cm = 5,
+                          image_height_cm = NULL, image_options = NULL,
+                          image_cache_dir = NULL, allow_local_images = TRUE,
+                          preserve_unassigned = character(),
+                          docx_fields = NULL) {
   .validate_docx_output(output)
   if (is.null(names(values)) || anyNA(names(values)) ||
       any(!nzchar(trimws(names(values)))) ||
@@ -266,14 +295,16 @@ fill_docx_template <- function(template, values, output, qr_size_cm = 3,
   values <- as.list(values)
   names(values) <- normalize_field_name(names(values))
   if (!is.null(image_refs)) attr(values, "quipu_image_refs") <- image_refs
-  docx_fields <- get_template_fields(template)
-  types <- .resolve_field_render_types(unique(c(names(values), docx_fields)), render_as)
-  image_fields <- intersect(docx_fields, names(types)[types == "image"])
-  qr_fields <- names(types)[types == "qr"]
   tmp <- tempfile("quipu_")
   dir.create(tmp)
   on.exit(unlink(tmp, recursive = TRUE), add = TRUE)
   .unpack_docx(template, tmp)
+  if (is.null(docx_fields)) {
+    docx_fields <- .docx_fields_from_directory(tmp)
+  }
+  types <- .resolve_field_render_types(unique(c(names(values), docx_fields)), render_as)
+  image_fields <- intersect(docx_fields, names(types)[types == "image"])
+  qr_fields <- names(types)[types == "qr"]
 
   # Generate each distinct QR field only once for this document.
   qr <- .prepare_qr_images(tmp, values, background = qr_background, color = qr_color,
