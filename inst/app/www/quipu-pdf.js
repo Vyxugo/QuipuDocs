@@ -263,9 +263,18 @@
       if (previous && previous !== state.pdf) disposePdfPreview(previous);
     } catch (error) {
       if (state.seq !== token) return;
-      // A conversion/loading failure cannot replace the previous valid PDF.
-      if (!state.pdf) setNativeViewer(url, false);
+      // Use the native viewer when PDF.js cannot render the current PDF.
       console.warn('Quipu PDF preview refresh failed:', error);
+      if (!state.pdf || state.url !== url) {
+        disposePdfPreview(state.pdf);
+        state.pdf = null;
+        state.url = url;
+        state.pages = 0;
+        state.nativeMode = true;
+        setNativeViewer(url, true);
+        const back = getById('quipu_pdf_native_back');
+        if (back) back.hidden = true;
+      }
       setPreviewStatus('ui.browser.pdf_preview_failed', true);
     } finally {
       if (nextPdf && nextPdf !== state.pdf) disposePdfPreview(nextPdf);
@@ -405,7 +414,7 @@
   Shiny.addCustomMessageHandler('quipu_preview_error', function (msg) {
     setPreviewBusy(false);
     console.warn('Quipu PDF preview error:', msg?.error_key || msg?.error || 'unknown');
-    setPreviewStatus('ui.browser.pdf_preview_failed', true);
+    setPreviewStatus('ui.browser.pdf_preview_update_failed', true);
   });
   document.addEventListener('quipu:language-changed', () => {
     if (visibleErrorKey) setPreviewStatus(visibleErrorKey, true);

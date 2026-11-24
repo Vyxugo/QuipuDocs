@@ -35,6 +35,7 @@ observe({
                         tmpdir = preview_dir, fileext = ".docx")
   candidate_pdf <- file.path(preview_dir, paste0(
     tools::file_path_sans_ext(basename(candidate)), ".pdf"))
+  operation <- "document"
   msg <- if (cached) {
     list(mode = "pdf", url = paste0(preview_pdf_url,
       if (grepl("?", preview_pdf_url, fixed = TRUE)) "&" else "?", "rev=", revision))
@@ -44,9 +45,14 @@ observe({
       render_as = a$render_as, image_options = a$image_options,
       image_cache_dir = if (any(a$render_as == "image")) get_image_cache() else NULL,
       allow_local_images = FALSE, preserve_unassigned = a$unassigned)
+    operation <- "conversion"
     quipu:::.prepare_docx_pdf_shapes(candidate)
-    pdf <- suppressWarnings(convert_docx_to_pdf(candidate, preview_dir,
-      engine = "dxpdf"))
+    converted <- quipu:::.convert_docx_with_dxpdf(
+      candidate, preview_dir,
+      timeout_seconds = max(30, getOption("quipu.dxpdf_timeout", 15)))
+    pdf <- converted$outputs
+    if (length(converted$log))
+      message("Quipu Word preview conversion: ", converted$log[[1L]])
     if (length(pdf) != 1L || !file.exists(pdf) ||
         !isTRUE(file.info(pdf)$size > 0))
       quipu::abort_quipu("errors.shiny_pdf_preview_failed")
@@ -68,6 +74,7 @@ observe({
                   "rev=", revision)
     list(mode = "pdf", url = uri)
   }, error = function(e) {
+    message("Quipu Word preview (", operation, "): ", conditionMessage(e))
     # A failed Word conversion may still hold the DOCX open on Windows.
     # Cleanup is best effort; the session directory is also removed on exit.
     suppressWarnings(unlink(c(candidate, candidate_pdf)))

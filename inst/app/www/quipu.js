@@ -23,7 +23,11 @@
     "ui.browser.zoom_fit": "Fit",
     "ui.browser.pdf_page": "PDF page",
     "ui.browser.pdf_preview_failed": "Could not load the PDF preview.",
-    "ui.browser.pdf_render_failed": "Could not redraw the PDF preview."
+    "ui.browser.pdf_preview_update_failed": "Preview could not be updated. The previous version may still be shown.",
+    "ui.browser.pdf_render_failed": "Could not redraw the PDF preview.",
+    "ui.browser.studio_saving": "Saving…",
+    "ui.browser.studio_saved": "Saved",
+    "ui.browser.studio_error": "Save failed"
 };
   let language = 'en';
   let translations = fallbackEnglish;

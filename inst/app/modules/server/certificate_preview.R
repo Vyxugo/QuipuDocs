@@ -93,6 +93,7 @@ observe({
     object$color <- el$color
     object$revision <- el$revision
     object$source_column <- el$source_column
+    object$template_text <- el$text
     object
   })
   # Avoid sending and reconciling an identical canvas. Comparisons are done

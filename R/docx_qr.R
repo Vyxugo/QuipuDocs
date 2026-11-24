@@ -167,26 +167,25 @@
     return(invisible(NULL))
   }
   solid <- function() xml2::read_xml(paste0(
-    '<a:solidFill xmlns:a="', .ns_qr[["a"]], '"><a:srgbClr value="FFFFFF"/></a:solidFill>'))
+    '<a:solidFill xmlns:a="', .ns_qr[["a"]], '"><a:srgbClr val="FFFFFF"/></a:solidFill>'))
   empty <- function() xml2::read_xml(paste0(
     '<a:noFill xmlns:a="', .ns_qr[["a"]], '"/>'))
 
-  if (identical(background, "white")) {
-    # Replace only the fill of the QR shape, not the page or other objects.
+  if (background %in% c("white", "transparent")) {
     fills <- xml2::xml_find_all(sp,
       "a:solidFill | a:noFill | a:gradFill | a:blipFill | a:pattFill | a:grpFill",
       .ns_qr)
-    # Position the fill after geometry, per DrawingML shape property order.
     if (length(fills)) xml2::xml_remove(fills)
+    shape_fill <- if (identical(background, "white")) solid() else empty()
     geometry_node <- xml2::xml_find_first(sp, "a:prstGeom | a:custGeom", .ns_qr)
     if (!inherits(geometry_node, "xml_missing")) {
-      xml2::xml_add_sibling(geometry_node, solid(), .where = "after")
+      xml2::xml_add_sibling(geometry_node, shape_fill, .where = "after")
     } else {
       line <- xml2::xml_find_first(sp, "a:ln", .ns_qr)
       if (!inherits(line, "xml_missing")) {
-        xml2::xml_add_sibling(line, solid(), .where = "before")
+        xml2::xml_add_sibling(line, shape_fill, .where = "before")
       } else {
-        xml2::xml_add_child(sp, solid())
+        xml2::xml_add_child(sp, shape_fill)
       }
     }
   }
@@ -209,7 +208,12 @@
 
 .format_qr_vml <- function(shape, background, border) {
   if (identical(border, "template")) return(invisible(NULL))
-  if (identical(background, "white")) xml2::xml_set_attr(shape, "fillcolor", "#FFFFFF")
+  if (identical(background, "white")) {
+    xml2::xml_set_attr(shape, "filled", "t")
+    xml2::xml_set_attr(shape, "fillcolor", "#FFFFFF")
+  } else if (identical(background, "transparent")) {
+    xml2::xml_set_attr(shape, "filled", "f")
+  }
   if (identical(border, "none") ||
       (identical(border, "match") && identical(background, "transparent"))) {
     xml2::xml_set_attr(shape, "stroked", "f")
@@ -267,7 +271,7 @@
     xml2::xml_set_attr(esp, "w:after", "0")
     jc <- xml2::xml_find_first(pr, "w:jc", .ns_qr)
     if (inherits(jc, "xml_missing")) jc <- xml2::xml_add_child(pr, "w:jc")
-    xml2::xml_set_attr(jc, "w:value", "center")
+    xml2::xml_set_attr(jc, "w:val", "center")
   }
 }
 

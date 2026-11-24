@@ -9,13 +9,14 @@ observeEvent(input$studio_object_action, {
       is.null(action$nonce)) return()
   id <- action$id
   nonce <- action$nonce
+  if (replay_studio_ack(id, nonce)) return()
   accepted <- FALSE
   state <- NULL
   created <- NULL
-  on.exit(session$onFlushed(function() session$sendCustomMessage(
-    "quipu_studio_model_ack", list(id = id, nonce = nonce,
+  on.exit(send_studio_ack("quipu_studio_model_ack",
+    list(id = id, nonce = nonce,
       accepted = accepted, state = state, created = created,
-      removed = accepted && identical(action$kind, "delete"))), once = TRUE), add = TRUE)
+      removed = accepted && identical(action$kind, "delete"))), add = TRUE)
 
   if (identical(action$kind, "create")) {
     if (!quipu:::.is_valid_design_element_id(id) ||
@@ -28,6 +29,24 @@ observeEvent(input$studio_object_action, {
       image = new_certificate_element("{{imagen}}", 75, 50,
         type = "image", image_width = 20, image_height = 25, id = id))
     rv$elementos <- c(rv$elementos, list(element))
+    rv$selected_element_id <- id
+    state <- element
+    accepted <- TRUE
+    return()
+  }
+
+  if (identical(action$kind, "restore")) {
+    if (!is.null(quipu:::.find_design_element_index(rv$elementos, id)) ||
+        !is.list(action$element)) return()
+    element <- tryCatch(quipu:::.parse_design_element(action$element),
+      error = function(error) NULL)
+    if (is.null(element) || !identical(element$id, id) ||
+        !quipu:::.design_scalar_number(action$base_revision, 0, 2147483645) ||
+        !quipu:::.design_scalar_number(action$index, 0, length(rv$elementos)) ||
+        action$index != floor(action$index))
+      return()
+    element$revision <- as.integer(action$base_revision) + 1L
+    rv$elementos <- append(rv$elementos, list(element), after = as.integer(action$index))
     rv$selected_element_id <- id
     state <- element
     accepted <- TRUE
@@ -110,4 +129,11 @@ add_certificate_element <- function(elemento) {
   })
   output$dl_diseno <- downloadHandler(
     filename = function() "quipu_design.json",
-    content = function(file) save_design(rv$elementos, file, basename(rv$plantilla %||% "")))
+    content = function(file) {
+      snapshot <- isolate(studio_export_snapshot())
+      design <- if (identical(snapshot$purpose, "design"))
+        snapshot$elements else rv$elementos
+      template <- if (identical(snapshot$purpose, "design"))
+        snapshot$template else rv$plantilla
+      save_design(design, file, basename(template %||% ""))
+    })

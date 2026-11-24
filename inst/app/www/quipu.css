@@ -1927,3 +1927,8 @@ select.qp-select-native {
   border-radius: 6px;
   font-size: .84rem;
 }
+
+.qp-studio-save-status {font-size:.73rem; color:var(--bs-secondary-color); white-space:nowrap;}
+.qp-studio-save-status[data-status="error"] {color:var(--bs-danger-text-emphasis);}
+.qp-studio-save-status[hidden] {display:none;}
+#studio_retry[hidden] {display:none;}

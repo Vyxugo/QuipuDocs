@@ -12,6 +12,7 @@ const status = {textContent: '', hidden: true, classList: {toggle() {}}};
 const busy = {hidden: true};
 const elements = {quipu_preview_status: status, quipu_preview_busy: busy};
 const translate = (key) => ({'ui.browser.pdf_preview_failed':'Preview failed',
+    'ui.browser.pdf_preview_update_failed':'Preview not updated',
     'ui.browser.pdf_page':'Page'})[key] || key;
 const document = {
   baseURI: 'http://127.0.0.1/',
@@ -36,10 +37,11 @@ assert.equal(typeof listeners.get('shiny:inputchanged'), 'function');
 assert.equal(typeof listeners.get('quipu:language-changed'), 'function');
 messages.get('quipu_preview_error')({error_key:'errors.preview_failed'});
 assert.equal(status.hidden, false);
-assert.equal(status.textContent, 'Preview failed');
+assert.equal(status.textContent, 'Preview not updated');
 assert.equal(busy.hidden, true);
 listeners.get('quipu:language-changed')();
-assert.equal(status.textContent, 'Preview failed');
+assert.equal(status.textContent, 'Preview not updated');
 assert.match(source, /captureScrollPosition/);
+assert.match(source, /setNativeViewer\(url, true\)/);
 assert.match(source, /restoreScrollPosition/);
 console.log('Quipu preview handlers and translated errors: OK');

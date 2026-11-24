@@ -5,6 +5,7 @@
   'use strict';
   let background = null;
   const studioState = window.QuipuStudioState.create();
+  const studioHistory = window.QuipuStudioHistory.create();
   const elements = studioState.elements;
   const removedObjects = new Map();
   const pendingCopies = new Map();
@@ -30,6 +31,10 @@
       if (!window.Shiny?.setInputValue) return false;
       Shiny.setInputValue(input, payload, {priority: 'event'});
       return true;
+    },
+    onChange(status) {
+      syncStatus = status;
+      updateSaveStatus();
     },
     onSettled(message, hasMore) {
       if (message.removed) studioState.confirmRemoval(message.id);
@@ -89,6 +94,129 @@
   const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
   const getStage = () => $id('studio_canvas');
   const tr = key => window.QuipuI18n.t(key);
+  let syncStatus = 'saved';
+  let pendingGuard = false;
+  let disconnected = false;
+  let guardedControl = null;
+  let exportSequence = 0;
+  const exportWaiters = new Map();
+  let mappingWaiters = [];
+  function updateHistoryButtons() {
+    const undo = $id('studio_undo');
+    const redo = $id('studio_redo');
+    if (undo) undo.disabled = !studioHistory.canUndo;
+    if (redo) redo.disabled = !studioHistory.canRedo;
+  }
+  function updateSaveStatus() {
+    const node = $id('studio_save_status');
+    if (!node) return;
+    const pending = pendingSources.size || pendingManual.size;
+    const state = disconnected || syncStatus === 'error' ? 'error' :
+      (pending || pendingGuard || studioSync.hasPending()) ? 'saving' : 'saved';
+    node.hidden = state === 'saved';
+    node.textContent = node.hidden ? '' : tr('ui.browser.studio_' + state);
+    node.dataset.status = state;
+    const retry = $id('studio_retry');
+    if (retry) retry.hidden = state !== 'error';
+  }
+  function notifyMappingWaiters() {
+    updateSaveStatus();
+    if (pendingSources.size || pendingManual.size) return;
+    for (const resolve of mappingWaiters) resolve();
+    mappingWaiters = [];
+  }
+  function waitForMappings(maxWaitMs = 30000) {
+    if (!pendingSources.size && !pendingManual.size) return Promise.resolve();
+    return new Promise((resolve, reject) => {
+      let timer;
+      const done = () => {clearTimeout(timer); resolve();};
+      mappingWaiters.push(done);
+      timer = setTimeout(() => {
+        mappingWaiters = mappingWaiters.filter(waiter => waiter !== done);
+        reject(new Error('timeout'));
+      }, maxWaitMs);
+    });
+  }
+  function cleanDesignElement(el) {
+    return {id: el.id, revision: el.revision, type: el.type,
+      text: el.template_text ?? el.text, x: el.x, y: el.y, size: el.size,
+      color: el.color, alignment: el.alignment,
+      font: el.font_source || el.font, bold: !!el.bold, italic: !!el.italic,
+      text_width: el.text_width || 0, text_height: el.text_height || 0,
+      image_width: el.width ?? el.image_width ?? 20,
+      image_height: el.height ?? el.image_height ?? 25,
+      image_fit: el.image_fit || 'fit',
+      qr_background: el.qr_background || 'white',
+      source_column: el.source_column || null};
+  }
+  function recordHistory(entry) {
+    studioHistory.record(entry);
+    updateHistoryButtons();
+  }
+  function applyHistoryCommand(command) {
+    if (!command || !window.Shiny?.setInputValue) return false;
+    const el = studioState.get(command.id);
+    if (command.kind === 'update') {
+      if (!el) return false;
+      const field = command.field;
+      const value = command.value;
+      const local = field === 'font' ? 'font_source' :
+        field === 'image_width' ? 'width' :
+        field === 'image_height' ? 'height' : field;
+      studioState.update(el.id, field === 'font' ? {font: value, font_source: value} :
+        field === 'text' ? {text: value, template_text: value} : {[local]: value});
+      if (['font','alignment','bold','italic'].includes(field) ||
+          (['size','color'].includes(field) && el.type === 'text'))
+        studioSync.enqueue(el.id, el.revision, 'studio_format_action',
+          {field, value}, 'format:' + field);
+      else studioSync.enqueue(el.id, el.revision, 'studio_property_action',
+        {field, value}, 'property:' + field);
+      if (field === 'type' && ['image','qr'].includes(value) &&
+          typeof command.source_column === 'string' && command.source_column) {
+        studioState.update(el.id, {source_column:command.source_column});
+        studioSync.enqueue(el.id, el.revision, 'studio_property_action',
+          {field:'source_column', value:command.source_column},
+          'property:source_column');
+      }
+    } else if (command.kind === 'geometry') {
+      if (!el) return false;
+      studioState.update(el.id, command.geometry);
+      const current = studioState.get(el.id);
+      const geometry = {kind:'resize', x:current.x, y:current.y};
+      if (current.type === 'image') {
+        geometry.width = current.width; geometry.height = current.height;
+      } else if (current.type === 'qr') geometry.size = current.size;
+      else {
+        geometry.text_width = current.text_width || 0;
+        geometry.text_height = current.text_height || 0;
+      }
+      studioSync.enqueue(el.id, el.revision, 'studio_action', geometry, 'geometry');
+    } else if (command.kind === 'remove') {
+      if (!el) return false;
+      removedObjects.set(el.id, {element:{...el},
+        index:elements.findIndex(item => item.id === el.id)});
+      studioState.remove(el.id, true);
+      studioSync.enqueue(el.id, el.revision, 'studio_object_action',
+        {kind:'delete'}, null);
+    } else if (command.kind === 'restore') {
+      if (el || !command.element) return false;
+      const draft = {...command.element};
+      if (!studioState.insert(draft, true, command.index)) return false;
+      studioState.selected = draft.id;
+      studioSync.enqueue(draft.id, draft.revision, 'studio_object_action',
+        {kind:'restore', element:cleanDesignElement(draft),
+          index:command.index}, null);
+    } else return false;
+    drawStudio();
+    updateStudioSelection();
+    return true;
+  }
+  function navigateHistory(redo) {
+    if (drag || inlineEdit) return;
+    const changed = redo ? studioHistory.redo(applyHistoryCommand) :
+      studioHistory.undo(applyHistoryCommand);
+    if (changed) updateHistoryButtons();
+  }
   const HANDLE_DIRECTIONS = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'];
   const send = (action) => {
     if (window.Shiny && typeof Shiny.setInputValue === 'function') {
@@ -278,6 +406,9 @@
     if (!key) return;
     if (field === 'size' && (!Number.isFinite(value) || value < 6 || value > 400)) return;
     if (el[key] === value) return;
+    recordHistory({undo:{kind:'update', id:el.id, field, value:el[key]},
+      redo:{kind:'update', id:el.id, field, value},
+      mergeKey:field === 'color' ? el.id + ':color' : null});
     studioState.update(el.id, field === 'font' ?
       {[key]: value, font: value} : {[key]: value});
     drawStudio();
@@ -326,7 +457,9 @@
         text.includes('}}') || text.length > 5000) {
       studioState.accept(el.id, {text: active.before});
     } else {
-      studioState.update(el.id, {text});
+      recordHistory({undo:{kind:'update',id:el.id,field:'text',value:active.before},
+        redo:{kind:'update',id:el.id,field:'text',value:text}});
+      studioState.update(el.id, {text, template_text:text});
       // Text, geometry and formatting share the object's revision queue.
       // The next edit can start without waiting for the previous ACK.
       studioSync.enqueue(el.id, el.revision, 'studio_text_action',
@@ -345,6 +478,10 @@
     if (Number.isFinite(msg.revision)) {
       if (msg.revision <= lastRenderRevision) return;
       lastRenderRevision = msg.revision;
+    }
+    if (msg.background && background?.src !== msg.background.src) {
+      studioHistory.clear();
+      updateHistoryButtons();
     }
     if (msg.background) background = msg.background;
     if (Array.isArray(msg.elements)) {
@@ -555,6 +692,23 @@
           geometry.text_width = el.text_width || 0;
           geometry.text_height = el.text_height || 0;
         }
+        const previousGeometry = {x:active.start.x, y:active.start.y};
+        const currentGeometry = {x:el.x, y:el.y};
+        if (el.type === 'image') {
+          previousGeometry.width = active.start.width;
+          previousGeometry.height = active.start.height;
+          currentGeometry.width = el.width; currentGeometry.height = el.height;
+        } else if (el.type === 'qr') {
+          previousGeometry.size = active.start.size;
+          currentGeometry.size = el.size;
+        } else {
+          previousGeometry.text_width = active.start.text_width;
+          previousGeometry.text_height = active.start.text_height;
+          currentGeometry.text_width = el.text_width;
+          currentGeometry.text_height = el.text_height;
+        }
+        recordHistory({undo:{kind:'geometry',id:el.id,geometry:previousGeometry},
+          redo:{kind:'geometry',id:el.id,geometry:currentGeometry}});
         studioSync.enqueue(el.id, el.revision, 'studio_action', geometry, 'geometry');
       }
     } else if (deferred && !studioSync.hasPending()) {
@@ -575,6 +729,7 @@
       font_source: state.font, bold: state.bold, italic: state.italic,
       revision: state.revision, type: state.type,
       source_column: state.source_column,
+      template_text: state.text ?? el.template_text,
     });
     if (updateText) studioState.accept(el.id, {text: state.text});
     else studioState.accept(el.id, {text: previousText});
@@ -767,6 +922,82 @@
       qr_background: 'white', editable: isText, src: null};
   }
 
+  document.addEventListener('click', event => {
+    const button = event.target.closest('#studio_undo,#studio_redo');
+    if (!button) return;
+    event.preventDefault();
+    navigateHistory(button.id === 'studio_redo');
+  }, true);
+  document.addEventListener('keydown', event => {
+    if (!document.body.classList.contains('qp-studio-image-active') ||
+        event.target.closest('input,textarea,[contenteditable="true"]')) return;
+    if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+    const key = event.key.toLowerCase();
+    if (key !== 'z' && key !== 'y') return;
+    event.preventDefault();
+    navigateHistory(key === 'y' || event.shiftKey);
+  });
+  function requestSynchronizationRecovery() {
+    if (!window.Shiny?.setInputValue || disconnected) return;
+    const entries = studioSync.pendingConfirmations();
+    studioSync.retryDisconnected();
+    if (entries.length) Shiny.setInputValue('studio_sync_probe',
+      {entries, nonce:Date.now()}, {priority:'event'});
+    for (const [field, item] of pendingSources)
+      sendFieldMapping('source', field, item.value);
+    for (const [field, item] of pendingManual)
+      sendFieldMapping('manual', field, item.value);
+    if (!studioSync.hasPending() && !pendingSources.size && !pendingManual.size)
+      syncStatus = 'saved';
+    updateSaveStatus();
+  }
+  document.addEventListener('click', event => {
+    if (!event.target.closest('#studio_retry')) return;
+    event.preventDefault();
+    requestSynchronizationRecovery();
+  }, true);
+  function prepareExport(purpose) {
+    return new Promise((resolve, reject) => {
+      if (!window.Shiny?.setInputValue || disconnected) {
+        reject(new Error('disconnected'));
+        return;
+      }
+      const token = 'studio_' + (++exportSequence) + '_' + Date.now();
+      const timer = setTimeout(() => {
+        exportWaiters.delete(token);
+        reject(new Error('timeout'));
+      }, 30000);
+      exportWaiters.set(token, {resolve, reject, timer});
+      Shiny.setInputValue('studio_export_prepare', {token, purpose},
+        {priority:'event'});
+    });
+  }
+  // Confirmed export snapshots
+  document.addEventListener('click', async event => {
+    const button = event.target.closest('#dl_diseno,#studio_dl_config,#generar');
+    if (!button || !document.body.classList.contains('qp-studio-image-active')) return;
+    if (guardedControl === button) {guardedControl = null; return;}
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (pendingGuard) return;
+    if (inlineEdit) endInlineTextEdit(true);
+    pendingGuard = true;
+    updateSaveStatus();
+    try {
+      await Promise.all([studioSync.waitForIdle(), waitForMappings()]);
+      if (disconnected) throw new Error('disconnected');
+      await prepareExport(button.id === 'generar' ? 'generate' :
+        button.id === 'studio_dl_config' ? 'settings' : 'design');
+      guardedControl = button;
+      button.click();
+    } catch (error) {
+      syncStatus = 'error';
+      console.warn('Quipu studio export not confirmed:', error.message);
+    } finally {
+      pendingGuard = false;
+      updateSaveStatus();
+    }
+  }, true);
   // Structure changes use IDs rather than the server's currently selected
   // element. A source object's queued edits finish before copy or deletion.
   document.addEventListener('click', event => {
@@ -780,6 +1011,9 @@
     const source = studioState.get(studioState.selected);
     if (button.id === 'el_del') {
       if (!source) return;
+      recordHistory({undo:{kind:'restore',id:source.id,element:{...source},
+        index:elements.findIndex(item => item.id === source.id)},
+        redo:{kind:'remove',id:source.id}});
       removedObjects.set(source.id, {element: {...source},
         index: elements.findIndex(item => item.id === source.id)});
       studioState.remove(source.id, true);
@@ -795,6 +1029,9 @@
       button.id === 'el_add_qr' ? 'qr' : isCopy ? source.type : 'text';
     const id = createObjectId();
     const draft = objectDraft(id, type, isCopy ? source : null);
+    recordHistory({undo:{kind:'remove',id},
+      redo:{kind:'restore',id,element:{...draft},
+        index:isCopy ? elements.findIndex(item => item.id === source.id) + 1 : elements.length}});
     if (isCopy) {
       studioSync.pause(id, 0);
       pendingCopies.set(id, source.id);
@@ -832,6 +1069,8 @@
     if (!field || typeof value !== 'string' || !window.Shiny) return;
     const seq = ++mappingSequence;
     if (kind === 'source') pendingSources.set(field, {seq, value});
+    else pendingManual.set(field, {seq, value});
+    updateSaveStatus();
     Shiny.setInputValue('studio_mapping_action',
       {kind, field, value, seq, epoch: mappingEpoch}, {priority: 'event'});
   }
@@ -864,6 +1103,7 @@
     if ((waiting && seq < waiting.seq) || seq < (confirmedSequence.get(field) || 0)) return;
     if (waiting && seq >= waiting.seq) pendingSources.delete(field);
     confirmedSequence.set(field, seq);
+    notifyMappingWaiters();
     canonicalSources.set(field, value);
     mirrorFieldSource(field, value);
   }
@@ -1018,7 +1258,14 @@
     const localField = field === 'image_width' ? 'width' :
       field === 'image_height' ? 'height' : field;
     if (element[localField] === value) return;
-    studioState.update(id, {[localField]: value});
+    recordHistory({undo:{kind:'update',id,field,
+      value:field === 'text' ? (element.template_text ?? element.text) : element[localField],
+      source_column:field === 'type' ? element.source_column : undefined},
+      redo:{kind:'update',id,field,value,
+        source_column:field === 'type' ? element.source_column : undefined},
+      mergeKey:field === 'text' ? id + ':text' : null});
+    studioState.update(id, field === 'text' ? {text:value,template_text:value} :
+      {[localField]: value});
     drawStudio();
     updateTextToolbar();
     studioSync.enqueue(id, element.revision, 'studio_property_action',
@@ -1090,6 +1337,8 @@
       if (epoch > mappingEpoch) {
         mappingEpoch = epoch;
         pendingSources.clear();
+        pendingManual.clear();
+        notifyMappingWaiters();
         confirmedSequence.clear();
         canonicalSources.clear();
       }
@@ -1107,16 +1356,36 @@
       requestAnimationFrame(syncFieldSources);
     });
     Shiny.addCustomMessageHandler('quipu_studio_mapping_ack', msg => {
-      if (msg && typeof msg.field === 'string' &&
-          Number(msg.epoch) === mappingEpoch)
-        acceptFieldSource(msg.field, msg.source, msg.seq);
+      if (!msg || typeof msg.field !== 'string' ||
+          Number(msg.epoch) !== mappingEpoch) return;
+      if (msg.kind === 'manual') {
+        const waiting = pendingManual.get(msg.field);
+        if (waiting && Number(msg.seq) >= waiting.seq) {
+          pendingManual.delete(msg.field);
+          notifyMappingWaiters();
+        }
+      } else acceptFieldSource(msg.field, msg.source, msg.seq);
+    });
+    Shiny.addCustomMessageHandler('quipu_studio_probe', msg =>
+      studioSync.reconcileMissing(msg));
+    Shiny.addCustomMessageHandler('quipu_studio_export_ready', msg => {
+      const waiter = exportWaiters.get(msg?.token);
+      if (!waiter) return;
+      exportWaiters.delete(msg.token);
+      clearTimeout(waiter.timer);
+      if (msg.accepted === true) waiter.resolve();
+      else waiter.reject(new Error('snapshot'));
     });
   }
   document.addEventListener('quipu:language-changed', () => {
+    updateSaveStatus();
     drawStudio();
     applyCanvasZoom();
   });
   document.addEventListener('shiny:connected', () => {
+    disconnected = false;
+    requestSynchronizationRecovery();
+    updateHistoryButtons();
     if (deferred) {const next = deferred; deferred = null; applyStudioMessage(next);}
     isPreviewMode();
     syncWorkspaceMode();
@@ -1125,6 +1394,10 @@
     syncFieldSources();
     initZoomGestures();
     applyCanvasZoom();
+  });
+  document.addEventListener('shiny:disconnected', () => {
+    disconnected = true;
+    updateSaveStatus();
   });
   // Initialize static controls in case the application starts already showing
   // the certificate tab before the first Shiny message arrives.

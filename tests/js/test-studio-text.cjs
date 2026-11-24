@@ -29,6 +29,7 @@ const sync = window.QuipuStudioSync.create({
 });
 const context = {
   inlineEdit:null, studioState, studioSync:sync, deferred:null,
+  recordHistory() {},
   drawStudio() {}, updateTextToolbar() {}, applyStudioMessage() {},
 };
 vm.runInNewContext(editor.slice(start,end), context);

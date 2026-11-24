@@ -82,10 +82,10 @@ assert.equal(element('qp_archivo_status').textContent, 'Uploading file…');
 assert.equal(element('qp_word_upload_status').textContent, 'Uploading template…');
 shinyHandlers.get('quipu_preview_error')({error: 'Internal convert error'});
 assert.equal(element('quipu_preview_status').textContent,
-  'Could not load the PDF preview.');
+  'Preview could not be updated. The previous version may still be shown.');
 shinyHandlers.get('quipu_i18n_catalog')({language:'es',messages:{
-  'ui.browser.pdf_preview_failed':'No se pudo cargar la vista previa del PDF.'
+  'ui.browser.pdf_preview_update_failed':'No se pudo actualizar la vista previa. Es posible que aún se muestre la versión anterior.'
 }});
 assert.equal(element('quipu_preview_status').textContent,
-  'No se pudo cargar la vista previa del PDF.');
+  'No se pudo actualizar la vista previa. Es posible que aún se muestre la versión anterior.');
 console.log('Browser translation and upload notices: OK');

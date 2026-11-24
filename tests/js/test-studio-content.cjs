@@ -31,7 +31,7 @@ const doc = {addEventListener(name, callback) {(listeners[name] ||= []).push(cal
 let draws = 0;
 const context = {
   document:doc, window:{Shiny:{setInputValue(){}}},
-  studioState:state, studioSync:sync, inlineEdit:null,
+  studioState:state, studioSync:sync, inlineEdit:null, recordHistory() {},
   drawStudio(){draws += 1;}, updateTextToolbar(){}, Date,
 };
 vm.runInNewContext(source.slice(start,end), context);

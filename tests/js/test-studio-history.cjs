@@ -1,0 +1,41 @@
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const file = path.join(__dirname, '../../inst/app/www/quipu-studio-history.js');
+const window = {};
+vm.runInNewContext(fs.readFileSync(file, 'utf8'), {window});
+const history = window.QuipuStudioHistory.create(2);
+let size = 24;
+const change = (from, to) => ({
+  undo: {value:from}, redo: {value:to}
+});
+const apply = action => {size = action.value; return true;};
+history.record(change(24, 30));
+size = 30;
+history.record(change(30, 42));
+size = 42;
+assert.equal(history.undo(apply), true);
+assert.equal(size, 30);
+assert.equal(history.undo(apply), true);
+assert.equal(size, 24);
+assert.equal(history.redo(apply), true);
+assert.equal(size, 30);
+history.record(change(30, 36));
+assert.equal(history.canRedo, false);
+assert.equal(history.undo(() => false), false);
+assert.equal(history.canUndo, true);
+history.clear();
+assert.equal(history.canUndo, false);
+console.log('Quipu studio undo and redo history: OK');
+// Consecutive typing is one undoable action; other fields remain separate.
+const typing = window.QuipuStudioHistory.create();
+typing.record({...change('', 'A'),mergeKey:'title:text'});
+typing.record({...change('A', 'AB'),mergeKey:'title:text'});
+assert.equal(typing.size,1);
+let text = 'AB';
+assert.equal(typing.undo(action => {text=action.value;return true;}),true);
+assert.equal(text,'');
+assert.equal(typing.redo(action => {text=action.value;return true;}),true);
+assert.equal(text,'AB');

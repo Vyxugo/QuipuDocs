@@ -8,9 +8,10 @@ observeEvent(input$studio_format_action, {
   accepted <- FALSE
   state <- if (!is.null(i)) rv$elementos[[i]] else NULL
   nonce <- a$nonce
-  on.exit(session$onFlushed(function() session$sendCustomMessage(
-    "quipu_studio_model_ack", list(id = a$id, nonce = nonce,
-      accepted = accepted, state = state)), once = TRUE), add = TRUE)
+  if (replay_studio_ack(a$id, nonce)) return()
+  on.exit(send_studio_ack("quipu_studio_model_ack",
+    list(id = a$id, nonce = nonce,
+      accepted = accepted, state = state)), add = TRUE)
   if (is.null(i)) return()
   change <- quipu:::.studio_safe_formatting(rv$elementos[[i]], a$field, a$value)
   if (is.null(change)) return()
@@ -31,13 +32,14 @@ observeEvent(input$studio_text_action, {
       !is.character(a$id) || length(a$id) != 1L) return()
   id <- a$id
   nonce <- a$nonce
+  if (replay_studio_ack(id, nonce)) return()
   i <- quipu:::.find_design_element_index(rv$elementos, id)
   previous <- if (is.null(i)) NULL else rv$elementos[[i]]
   accepted <- FALSE
   state <- previous
-  on.exit(session$onFlushed(function() session$sendCustomMessage(
-    "quipu_studio_model_ack", list(id = id, nonce = nonce,
-      accepted = accepted, state = state)), once = TRUE), add = TRUE)
+  on.exit(send_studio_ack("quipu_studio_model_ack",
+    list(id = id, nonce = nonce,
+      accepted = accepted, state = state)), add = TRUE)
   if (is.null(i)) return()
   validated <- quipu:::.studio_update_plain_text(previous, a$text)
   if (is.null(validated)) return()

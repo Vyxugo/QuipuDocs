@@ -87,4 +87,11 @@ output$dl_config <- downloadHandler(
   content = function(file) save_mapping_config(field_mapping(), rv$elementos, file))
 output$studio_dl_config <- downloadHandler(
   filename = function() "quipu_settings.json",
-  content = function(file) save_mapping_config(field_mapping(), rv$elementos, file))
+  content = function(file) {
+    snapshot <- isolate(studio_export_snapshot())
+    mapping <- if (identical(snapshot$purpose, "settings"))
+      snapshot$mapping else field_mapping()
+    elements <- if (identical(snapshot$purpose, "settings"))
+      snapshot$elements else rv$elementos
+    save_mapping_config(mapping, elements, file)
+  })

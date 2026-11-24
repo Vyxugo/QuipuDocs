@@ -30,6 +30,7 @@ const context = {
   studioState, studioSync,
   inlineEdit: null, pendingText: null,
   getCurrentText: () => studioState.get(studioState.selected),
+  recordHistory() {},
   drawStudio() {displayed = studioState.get('title').color;},
   updateTextToolbar() {},
   document: {addEventListener(name, handler) {events.set(name, handler);}}

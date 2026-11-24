@@ -18,6 +18,58 @@ server <- function(input, output, session) {
                        studio_sources = list(), studio_explicit = character(),
                        studio_manuals = list(), studio_last_seq = list(),
                        studio_epoch = 0L, studio_latest_field = NULL)
+  # Confirmed edit acknowledgements
+  studio_acks <- new.env(parent = emptyenv())
+  studio_ack_order <- character()
+  studio_ack_key <- function(id, nonce) {
+    if (!is.character(id) || length(id) != 1L || is.na(id) ||
+        !is.numeric(nonce) || length(nonce) != 1L ||
+        !is.finite(nonce)) return(NULL)
+    paste0(id, ":", format(nonce, scientific = FALSE, trim = TRUE))
+  }
+  send_studio_ack <- function(channel, message) {
+    key <- studio_ack_key(message$id, message$nonce)
+    if (!is.null(key)) {
+      if (!exists(key, envir = studio_acks, inherits = FALSE))
+        studio_ack_order <<- c(studio_ack_order, key)
+      assign(key, list(channel = channel, message = message), envir = studio_acks)
+      if (length(studio_ack_order) > 2048L) {
+        old <- head(studio_ack_order, length(studio_ack_order) - 2048L)
+        rm(list = old, envir = studio_acks)
+        studio_ack_order <<- tail(studio_ack_order, 2048L)
+      }
+    }
+    session$onFlushed(function()
+      session$sendCustomMessage(channel, message), once = TRUE)
+  }
+  replay_studio_ack <- function(id, nonce) {
+    key <- studio_ack_key(id, nonce)
+    if (is.null(key) || !exists(key, envir = studio_acks, inherits = FALSE))
+      return(FALSE)
+    record <- get(key, envir = studio_acks, inherits = FALSE)
+    session$onFlushed(function()
+      session$sendCustomMessage(record$channel, record$message), once = TRUE)
+    TRUE
+  }
+  observeEvent(input$studio_sync_probe, {
+    entries <- input$studio_sync_probe$entries
+    if (!is.list(entries) || length(entries) > 256L) return()
+    for (entry in entries) {
+      if (!is.list(entry) || is.null(studio_ack_key(entry$id, entry$nonce))) next
+      if (replay_studio_ack(entry$id, entry$nonce)) next
+      index <- quipu:::.find_design_element_index(rv$elementos, entry$id)
+      revision <- if (is.null(index)) NULL else rv$elementos[[index]]$revision
+      safe <- !is.null(revision) && is.numeric(entry$base_revision) &&
+        length(entry$base_revision) == 1L &&
+        identical(as.integer(revision), as.integer(entry$base_revision))
+      if (is.null(index) && identical(entry$kind, "create") &&
+          is.numeric(entry$base_revision) && length(entry$base_revision) == 1L &&
+          is.finite(entry$base_revision) && entry$base_revision == 0)
+        safe <- TRUE
+      session$sendCustomMessage("quipu_studio_probe", list(
+        id = entry$id, nonce = entry$nonce, safe = safe))
+    }
+  })
   # Import errors remain within Data without changing the selected tab.
   data_error <- reactiveVal(NULL)
   S <- req
@@ -73,7 +125,11 @@ server <- function(input, output, session) {
     "ui.browser.zoom_fit",
     "ui.browser.pdf_page",
     "ui.browser.pdf_preview_failed",
-    "ui.browser.pdf_render_failed"
+    "ui.browser.pdf_preview_update_failed",
+    "ui.browser.pdf_render_failed",
+    "ui.browser.studio_saving",
+    "ui.browser.studio_saved",
+    "ui.browser.studio_error"
   )
   browser_translation_keys <- c(
     browser_translation_keys,
@@ -208,6 +264,11 @@ server <- function(input, output, session) {
         updated[[field]] <- a$value
         rv$studio_manuals <- updated
       }
+      requested_seq <- a$seq
+      requested_epoch <- rv$studio_epoch
+      session$onFlushed(function() session$sendCustomMessage(
+        "quipu_studio_mapping_ack", list(kind = "manual", field = field,
+          seq = requested_seq, epoch = requested_epoch)), once = TRUE)
     }
   })
   # Send only the canonical values; do not rebuild or reinitialize native
@@ -236,6 +297,31 @@ server <- function(input, output, session) {
   # Valores de las fuentes asignadas
   load_server_module("mapping_values")
   load_server_module("document_settings")
+  # Export snapshots
+  studio_export_snapshot <- reactiveVal(NULL)
+  observeEvent(input$studio_export_prepare, {
+    request <- input$studio_export_prepare
+    if (!identical(rv$tipo, "imagen") || !is.list(request) ||
+        !is.character(request$token) || length(request$token) != 1L ||
+        !is.character(request$purpose) || length(request$purpose) != 1L ||
+        !request$purpose %in% c("design", "generate", "settings")) return()
+    snapshot <- tryCatch({
+      result <- list(token = request$token, purpose = request$purpose,
+        elements = rv$elementos, template = rv$plantilla)
+      if (request$purpose == "settings") result$mapping <- field_mapping()
+      if (request$purpose == "generate") {
+        result$data <- mapped_data()
+        result$sample <- mapped_data(if (is.null(rv$datos)) NULL else 1L)
+      }
+      result
+    }, error = identity)
+    accepted <- !inherits(snapshot, "error")
+    if (accepted) studio_export_snapshot(snapshot)
+    token <- request$token
+    session$onFlushed(function() session$sendCustomMessage(
+      "quipu_studio_export_ready", list(token = token, accepted = accepted)),
+      once = TRUE)
+  })
 
   # Editor de certificados
   # A selected element is tracked by immutable ID, never by list position.
@@ -385,9 +471,10 @@ server <- function(input, output, session) {
     accepted <- FALSE
     authoritative_state <- if (!is.null(index)) rv$elementos[[index]] else NULL
     nonce <- action$nonce
-    on.exit(session$onFlushed(function() session$sendCustomMessage(
-      "quipu_studio_model_ack", list(id = action$id, nonce = nonce,
-        accepted = accepted, state = authoritative_state)), once = TRUE), add = TRUE)
+    if (replay_studio_ack(action$id, nonce)) return()
+    on.exit(send_studio_ack("quipu_studio_model_ack",
+      list(id = action$id, nonce = nonce,
+        accepted = accepted, state = authoritative_state)), add = TRUE)
     if (is.null(index)) return()
     allowed <- c("type", "text", "x", "y", "size", "text_width",
                  "text_height", "image_width", "image_height",
@@ -426,13 +513,12 @@ server <- function(input, output, session) {
     if (identical(a$kind, "move") || identical(a$kind, "resize")) {
       nonce <- a$nonce
       object_id <- a$id
-      if (!is.null(nonce) && length(nonce) == 1L) on.exit({
-        status <- accepted
-        session$onFlushed(function() session$sendCustomMessage(
-          "quipu_studio_ack", list(nonce = nonce, id = object_id,
-                                     accepted = status,
-                                     state = authoritative_state)), once = TRUE)
-      }, add = TRUE)
+      if (!is.null(nonce) && length(nonce) == 1L) {
+        if (replay_studio_ack(object_id, nonce)) return()
+        on.exit(send_studio_ack("quipu_studio_ack",
+          list(nonce = nonce, id = object_id,
+            accepted = accepted, state = authoritative_state)), add = TRUE)
+      }
     }
     if (identical(a$kind, "deselect") && identical(rv$tipo, "imagen")) {
       rv$studio_deselected <- TRUE
