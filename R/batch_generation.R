@@ -361,6 +361,15 @@ generate_batch <- function(data, template, output_dir = "output",
       .validate_image_cache(image_cache_dir)
     }
   }
+  qr_cache <- if (identical(template_type, "image") &&
+                  any(vapply(elements, function(element)
+                    identical(element$type, "qr"), logical(1)))) {
+    new.env(hash = TRUE, parent = emptyenv())
+  } else NULL
+  # Reuse unchanged background and image layers only within this batch.
+  render_cache <- if (identical(template_type, "image")) {
+    new.env(hash = TRUE, parent = emptyenv())
+  } else NULL
   errors <- if (needs_images) .prevalidate_batch_image_urls(
     data, template_type, fields, render_as, elements, image_cache_dir,
     row_indices = row_indices, language = language
@@ -405,7 +414,8 @@ generate_batch <- function(data, template, output_dir = "output",
           template, elements, values,
           output_width = dimensions[["width"]],
           image_cache_dir = image_cache_dir,
-          allow_local_images = allow_local_images, language = language
+          allow_local_images = allow_local_images, language = language,
+          qr_cache = qr_cache, render_cache = render_cache
         )
         density <- sprintf("%dx%d", as.integer(dpi), as.integer(dpi))
         for (format in formats) {

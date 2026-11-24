@@ -21,7 +21,8 @@ new_certificate_element(
   image_fit = "fit",
   qr_background = "white",
   id = NULL,
-  text_height = 0
+  text_height = 0,
+  source_column = NULL
 )
 }
 \arguments{
@@ -50,6 +51,8 @@ new_certificate_element(
 \item{qr_background}{QR background color mode.}
 
 \item{id}{Stable element identifier; generated when omitted.}
+
+\item{source_column}{Optional column assigned to this image or QR object.}
 }
 \value{
 A certificate element with its own revision number.

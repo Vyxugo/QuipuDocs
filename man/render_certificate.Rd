@@ -12,7 +12,9 @@ render_certificate(
   image_cache_dir = NULL,
   allow_local_images = TRUE,
   preview = FALSE,
-  language = "en"
+  language = "en",
+  qr_cache = NULL,
+  render_cache = NULL
 )
 }
 \arguments{
@@ -31,6 +33,10 @@ render_certificate(
 \item{preview}{Show placeholders for missing sources when TRUE.}
 
 \item{language}{User-facing message language (\code{en} or \code{es}).}
+
+\item{qr_cache}{Optional QR image cache shared within one batch.}
+
+\item{render_cache}{Optional bounded graphics cache for a certificate batch.}
 }
 \value{
 A \code{magick-image} certificate.

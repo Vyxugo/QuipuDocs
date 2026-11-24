@@ -174,6 +174,73 @@
     offset = .format_image_offset(0, (target_height - content_height) / 2))
 }
 
+# Shared only within a batch, with a maximum of 12 million cached pixels.
+# File metadata prevents stale reuse when an on-disk image changes.
+.certificate_render_asset_key <- function(type, path, ...) {
+  if (!is.character(path) || length(path) != 1L || is.na(path) ||
+      !file.exists(path) || dir.exists(path)) return(NULL)
+  metadata <- file.info(path)
+  if (is.na(metadata$size[[1L]]) || is.na(metadata$mtime[[1L]])) return(NULL)
+  identity <- list(type, normalizePath(path, mustWork = TRUE),
+    as.double(metadata$size[[1L]]), as.double(metadata$mtime[[1L]]), ...)
+  paste0("asset_", paste(sprintf("%02x", as.integer(serialize(
+    identity, NULL, version = 2L))), collapse = ""))
+}
+
+.certificate_render_asset <- function(cache, key) {
+  if (is.null(cache) || is.null(key) ||
+      !exists(key, envir = cache, inherits = FALSE)) return(NULL)
+  get(key, envir = cache, inherits = FALSE)
+}
+
+.certificate_store_render_asset <- function(cache, key, image) {
+  if (is.null(cache) || is.null(key)) return(invisible(NULL))
+  info <- magick::image_info(image)
+  pixels <- as.double(info$width[[1L]]) * info$height[[1L]]
+  used <- get0(".render_cached_pixels", envir = cache, ifnotfound = 0,
+               inherits = FALSE)
+  if (is.finite(pixels) && used + pixels <= 12e6) {
+    assign(key, image, envir = cache)
+    assign(".render_cached_pixels", used + pixels, envir = cache)
+  }
+  invisible(NULL)
+}
+
+.certificate_cached_image_layer <- function(path, width, height, mode,
+                                            cache = NULL) {
+  key <- if (is.null(cache)) NULL else
+    .certificate_render_asset_key("image", path, width, height, mode)
+  layer <- .certificate_render_asset(cache, key)
+  if (!is.null(layer)) return(layer)
+  layer <- .draw_certificate_image(path, width, height, mode)
+  .certificate_store_render_asset(cache, key, layer)
+  layer
+}
+
+# Certificate QR cache
+.certificate_qr_image <- function(text, size, color, background, cache = NULL) {
+  if (is.null(cache)) {
+    return(generate_qr(text, size = size, color = color,
+                       background = background))
+  }
+  key <- paste(as.character(serialize(
+    list(text, size, color, background), NULL, version = 2L)),
+    collapse = "")
+  if (exists(key, envir = cache, inherits = FALSE)) {
+    return(get(key, envir = cache, inherits = FALSE))
+  }
+  image <- generate_qr(text, size = size, color = color,
+                       background = background)
+  pixels <- get0(".qr_cached_pixels", envir = cache,
+                 ifnotfound = 0, inherits = FALSE)
+  # Cache memory limit
+  if (pixels + as.double(size)^2 <= 8e6) {
+    assign(key, image, envir = cache)
+    assign(".qr_cached_pixels", pixels + as.double(size)^2, envir = cache)
+  }
+  image
+}
+
 #' Render a certificate as an image
 #'
 #' Renders the current Quipu certificate schema. Text alignment does not
@@ -188,32 +255,52 @@
 #' @param allow_local_images Whether local image paths can be used.
 #' @param preview Show placeholders for missing sources when TRUE.
 #' @param language User-facing message language (`en` or `es`).
+#' @param qr_cache Optional QR image cache shared within one batch.
+#' @param render_cache Optional bounded graphics cache for a certificate batch.
 #' @return A `magick-image` certificate.
 #' @export
 render_certificate <- function(background, elements, values = list(),
                                output_width = NULL, image_cache_dir = NULL,
                                allow_local_images = TRUE, preview = FALSE,
-                               language = "en") {
+                               language = "en", qr_cache = NULL,
+                               render_cache = NULL) {
   language <- .validate_quipu_language(language)
+  if (!is.null(qr_cache) && !is.environment(qr_cache)) {
+    abort_quipu("errors.design_invalid_element")
+  }
+  if (!is.null(render_cache) && !is.environment(render_cache)) {
+    abort_quipu("errors.design_invalid_element")
+  }
   elements <- .normalize_design_elements(elements)
   if (!is.list(values) ||
       (length(values) && (is.null(names(values)) || any(!nzchar(names(values)))))) {
     abort_quipu("errors.design_invalid_values")
   }
-  canvas <- tryCatch(magick::image_read(background)[1L],
-                     error = function(error) NULL)
+  background_key <- if (is.null(render_cache)) NULL else
+    .certificate_render_asset_key("background", background, output_width)
+  canvas <- .certificate_render_asset(render_cache, background_key)
+  cached_background <- !is.null(canvas)
+  if (!cached_background) {
+    canvas <- tryCatch(magick::image_read(background)[1L],
+                       error = function(error) NULL)
+  }
   if (is.null(canvas)) abort_quipu("errors.design_invalid_background")
   if (!is.null(output_width)) {
     if (!.design_scalar_number(output_width, 1, 20000)) {
       abort_quipu("errors.design_invalid_number")
     }
-    canvas <- magick::image_scale(canvas, as.character(round(output_width)))
+    if (!cached_background) {
+      canvas <- magick::image_scale(canvas, as.character(round(output_width)))
+    }
   }
   dimensions <- magick::image_info(canvas)
   width <- dimensions$width[[1L]]
   height <- dimensions$height[[1L]]
   if (!is.finite(width * as.double(height)) ||
       width * as.double(height) > 160e6) abort_quipu("errors.design_pixel_limit")
+  if (!cached_background) {
+    .certificate_store_render_asset(render_cache, background_key, canvas)
+  }
   references <- attr(values, "quipu_image_refs")
   unassigned <- attr(values, "quipu_preview_unassigned")
   if (is.null(unassigned)) {
@@ -266,9 +353,9 @@ render_certificate <- function(background, elements, values = list(),
     }
     if (identical(kind, "qr")) {
       side <- max(24L, as.integer(round(element$size * width / 1000)))
-      qr <- tryCatch(generate_qr(text, size = side, color = element$color,
-        background = if (element$qr_background == "transparent") "#FFFFFF00" else
-          "#FFFFFF"), error = function(error) NULL)
+      qr <- tryCatch(.certificate_qr_image(text, side, element$color,
+        if (element$qr_background == "transparent") "#FFFFFF00" else
+          "#FFFFFF", qr_cache), error = function(error) NULL)
       if (is.null(qr)) {
         warn_quipu("errors.studio_qr_unavailable")
         next
@@ -307,7 +394,8 @@ render_certificate <- function(background, elements, values = list(),
       }
       box_width <- max(2L, round(width * element$image_width / 100))
       box_height <- max(2L, round(height * element$image_height / 100))
-      layer <- .draw_certificate_image(path, box_width, box_height, element$image_fit)
+      layer <- .certificate_cached_image_layer(
+        path, box_width, box_height, element$image_fit, render_cache)
       canvas <- magick::image_composite(canvas, layer,
         offset = .format_image_offset(element$x / 100 * width - box_width / 2,
                                       element$y / 100 * height - box_height / 2))
