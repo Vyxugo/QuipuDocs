@@ -43,60 +43,133 @@
   max(1L, as.integer(ceiling(size * 1.15)))
 }
 
-.draw_justified_image_text <- function(text, width, size, color, font,
-                                       bold = FALSE, italic = FALSE) {
-  width <- max(4L, as.integer(round(width)))
-  step <- .certificate_text_line_height(size)
-  row_height <- max(step, as.integer(ceiling(size * 1.8)))
-  char_limit <- max(8L, as.integer(floor(width / (size * .5))))
-  paragraphs <- strsplit(text, "\n", fixed = TRUE)[[1L]]
-  if (!length(paragraphs)) paragraphs <- ""
-  lines <- list()
-  for (paragraph in paragraphs) {
-    wrapped <- if (nzchar(paragraph)) strwrap(paragraph, width = char_limit) else ""
-    if (!length(wrapped)) wrapped <- ""
-    for (index in seq_along(wrapped)) {
-      lines[[length(lines) + 1L]] <- list(
-        text = wrapped[[index]], justify = index < length(wrapped))
+# Measure actual glyph ink with the same font and ImageMagick engine used
+# for final composition. A fixed character count cannot bound uppercase or
+# bold titles and was allowing them to run outside their text boxes.
+.certificate_text_measurer <- function(size, color, font, bold, italic) {
+  resolved_font <- .resolve_image_font(font)
+  row_height <- max(.certificate_text_line_height(size),
+                    as.integer(ceiling(size * 1.8)))
+  weight <- if (bold) 700 else 400
+  style <- if (italic) "italic" else "normal"
+  cache <- new.env(parent = emptyenv(), hash = TRUE)
+  function(word) {
+    if (!nzchar(word)) return(0)
+    if (exists(word, envir = cache, inherits = FALSE)) {
+      return(get(word, envir = cache, inherits = FALSE))
+    }
+    # The measuring canvas must be wider than the word. Measuring on the
+    # certificate canvas clipped long values and underestimated their width.
+    chars <- nchar(word, type = "chars")
+    sample_width <- max(32L, min(32768L,
+      as.integer(ceiling(size * (2 * chars + 3)))))
+    sample <- magick::image_blank(sample_width, row_height, color = "none")
+    sample <- magick::image_annotate(sample, word, gravity = "west",
+      size = size, color = color, font = resolved_font,
+      weight = weight, style = style)
+    measured <- as.numeric(magick::image_info(
+      magick::image_trim(sample))$width[[1L]])
+    assign(word, measured, envir = cache)
+    measured
+  }
+}
+
+# Wrap to measured glyph widths, not the approximate number of characters.
+# Explicit line breaks are kept by the caller. Oversized individual words
+# are split into characters only when the entire word cannot fit.
+.certificate_wrap_text_line <- function(paragraph, limit, measure, gap) {
+  if (!nzchar(trimws(paragraph))) return("")
+  words <- strsplit(trimws(paragraph), "[[:space:]]+", perl = TRUE)[[1L]]
+  result <- character()
+  current <- ""
+  current_width <- 0
+  for (word in words) {
+    pieces <- word
+    if (measure(word) > limit) {
+      pieces <- character()
+      fragment <- ""
+      characters <- strsplit(word, "", fixed = TRUE)[[1L]]
+      for (character in characters) {
+        candidate <- paste0(fragment, character)
+        if (nzchar(fragment) && measure(candidate) > limit) {
+          pieces <- c(pieces, fragment)
+          fragment <- character
+        } else {
+          fragment <- candidate
+        }
+      }
+      if (nzchar(fragment)) pieces <- c(pieces, fragment)
+    }
+    for (index in seq_along(pieces)) {
+      piece <- pieces[[index]]
+      separator <- if (nzchar(current) && index == 1L) " " else ""
+      extra <- if (nzchar(separator)) gap else 0
+      piece_width <- measure(piece)
+      if (nzchar(current) &&
+          current_width + extra + piece_width > limit) {
+        result <- c(result, current)
+        current <- piece
+        current_width <- piece_width
+      } else {
+        current <- paste0(current, separator, piece)
+        current_width <- current_width + extra + piece_width
+      }
     }
   }
+  c(result, current)
+}
+
+.certificate_natural_text_width <- function(paragraphs, measure, gap) {
+  max(vapply(paragraphs, function(paragraph) {
+    if (!nzchar(trimws(paragraph))) return(0)
+    words <- strsplit(trimws(paragraph), "[[:space:]]+",
+                      perl = TRUE)[[1L]]
+    sum(vapply(words, measure, numeric(1))) +
+      max(0L, length(words) - 1L) * gap
+  }, numeric(1)))
+}
+
+.draw_justified_image_text <- function(lines, width, size, color, font,
+                                       bold, italic, measure, padding, gap) {
+  step <- .certificate_text_line_height(size)
+  row_height <- max(step, as.integer(ceiling(size * 1.8)))
   canvas <- magick::image_blank(width,
     as.integer(step * (length(lines) - 1L) + row_height), color = "none")
   font <- .resolve_image_font(font)
   weight <- if (bold) 700 else 400
   style <- if (italic) "italic" else "normal"
-  measures <- new.env(parent = emptyenv())
-  measure_word <- function(word) {
-    if (exists(word, envir = measures, inherits = FALSE)) {
-      return(get(word, envir = measures, inherits = FALSE))
-    }
-    sample <- magick::image_blank(max(width, 100L), row_height, color = "none")
-    sample <- magick::image_annotate(sample, word,
-      gravity = "west", size = size, color = color,
-      font = font, weight = weight, style = style)
-    measured <- magick::image_info(magick::image_trim(sample))$width[[1L]]
-    assign(word, as.numeric(measured), envir = measures)
-    as.numeric(measured)
-  }
+  available <- max(1L, width - 2L * padding)
   for (index in seq_along(lines)) {
     line <- lines[[index]]
-    words <- strsplit(trimws(line$text), "[[:space:]]+", perl = TRUE)[[1L]]
+    words <- strsplit(trimws(line$text), "[[:space:]]+",
+                      perl = TRUE)[[1L]]
     if (!length(words) || !nzchar(words[[1L]])) next
-    widths <- vapply(words, measure_word, numeric(1))
-    gap <- measure_word("n") * .35
-    remaining <- width - sum(widths)
+    # The final line of each paragraph is not justified. Render it as a
+    # complete string so ImageMagick preserves the font's natural spaces.
+    if (!line$justify || length(words) == 1L) {
+      row <- magick::image_blank(max(1L, width - 2L * padding),
+                                 row_height, color = "none")
+      row <- magick::image_annotate(row, line$text, gravity = "west",
+        size = size, color = color, font = font,
+        weight = weight, style = style)
+      canvas <- magick::image_composite(canvas, row, operator = "over",
+        offset = .format_image_offset(padding, (index - 1L) * step))
+      next
+    }
+    widths <- vapply(words, measure, numeric(1))
+    word_gap <- gap
     if (line$justify && length(words) > 1L &&
-        remaining > (length(words) - 1L) * gap) {
-      gap <- remaining / (length(words) - 1L)
+        sum(widths) + gap * (length(words) - 1L) <= available) {
+      word_gap <- (available - sum(widths)) / (length(words) - 1L)
     }
     row <- magick::image_blank(width, row_height, color = "none")
-    offset <- 0
+    offset <- padding
     for (word_index in seq_along(words)) {
       row <- magick::image_annotate(row, words[[word_index]],
         gravity = "west", location = .format_image_offset(offset, 0),
         size = size, color = color, font = font,
         weight = weight, style = style)
-      offset <- offset + widths[[word_index]] + gap
+      offset <- offset + widths[[word_index]] + word_gap
     }
     canvas <- magick::image_composite(canvas, row, operator = "over",
       offset = .format_image_offset(0, (index - 1L) * step))
@@ -104,65 +177,66 @@
   canvas
 }
 
-.certificate_text_auto_width <- function(text, width, line_height, size,
-                                         color, font, bold, italic) {
-  lines <- strsplit(text, "\n", fixed = TRUE)[[1L]]
-  if (!length(lines)) return(2L)
-  widths <- vapply(lines, function(line) {
-    if (!nzchar(trimws(line))) return(0)
-    sample <- magick::image_blank(width, line_height, color = "none")
-    sample <- magick::image_annotate(sample, line, gravity = "northwest",
-      size = size, color = color, font = .resolve_image_font(font),
-      weight = if (bold) 700 else 400,
-      style = if (italic) "italic" else "normal")
-    as.numeric(magick::image_info(magick::image_trim(sample))$width[[1L]])
-  }, numeric(1))
-  max(2L, min(width, as.integer(ceiling(max(widths) + 8L))))
-}
-
-# Text alignment preserves the center of the object.
+# The editor and the PDF export use this exact same text raster.
 .certificate_text_layer <- function(element, text, width, height) {
   font_size <- max(6, element$size * width / 1000)
   line_height <- .certificate_text_line_height(font_size)
   row_height <- max(line_height, as.integer(ceiling(font_size * 1.8)))
-  target_width <- if (element$text_width > 0) {
-    max(2L, round(element$text_width / 100 * width))
+  measure <- .certificate_text_measurer(font_size, element$color,
+    element$font, element$bold, element$italic)
+  gap <- max(1, font_size * .36)
+  paragraphs <- strsplit(text, "\n", fixed = TRUE)[[1L]]
+  if (!length(paragraphs)) paragraphs <- ""
+
+  # An automatic box cannot cross the page edge. Fixed user-defined widths
+  # remain unchanged; text must wrap inside them rather than be truncated.
+  auto_limit <- max(2L, floor(width * max(.02,
+    2 * min(element$x, 100 - element$x) / 100 - .02)))
+  if (element$text_width > 0) {
+    target_width <- max(2L, round(element$text_width / 100 * width))
   } else if (identical(element$alignment, "justify")) {
-    max(2L, round(.65 * width))
+    target_width <- min(auto_limit, max(2L, round(.65 * width)))
   } else {
-    .certificate_text_auto_width(text, width, row_height, font_size,
-      element$color, element$font, element$bold, element$italic)
+    natural_width <- .certificate_natural_text_width(paragraphs, measure, gap)
+    target_width <- min(auto_limit,
+      max(2L, as.integer(ceiling(natural_width + font_size * .2 + 4L))))
   }
+  padding <- min(max(2L, as.integer(ceiling(font_size * .1))),
+                 max(0L, as.integer(floor((target_width - 2L) / 2))))
+  inner_width <- max(1L, target_width - 2L * padding)
+  # Leave a small metric reserve for antialiasing and side bearings.
+  fit_width <- max(1, inner_width - max(2, font_size * .12))
+  wrapped <- lapply(paragraphs, .certificate_wrap_text_line,
+    limit = fit_width, measure = measure, gap = gap)
+  lines <- unlist(wrapped, use.names = FALSE)
+  if (!length(lines)) lines <- ""
+  content_height <- as.integer((length(lines) - 1L) *
+    line_height + row_height)
+
   if (identical(element$alignment, "justify")) {
-    content <- .draw_justified_image_text(
-      text, target_width, font_size, element$color, element$font,
-      element$bold, element$italic)
-    content_height <- magick::image_info(content)$height[[1L]]
+    line_details <- do.call(c, lapply(wrapped, function(group) {
+      lapply(seq_along(group), function(index) {
+        list(text = group[[index]], justify = index < length(group))
+      })
+    }))
+    content <- .draw_justified_image_text(line_details, target_width,
+      font_size, element$color, element$font, element$bold, element$italic,
+      measure, padding, gap)
   } else {
-    paragraphs <- strsplit(text, "\n", fixed = TRUE)[[1L]]
-    if (!length(paragraphs)) paragraphs <- ""
-    char_limit <- max(1L, floor(target_width / max(1, font_size * .56)))
-    lines <- unlist(lapply(paragraphs, function(paragraph) {
-      if (!nzchar(paragraph)) return("")
-      if (element$text_width <= 0) return(paragraph)
-      wrapped <- strwrap(paragraph, width = char_limit)
-      if (!length(wrapped)) "" else wrapped
-    }), use.names = FALSE)
-    content_height <- as.integer((max(1L, length(lines)) - 1L) *
-      line_height + row_height)
-    content <- magick::image_blank(target_width, content_height, color = "none")
+    content <- magick::image_blank(target_width, content_height,
+                                   color = "none")
     gravity <- switch(element$alignment,
       left = "west", right = "east", center = "center", "center")
     for (index in seq_along(lines)) {
       if (!nzchar(lines[[index]])) next
-      row <- magick::image_blank(target_width, row_height, color = "none")
+      row <- magick::image_blank(inner_width, row_height, color = "none")
       row <- magick::image_annotate(row, lines[[index]], gravity = gravity,
         size = font_size, color = element$color,
         font = .resolve_image_font(element$font),
         weight = if (element$bold) 700 else 400,
         style = if (element$italic) "italic" else "normal")
       content <- magick::image_composite(content, row, operator = "over",
-        offset = .format_image_offset(0, (index - 1L) * line_height))
+        offset = .format_image_offset(padding, (index - 1L) * line_height))
     }
   }
   target_height <- if (element$text_height > 0) {

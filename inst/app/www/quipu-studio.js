@@ -226,6 +226,22 @@
     }
     return null;
   };
+  // Never show a stale PDF layer after a local edit/resize, even if the
+  // Shiny acknowledgement has not arrived yet. Use HTML only temporarily.
+  function hasCurrentTextImage(el) {
+    const s = el.text_image_state;
+    return el.type === 'text' && !!el.text_image && !!s &&
+      s.text === el.text && s.size === el.size &&
+      s.color === el.color && s.font === (el.font_source || el.font) &&
+      s.alignment === el.alignment && s.bold === !!el.bold &&
+      s.italic === !!el.italic &&
+      s.text_width === (el.text_width || 0) &&
+      s.text_height === (el.text_height || 0) &&
+      ((el.text_width || 0) > 0 || s.x === el.x) &&
+      Number(el.text_image_width) > 0 && Number(el.text_image_height) > 0 &&
+      Number(el.text_image_canvas_width) > 0 &&
+      Number(el.text_image_canvas_height) > 0;
+  }
   function getElementPosition(node, el, stage) {
     node.style.left = `${el.x}%`;
     node.style.top = `${el.y}%`;
@@ -240,13 +256,19 @@
       node.style.aspectRatio = '1 / 1';
       node.style.transform = 'translate(-50%, -50%)';
     } else {
-      node.style.height = el.text_height > 0 ? `${el.text_height}%` : 'auto';
-      node.style.minHeight = 'max-content';
+      const exact = hasCurrentTextImage(el);
+      node.classList.toggle('has-text-raster', exact);
+      node.style.height = exact ?
+        `${el.text_image_height / el.text_image_canvas_height * 100}%` :
+        el.text_height > 0 ? `${el.text_height}%` : 'auto';
+      node.style.minHeight = exact ? '0' : 'max-content';
       node.style.display = 'flex';
       node.style.alignItems = 'center';
-      node.style.width = el.text_width > 0 ? `${el.text_width}%` :
+      node.style.width = exact ?
+        `${el.text_image_width / el.text_image_canvas_width * 100}%` :
+        el.text_width > 0 ? `${el.text_width}%` :
         el.alignment === 'justify' ? '65%' : 'max-content';
-      node.style.maxWidth = '100%';
+      node.style.maxWidth = exact ? 'none' : '100%';
       node.style.transform = 'translate(-50%, -50%)';
       node.style.textAlign = el.alignment === 'left' ? 'left' :
         el.alignment === 'right' ? 'right' : el.alignment === 'justify' ? 'justify' : 'center';
@@ -290,6 +312,16 @@
       // Never destroy the active caret or selected text during a server refresh.
       if ((!inlineEdit || inlineEdit.id !== el.id) && content.textContent !== value)
         content.textContent = value;
+      let raster = node.querySelector('.qp-studio-text-raster');
+      if (!raster) {
+        raster = document.createElement('img');
+        raster.className = 'qp-studio-text-raster';
+        raster.alt = '';
+        raster.draggable = false;
+        node.insertBefore(raster, content);
+      }
+      if (el.text_image && raster.getAttribute('src') !== el.text_image)
+        raster.src = el.text_image;
     } else if (el.src) {
       if (content.getAttribute('src') !== el.src) content.src = el.src;
       content.alt = tr(el.type === 'qr' ? 'ui.browser.qr_alt' :
@@ -643,7 +675,10 @@
       const isText = el.type === 'text';
       const content = isText ? drag.target.querySelector('.qp-studio-object-text') : null;
       const minWidth = isText ? Math.max(18, drag.stageWidth * .015) : Math.max(8, drag.stageWidth * .01);
-      const minHeight = isText ? Math.max(18, content?.scrollHeight || 18) : Math.max(8, drag.stageHeight * .01);
+      const minHeight = isText ? Math.max(18,
+        drag.target.classList.contains('has-text-raster') ?
+          Math.min(drag.stageHeight * .4, drag.target.getBoundingClientRect().height * .4) :
+          content?.scrollHeight || 18) : Math.max(8, drag.stageHeight * .01);
       const bounds = el.type === 'qr' ?
         resizeSquare(drag.edges, drag.handle, dxPx, dyPx, drag.stageWidth, drag.stageHeight) :
         getResizeEdges(drag.edges, drag.handle, dxPx, dyPx, minWidth, minHeight,

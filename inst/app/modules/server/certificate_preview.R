@@ -27,6 +27,8 @@ outputOptions(output, "vista", suspendWhenHidden = FALSE)
 # at pointerup. Exact export appearance remains available in Preview mode.
 studio_bg_path <- NULL
 studio_bg_data <- NULL
+studio_export_dimensions <- NULL
+studio_export_dpi <- 300L
 studio_bg_sent <- FALSE
 studio_asset_cache <- new.env(parent = emptyenv())
 studio_render_revision <- 0L
@@ -41,6 +43,10 @@ studio_snapshot <- debounce(reactive({
 }), 220)
 observe({
   snapshot <- studio_snapshot()
+  # The editor text layers follow the resolution selected for PDF export.
+  # Changing DPI invalidates only the text raster, not the design itself.
+  dpi <- tryCatch(quipu:::.validate_certificate_dpi(
+    input$certificado_dpi %||% 300L), error = function(e) studio_export_dpi)
   els <- snapshot$els
   v <- snapshot$values
   unassigned <- snapshot$unassigned
@@ -48,9 +54,20 @@ observe({
     studio_bg_path <<- snapshot$path
     studio_bg_data <<- tryCatch(quipu:::.studio_background_image(snapshot$path),
       error = function(e) NULL)
+    studio_export_dimensions <<- tryCatch(
+      quipu:::.certificate_pixel_dimensions(snapshot$path, dpi = dpi),
+      error = function(e) NULL)
+    studio_export_dpi <<- dpi
     studio_asset_cache <<- new.env(parent = emptyenv())
     studio_bg_sent <<- FALSE
     studio_last_sent_objects <<- NULL
+  } else if (!identical(dpi, studio_export_dpi)) {
+    studio_export_dimensions <<- tryCatch(
+      quipu:::.certificate_pixel_dimensions(snapshot$path, dpi = dpi),
+      error = function(e) NULL)
+    studio_export_dpi <<- dpi
+    # Keep the existing background and geometry; text cache keys include
+    # export dimensions, so changed layers are regenerated on demand.
   }
   bg <- studio_bg_data
   if (is.null(bg)) return()
@@ -65,12 +82,24 @@ observe({
     key <- list(el$type, render_el$text, el$size, el$color, el$qr_background,
       el$image_width, el$image_height, el$image_fit, data_values,
       selected_refs, intersect(unassigned, fields))
+    if (identical(el$type, "text")) {
+      # Text raster changes with every typographic/box property, not only
+      # its value. Position is deliberately excluded: dragging stays instant.
+      key <- c(key, list(el$font, el$alignment, el$bold, el$italic,
+        el$text_width, el$text_height,
+        if (el$text_width <= 0) el$x else NULL,
+        studio_export_dimensions))
+    }
     previous <- studio_asset_cache[[el$id]]
     if (!is.null(previous) && identical(key, previous$key)) {
       object <- previous$object
     } else {
-      object <- tryCatch(quipu:::.studio_render_element(render_el, v, bg$width, bg$height,
-        cache_dir, unassigned), error = function(e) list(
+      draw_width <- if (identical(el$type, "text") &&
+          !is.null(studio_export_dimensions)) studio_export_dimensions[["width"]] else bg$width
+      draw_height <- if (identical(el$type, "text") &&
+          !is.null(studio_export_dimensions)) studio_export_dimensions[["height"]] else bg$height
+      object <- tryCatch(quipu:::.studio_render_element(render_el, v,
+        draw_width, draw_height, cache_dir, unassigned), error = function(e) list(
           id = el$id, revision = el$revision, type = el$type,
           x = el$x, y = el$y, text = "", src = NULL,
           error_key = "errors.design_render_failed",
