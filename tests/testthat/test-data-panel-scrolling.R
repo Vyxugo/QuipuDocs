@@ -11,3 +11,18 @@ test_that("The data panel scrolling controls remain addressable", {
   expect_true(grepl("tabla", ui, fixed = TRUE))
   expect_true(grepl("tabla_manual", ui, fixed = TRUE))
 })
+
+
+test_that("Data's horizontal scrollbar is mouse-accessible without disabling touchpad gestures", {
+  preview <- .quipu_app_text("modules", "server", "data_preview.R")
+  css <- .quipu_app_text("www", "quipu.css")
+  js <- .quipu_app_text("www", "quipu-data.js")
+
+  expect_match(preview, "scrollX = TRUE", fixed = TRUE)
+  expect_match(css,
+    ".qp-data-page .qp-data-preview .qp-data-table-area .dataTables_scrollBody::-webkit-scrollbar-thumb",
+    fixed = TRUE)
+  expect_match(css, "height: 12px; /* Chrome/Edge", fixed = TRUE)
+  expect_match(css, "scrollbar-color: #64879b #edf3f6;", fixed = TRUE)
+  expect_match(js, "columns.adjust()", fixed = TRUE)
+})

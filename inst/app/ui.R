@@ -239,10 +239,11 @@ ui <- .localize_static_ui(bslib::page_navbar(
               div(class = "qp-pdf-settings qp-dxpdf-settings",
                 h6("PDF conversion engine · dxpdf"),
                 p(class = "qp-word-section-note",
-                  "Word PDF preview and export use the local dxpdf converter. Install dxpdf in Python to enable PDF output."),
+                  "Word PDF preview and export use dxpdf. If it is missing, use Set up Python + dxpdf to prepare an isolated environment."),
                 p(class = "small", textOutput("qp_pdf_engine_status")),
                 div(class = "d-flex gap-2 flex-wrap",
                   actionButton("qp_pdf_check", "Detect dxpdf", class = "btn-outline-secondary btn-sm"),
+                  actionButton("qp_pdf_setup", "Set up Python + dxpdf", class = "btn-primary btn-sm"),
                   actionButton("qp_pdf_test", "Test dxpdf", class = "btn-outline-secondary btn-sm")),
                 p(class = "small", textOutput("qp_pdf_test_status"))
               ),

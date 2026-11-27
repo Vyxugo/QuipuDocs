@@ -1318,6 +1318,39 @@ body.bslib-page-navbar > .container-fluid {
 }
 
 
+/* DATA preview: an always-visible native horizontal scrollbar for mouse users.
+   Keep DataTables scrollX, its scrollLeft synchronization and touchpad/touch
+   gestures unchanged. Limit these overrides to the actual table scroll body. */
+.qp-data-page .qp-data-preview .qp-data-table-area .dataTables_scrollBody {
+  scrollbar-width: auto; /* Firefox: do not hide or thin the draggable thumb. */
+  scrollbar-color: #64879b #edf3f6;
+}
+.qp-data-page .qp-data-preview .qp-data-table-area .dataTables_scrollBody::-webkit-scrollbar {
+  height: 12px; /* Chrome/Edge: a practical mouse target. */
+}
+.qp-data-page .qp-data-preview .qp-data-table-area .dataTables_scrollBody::-webkit-scrollbar-track {
+  background: #edf3f6;
+  border-radius: 9px;
+}
+.qp-data-page .qp-data-preview .qp-data-table-area .dataTables_scrollBody::-webkit-scrollbar-thumb {
+  background: #64879b; /* Visible even without hover or scroll activity. */
+  border: 2px solid #edf3f6;
+  border-radius: 9px;
+}
+.qp-data-page .qp-data-preview .qp-data-table-area .dataTables_scrollBody::-webkit-scrollbar-thumb:hover,
+.qp-data-page .qp-data-preview .qp-data-table-area .dataTables_scrollBody::-webkit-scrollbar-thumb:active {
+  background: #315f78;
+}
+@media (forced-colors: active) {
+  .qp-data-page .qp-data-preview .qp-data-table-area .dataTables_scrollBody {
+    scrollbar-color: auto;
+  }
+  .qp-data-page .qp-data-preview .qp-data-table-area .dataTables_scrollBody::-webkit-scrollbar-thumb {
+    background: CanvasText;
+    border-color: Canvas;
+  }
+}
+
 /* Compact Word template and certificate background uploads. */
 .qp-template-upload { width:100%; min-width:0; margin:.3rem 0 .7rem; }
 .qp-template-upload .shiny-input-container { width:100% !important; max-width:100%; margin:0 !important; }

@@ -28,7 +28,7 @@ file.path(example_dir, "invitation_letter.docx")
 
 ## Generate outputs
 
-The application can generate individual or batch DOCX documents. PDF output depends on dxpdf and the configured environment. Preview Word documents before exporting.
+The application can generate individual or batch DOCX documents. PDF output uses dxpdf. If the PDF engine is not detected, select **Set up Python + dxpdf** in Word settings to prepare an isolated Python environment (requires internet the first time). Preview Word documents before exporting.
 
 ## Notes
 

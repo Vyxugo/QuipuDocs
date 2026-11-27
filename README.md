@@ -55,7 +55,7 @@ These commands are instructions, **not test results**. Do not edit `NAMESPACE` o
 3. Map columns or manual values to the fields; configure image and QR output when appropriate.
 4. Preview the result and generate individual documents or batches.
 
-Word-to-PDF conversion depends on `dxpdf` in Python. Remote image URLs must satisfy the application's HTTPS and validation rules. Native Google Sheets images require a separately configured OAuth client and Apps Script API executable.
+Word-to-PDF conversion uses `dxpdf`. In **Word → Settings**, select **Set up Python + dxpdf** to download a compatible, isolated Python environment if needed (internet required on first setup). Existing working installations remain usable. Remote image URLs must satisfy the application's HTTPS and validation rules. Native Google Sheets images require a separately configured OAuth client and Apps Script API executable.
 
 ## Example files
 

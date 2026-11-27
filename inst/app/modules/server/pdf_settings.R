@@ -63,6 +63,55 @@ output$vista_ui <- renderUI({
 observeEvent(input$qp_pdf_settings_jump, {
   session$sendCustomMessage("quipu_word_settings", list())
 })
+# Prepare dxpdf without blocking the Shiny event loop. This is permitted
+# only for local sessions because installation downloads executable code.
+pdf_setup_task <- reactiveVal(NULL)
+observeEvent(input$qp_pdf_setup, {
+  if (!isTRUE(local_addin)) {
+    pdf_test_status(list(key = "ui.pdf.setup_local_only"))
+    return()
+  }
+  if (!is.null(pdf_setup_task())) return()
+  if (nzchar(pdf_engine())) {
+    pdf_test_status(list(key = "ui.pdf.dxpdf_detected"))
+    return()
+  }
+  pdf_test_status(list(key = "ui.pdf.setup_started"))
+  task <- tryCatch(.start_dxpdf_setup(), error = identity)
+  if (inherits(task, "error")) {
+    message("Quipu dxpdf setup: ", conditionMessage(task))
+    pdf_test_status(list(key = "ui.pdf.setup_failed"))
+    return()
+  }
+  pdf_setup_task(task)
+})
+observe({
+  task <- pdf_setup_task()
+  if (is.null(task)) return()
+  shiny::invalidateLater(750, session)
+  if (task$process$is_alive()) {
+    if (as.numeric(difftime(Sys.time(), task$started_at, units = "secs")) < 900) return()
+    task$process$kill()
+    message("Quipu dxpdf setup: installation timed out after 900 seconds.")
+  }
+  result <- tryCatch(.finish_dxpdf_setup(task), error = identity)
+  pdf_setup_task(NULL)
+  pdf_detection_revision(pdf_detection_revision() + 1L)
+  if (inherits(result, "error")) {
+    message("Quipu dxpdf setup: ", conditionMessage(result))
+    pdf_test_status(list(key = "ui.pdf.setup_failed"))
+  } else {
+    pdf_test_status(list(key = "ui.pdf.setup_ok"))
+    showNotification(t("ui.pdf.setup_ok"), type = "message", duration = 8)
+  }
+})
+session$onSessionEnded(function() {
+  task <- isolate(pdf_setup_task())
+  if (!is.null(task)) {
+    if (task$process$is_alive()) task$process$kill()
+    unlink(task$temp_dir, recursive = TRUE, force = TRUE)
+  }
+})
 observeEvent(input$qp_pdf_check, {
   pdf_test_status(NULL)
   pdf_detection_revision(pdf_detection_revision() + 1L)

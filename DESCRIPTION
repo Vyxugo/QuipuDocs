@@ -23,7 +23,7 @@ Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
 Depends: R (>= 4.1.0)
 Imports: curl, shiny (>= 1.7.0), bslib (>= 0.5.0), xml2, zip, readxl, googlesheets4, gargle (>= 1.7.0), magick,
-    jsonlite, DT, writexl, qrcode, processx, grid, grDevices, stats, utils, tools
+    jsonlite, DT, writexl, qrcode, processx, reticulate (>= 1.41.0), grid, grDevices, stats, utils, tools
 Suggests: testthat (>= 3.0.0), knitr, rmarkdown
 VignetteBuilder: knitr
 Config/testthat/edition: 3

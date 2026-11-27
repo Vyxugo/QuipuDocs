@@ -1,6 +1,12 @@
 # Local DOCX-to-PDF conversion through a Python dxpdf installation.
 
 .find_dxpdf_python <- function() {
+  # Prefer Quipu's previously verified interpreter when it is still present.
+  managed <- .dxpdf_managed_python()
+  if (nzchar(managed)) {
+    return(list(command = managed, prefix = character()))
+  }
+
   if (.Platform$OS.type == "windows") {
     py <- unname(Sys.which("py"))
     if (nzchar(py)) {

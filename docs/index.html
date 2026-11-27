@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="es"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#09152e"><meta name="description" content="Quipu transforma datos de Excel, CSV y Google Sheets en documentos Word, PDF y certificados. Descubre la inspiración andina de su nombre.">
+<meta name="theme-color" content="#fbfcf9"><meta name="description" content="Quipu convierte datos de Excel, CSV y Google Sheets en documentos Word, certificados y archivos PDF personalizados desde una aplicación Shiny local.">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Quipu"><meta property="og:title" content="Quipu — Datos que toman forma"><meta property="og:image" content="https://vyxugo.github.io/quipu/assets/quipu-threads.webp">
 <title>Quipu — Datos que toman forma · Quipu</title>
-<link rel="icon" type="image/png" href="assets/quipu-logo.png"><link rel="stylesheet" href="assets/site.css">
+<link rel="icon" type="image/png" href="assets/quipu-logo.png"><link rel="stylesheet" href="assets/site.css"><link rel="stylesheet" href="assets/site-refresh.css"><link rel="stylesheet" href="assets/home-fluid.css">
 <script src="assets/site.js" defer></script></head><body data-page="index">
 <a class="skip-link" href="#main"><span data-i18n="a11y.skip">Saltar al contenido</span></a>
 <header class="site-header"><div class="container header-inner">
@@ -15,32 +15,73 @@
 <button class="menu-toggle" type="button" aria-controls="site-navigation" aria-expanded="false" aria-label="Abrir menú" data-i18n-attr="aria-label:a11y.menu"><span></span><span></span><span></span></button></div>
 </div></header>
 <main id="main">
-<section class="hero" aria-labelledby="hero-title"><div class="hero-art" aria-hidden="true"></div><div class="hero-wash" aria-hidden="true"></div><div class="container hero-inner">
-<div class="hero-copy"><div class="hero-pill"><span class="pill-flare"></span><span data-i18n="hero.pill">Quipu · R + Shiny · Código abierto</span></div>
-<h1 id="hero-title"><span data-i18n="hero.title1">Cada dato</span><br><span data-i18n="hero.title2">tiene una historia.</span><br><em><span data-i18n="hero.title3">Dale forma.</span></em></h1>
-<p><span data-i18n="hero.desc">Convierte tablas en documentos, certificados e imágenes personalizadas. Diseña una vez, conecta los campos y genera sin repetir el trabajo.</span></p>
-<div class="hero-buttons"><a class="button button-coral" href="guides.html#install"><span data-i18n="hero.cta">Comenzar con Quipu</span> <span aria-hidden="true">↗</span></a><a class="button button-outline-light" href="#discover"><span data-i18n="hero.more">Descubre cómo funciona</span> <span aria-hidden="true">↓</span></a></div>
-<div class="hero-signals"><span>✦ Excel / CSV / Sheets</span><span>✦ Word & PDF</span><span>✦ <span data-i18n="hero.certs">Certificados</span></span></div></div>
-</div><div class="hero-corner" aria-hidden="true">✳</div></section>
-<section id="discover" class="story-section section-pad"><div class="container story-grid">
-<div class="story-image"><img src="assets/quipu-threads.webp" alt="Ilustración contemporánea de cuerdas anudadas multicolores" data-i18n-attr="alt:alt.threads" loading="lazy"><div class="story-image-note"><span data-i18n="story.image">Ilustración conceptual inspirada en los quipus andinos</span></div></div>
-<div class="story-copy"><h2><span data-i18n="story.heading">¿Por qué se llama Quipu?</span></h2>
-<p><span data-i18n="story.para1">Los quipus —también llamados khipus— fueron sistemas andinos de registro construidos con cordones y nudos. En el mundo inca, el color, la posición y los nudos ayudaban a organizar y registrar información.</span></p>
-<p><span data-i18n="story.para2">Nuestro software toma ese nombre como inspiración: vincular datos, darles estructura y transformarlos en documentos útiles. Es un homenaje a una forma andina de pensar la información, no una reproducción del sistema histórico.</span></p>
-<a class="story-link" href="https://www.si.edu/collections/snapshot/quipu" target="_blank" rel="noopener noreferrer"><span data-i18n="story.source">Conoce el quipu histórico en Smithsonian</span> ↗</a>
-</div></div></section>
-<section class="value-section section-pad"><div class="container"><div class="section-head"><h2><span data-i18n="value.title">Tres ideas. Un mismo flujo.</span></h2><p><span data-i18n="value.sub">Los datos, el diseño y el resultado permanecen conectados.</span></p></div><div class="value-grid">
+<section class="hero" aria-labelledby="hero-title">
+  <div class="container hero-inner">
+    <div class="hero-copy">
+      <div class="hero-pill"><span class="pill-flare" aria-hidden="true"></span><span data-i18n="hero.pill">Quipu · R + Shiny · Código abierto</span></div>
+      <h1 id="hero-title" data-i18n="home.hero.title">Genera documentos personalizados a partir de tus datos.</h1>
+      <p class="hero-lead" data-i18n="home.hero.lead">De Excel, CSV o Google Sheets a documentos Word, certificados y exportaciones PDF: todo desde una aplicación Shiny local.</p>
+      <div class="hero-buttons">
+        <a class="button button-coral" href="guides.html#install"><span data-i18n="home.hero.start">Comenzar con Quipu</span><span aria-hidden="true">↗</span></a>
+        <a class="button button-outline-light" href="#workflow"><span data-i18n="home.hero.steps">Ver cómo funciona</span><span aria-hidden="true">↓</span></a>
+      </div>
+      <ul class="hero-signals" aria-label="Características principales" data-i18n-attr="aria-label:home.hero.signals.label">
+        <li data-i18n="home.hero.signal1">Plantillas reutilizables</li>
+        <li data-i18n="home.hero.signal2">Campos vinculados</li>
+        <li data-i18n="home.hero.signal3">Exportación por lotes</li>
+      </ul>
+    </div>
+    <aside class="hero-preview" aria-label="Vista ilustrativa del flujo de Quipu" data-i18n-attr="aria-label:preview.aria">
+      <div class="preview-window">
+        <div class="preview-toolbar"><span class="preview-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="preview-appname">QUIPU STUDIO</span><span class="preview-toolbar-tag">R / Shiny</span></div>
+        <div class="preview-visual"><img src="assets/showcase-studio.svg" width="960" height="570" alt="Ilustración de un editor visual de certificados" data-i18n-attr="alt:preview.alt" fetchpriority="high"></div>
+        <div class="preview-bottom"><span class="preview-status"><span class="preview-status-dot" aria-hidden="true"></span><span data-i18n="preview.status">Diseña una vez</span></span><span class="preview-output" data-i18n="preview.output">DOCX · PDF · PNG</span></div>
+      </div>
+      <span class="preview-floating preview-floating-top"><span aria-hidden="true">▤</span> <span data-i18n="preview.data">Datos conectados</span></span>
+      <p class="preview-caption" data-i18n="preview.caption">Vista ilustrativa, no una captura de la aplicación</p>
+    </aside>
+  </div>
+</section>
+<section class="home-capabilities section-pad" id="capabilities" aria-labelledby="home-capabilities-title">
+  <div class="container">
+    <div class="section-head"><span class="section-kicker" data-i18n="home.cap.kicker">EN UNA SOLA APLICACIÓN</span><h2 id="home-capabilities-title" data-i18n="home.cap.title">De los datos al documento final.</h2><p data-i18n="home.cap.lead">Cuatro funciones conectadas, sin repetir las mismas tareas.</p></div>
+    <div class="home-cap-grid">
+      <article class="home-cap-card"><span class="home-cap-number">01</span><h3 data-i18n="home.cap.data">Importa datos</h3><p data-i18n="home.cap.data.desc">Excel, CSV y Google Sheets con autorización.</p></article>
+      <article class="home-cap-card"><span class="home-cap-number">02</span><h3 data-i18n="home.cap.word">Plantillas Word</h3><p data-i18n="home.cap.word.desc">Conecta marcadores del DOCX con columnas de datos.</p></article>
+      <article class="home-cap-card"><span class="home-cap-number">03</span><h3 data-i18n="home.cap.cert">Diseña certificados</h3><p data-i18n="home.cap.cert.desc">Organiza textos, imágenes y QR en un lienzo visual.</p></article>
+      <article class="home-cap-card"><span class="home-cap-number">04</span><h3 data-i18n="home.cap.export">Genera archivos</h3><p data-i18n="home.cap.export.desc">Previsualiza registros y exporta documentos o lotes.</p></article>
+    </div>
+  </div>
+</section>
+<section class="value-section section-pad" id="workflow"><div class="container"><div class="section-head"><span class="section-kicker" data-i18n="value.kicker">CÓMO FUNCIONA</span><h2><span data-i18n="value.title">Tres pasos para empezar.</span></h2><p><span data-i18n="value.sub">Carga tus datos, personaliza el diseño y genera los archivos.</span></p></div><div class="value-grid">
 <article class="value-card"><div class="value-icon value-icon-blue">◈</div><h3><span data-i18n="value.a">Conecta tus datos</span></h3><p><span data-i18n="value.a.desc">Trabaja con hojas de cálculo, tablas pegadas o registros manuales.</span></p></article>
 <article class="value-card"><div class="value-icon value-icon-pink">✳</div><h3><span data-i18n="value.b">Diseña a tu manera</span></h3><p><span data-i18n="value.b.desc">Utiliza plantillas de Word o un lienzo para certificados con texto, imágenes y QR.</span></p></article>
 <article class="value-card"><div class="value-icon value-icon-yellow">↗</div><h3><span data-i18n="value.c">Genera y comparte</span></h3><p><span data-i18n="value.c.desc">Produce un documento o un lote, revisa el resultado y exporta los archivos.</span></p></article>
 </div></div></section>
-<section class="gallery-section section-pad" id="gallery"><div class="container"><div class="gallery-heading"><div><h2><span data-i18n="gallery.title">Imagina lo que puedes crear.</span></h2><p><span data-i18n="gallery.lead">Un recorrido visual por las posibilidades de Quipu. Las imágenes son ilustrativas.</span></p></div><div class="carousel-controls"><button type="button" data-carousel-prev aria-label="Imagen anterior" data-i18n-attr="aria-label:a11y.previous">←</button><button type="button" data-carousel-next aria-label="Imagen siguiente" data-i18n-attr="aria-label:a11y.next">→</button></div></div>
+<section class="gallery-section section-pad" id="gallery"><div class="container"><div class="gallery-heading"><div><span class="section-kicker section-kicker-light" data-i18n="gallery.kicker">POSIBILIDADES</span><h2><span data-i18n="gallery.title">Explora el flujo de trabajo.</span></h2><p><span data-i18n="gallery.lead">Un recorrido visual por datos, Word y certificados. Por ahora usamos ilustraciones; las capturas reales llegarán después.</span></p></div><div class="carousel-controls"><button type="button" data-carousel-prev aria-label="Imagen anterior" data-i18n-attr="aria-label:a11y.previous">←</button><button type="button" data-carousel-next aria-label="Imagen siguiente" data-i18n-attr="aria-label:a11y.next">→</button></div></div>
 <div class="carousel" data-carousel tabindex="0" role="region" aria-roledescription="carousel" aria-label="Galería de Quipu" data-i18n-attr="aria-label:a11y.carousel"><div class="carousel-track">
 <article class="carousel-slide" aria-label="1 / 4"><div class="slide-media"><img src="assets/showcase-data.svg" alt="Vista ilustrativa de una tabla de datos organizada" data-i18n-attr="alt:alt.data" loading="lazy"></div><div class="slide-caption"><h3><span data-i18n="slide.a">Información ordenada</span></h3><p><span data-i18n="slide.a.desc">Importa registros y define los campos que usarás.</span></p><a href="functions.html#data"><span data-i18n="slide.link">Explorar funciones</span> ↗</a></div></article>
 <article class="carousel-slide" aria-label="2 / 4"><div class="slide-media"><img src="assets/showcase-word.svg" alt="Ilustración de un documento Word con campos variables y QR" data-i18n-attr="alt:alt.word" loading="lazy"></div><div class="slide-caption"><h3><span data-i18n="slide.b">Documentos que se personalizan</span></h3><p><span data-i18n="slide.b.desc">Combina campos, valores y códigos QR en plantillas Word.</span></p><a href="functions.html#word"><span data-i18n="slide.link">Explorar funciones</span> ↗</a></div></article>
 <article class="carousel-slide" aria-label="3 / 4"><div class="slide-media"><img src="assets/showcase-studio.svg" alt="Ilustración del editor visual de certificados con un texto seleccionado" data-i18n-attr="alt:alt.studio" loading="lazy"></div><div class="slide-caption"><h3><span data-i18n="slide.c">Tu certificado, tu composición</span></h3><p><span data-i18n="slide.c.desc">Coloca textos e imágenes sobre un fondo y controla su disposición.</span></p><a href="functions.html#certificate"><span data-i18n="slide.link">Explorar funciones</span> ↗</a></div></article>
 <article class="carousel-slide" aria-label="4 / 4"><div class="slide-media slide-certificate"><img src="assets/certificado-fondo.png" alt="Fondo de certificado de ejemplo incluido en Quipu" data-i18n-attr="alt:alt.background" loading="lazy"></div><div class="slide-caption"><h3><span data-i18n="slide.d">Un ejemplo listo para adaptar</span></h3><p><span data-i18n="slide.d.desc">Empieza con los recursos de muestra y reemplaza sus campos.</span></p><a href="guides.html#examples"><span data-i18n="slide.learn">Ver ejemplos</span> ↗</a></div></article>
 </div></div><div class="carousel-dots" role="group" aria-label="Seleccionar imagen" data-i18n-attr="aria-label:a11y.slides"><button type="button" data-carousel-dot="0" aria-label="1" aria-current="true"></button><button type="button" data-carousel-dot="1" aria-label="2"></button><button type="button" data-carousel-dot="2" aria-label="3"></button><button type="button" data-carousel-dot="3" aria-label="4"></button></div><p class="carousel-status sr-only" aria-live="polite"></p></div></section>
+<section class="home-benefits section-pad" aria-labelledby="home-benefits-title">
+  <div class="container home-benefits-inner">
+    <div class="home-benefits-heading"><span class="section-kicker" data-i18n="home.why.kicker">POR QUÉ QUIPU</span><h2 id="home-benefits-title" data-i18n="home.why.title">Menos trabajo repetitivo. Más control.</h2><p data-i18n="home.why.lead">Mantén tus plantillas y datos conectados mientras preparas cada documento.</p></div>
+    <div class="home-benefits-list">
+      <div><span aria-hidden="true" class="home-check">✓</span><div><h3 data-i18n="home.why.one">Una plantilla, múltiples registros</h3><p data-i18n="home.why.one.desc">Evita editar cada documento manualmente.</p></div></div>
+      <div><span aria-hidden="true" class="home-check">✓</span><div><h3 data-i18n="home.why.two">Texto, imágenes y códigos QR</h3><p data-i18n="home.why.two.desc">Vincula distintos tipos de contenido a tus datos.</p></div></div>
+      <div><span aria-hidden="true" class="home-check">✓</span><div><h3 data-i18n="home.why.three">Flujo local y abierto</h3><p data-i18n="home.why.three.desc">Trabaja en tu entorno R y Shiny con un proyecto de código abierto.</p></div></div>
+    </div>
+  </div>
+</section>
+<section id="discover" class="story-section section-pad"><div class="container story-grid">
+<div class="story-image"><img src="assets/quipu-threads.webp" alt="Ilustración contemporánea de cuerdas anudadas multicolores" data-i18n-attr="alt:alt.threads" loading="lazy"><div class="story-image-note"><span data-i18n="story.image">Ilustración conceptual inspirada en los quipus andinos</span></div></div>
+<div class="story-copy"><span class="section-kicker" data-i18n="story.kicker">NUESTRO NOMBRE</span><h2><span data-i18n="story.heading">¿Por qué se llama Quipu?</span></h2>
+<p><span data-i18n="story.para1">Los quipus —también llamados khipus— fueron sistemas andinos de registro construidos con cordones y nudos. En el mundo inca, el color, la posición y los nudos ayudaban a organizar y registrar información.</span></p>
+<p><span data-i18n="story.para2">Nuestro software toma ese nombre como inspiración: vincular datos, darles estructura y transformarlos en documentos útiles. Es un homenaje a una forma andina de pensar la información, no una reproducción del sistema histórico.</span></p>
+<a class="story-link" href="https://www.si.edu/collections/snapshot/quipu" target="_blank" rel="noopener noreferrer"><span data-i18n="story.source">Conoce el quipu histórico en Smithsonian</span> ↗</a>
+</div></div></section>
 <section class="banner-section"><div class="container banner-inner"><div><h2><span data-i18n="banner.title">Empieza con tus propios datos.</span></h2><p><span data-i18n="banner.desc">Quipu es software en desarrollo. Puedes explorar el código, probar sus funciones y ayudar a mejorarlas.</span></p></div><a class="button button-dark" href="guides.html#install"><span data-i18n="banner.cta">Ver cómo instalar</span> ↗</a></div></section>
 </main>
 <footer class="site-footer"><div class="container footer-main"><div><a class="brand footer-brand" href="index.html"><img src="assets/quipu-logo.png" alt="" width="40" height="40"><span>quipu<b>.</b></span></a><p><span data-i18n="footer.desc">Del dato al documento, con una identidad inspirada en los Andes.</span></p></div><div class="footer-links"><a href="functions.html"><span data-i18n="nav.functions">Funciones</span></a><a href="guides.html"><span data-i18n="nav.guides">Guías</span></a><a href="support.html"><span data-i18n="nav.support">Apoyar</span></a><a href="https://github.com/Vyxugo/quipu" target="_blank" rel="noopener noreferrer">GitHub ↗</a></div></div>
