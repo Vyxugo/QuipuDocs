@@ -13,10 +13,23 @@ output$qp_pdf_engine_status <- renderText({
 output$vista_ui <- renderUI({
   if (!identical(rv$tipo, "word")) return(NULL)
   if (!nzchar(pdf_engine())) {
+    status <- pdf_test_status()
+    # Keep the first-use action available even if the user dismisses the modal.
+    # An installation is never launched by rendering this UI.
     return(div(class = "qp-word-pdf-setup",
       h5(t("ui.pdf.required")),
-      p(t("ui.pdf.install")),
-      actionButton("qp_pdf_settings_jump", t("ui.pdf.settings"), class = "btn-outline-primary btn-sm")))
+      p(t("ui.pdf.first_use_body")),
+      if (isTRUE(local_addin)) {
+        if (is.null(pdf_setup_task()))
+          actionButton("qp_pdf_setup_inline", t("ui.pdf.first_use_setup"),
+            class = "btn-primary btn-sm")
+        else div(role = "status", t("ui.pdf.setup_busy"))
+      } else {
+        p(t("ui.pdf.setup_local_only"))
+      },
+      if (is.list(status) && is.character(status$key) &&
+          length(status$key) == 1L)
+        p(class = "small", role = "status", t(status$key))))
   }
   # Never depend on rv$plantilla here: another uploaded DOCX must not
   # destroy the mounted viewer, its current page or its pending PDF request.
@@ -60,13 +73,31 @@ output$vista_ui <- renderUI({
       tags$iframe(id = "quipu_pdf_viewer", title = t("ui.pdf.docx_preview"),
                   class = "quipu-pdf-viewer")))
 })
-observeEvent(input$qp_pdf_settings_jump, {
-  session$sendCustomMessage("quipu_word_settings", list())
-})
+# A local user sees the offer only on first entry into the Word workspace
+# during this session, and only if dxpdf cannot already be used. Dismissing
+# the offer never triggers installation; Word retains an inline setup action.
+pdf_setup_offered <- reactiveVal(FALSE)
+observeEvent(list(input$nav, input$tipo, pdf_detection_revision()), {
+  if (isTRUE(pdf_setup_offered()) ||
+      !identical(input$nav, "template") ||
+      !identical(input$tipo, "word") ||
+      !isTRUE(local_addin) || nzchar(pdf_engine())) return()
+  pdf_setup_offered(TRUE)
+  showModal(modalDialog(
+    title = t("ui.pdf.first_use_title"),
+    p(t("ui.pdf.first_use_body")),
+    footer = tagList(
+      modalButton(t("ui.pdf.first_use_later")),
+      actionButton("qp_pdf_setup_first_use", t("ui.pdf.first_use_setup"),
+        class = "btn-primary")),
+    easyClose = TRUE
+  ))
+}, ignoreInit = FALSE)
+
 # Prepare dxpdf without blocking the Shiny event loop. This is permitted
 # only for local sessions because installation downloads executable code.
 pdf_setup_task <- reactiveVal(NULL)
-observeEvent(input$qp_pdf_setup, {
+.qp_begin_pdf_setup <- function() {
   if (!isTRUE(local_addin)) {
     pdf_test_status(list(key = "ui.pdf.setup_local_only"))
     return()
@@ -84,6 +115,13 @@ observeEvent(input$qp_pdf_setup, {
     return()
   }
   pdf_setup_task(task)
+}
+# All three user-initiated actions share the same guarded installer.
+observeEvent(input$qp_pdf_setup, .qp_begin_pdf_setup())
+observeEvent(input$qp_pdf_setup_inline, .qp_begin_pdf_setup())
+observeEvent(input$qp_pdf_setup_first_use, {
+  removeModal()
+  .qp_begin_pdf_setup()
 })
 observe({
   task <- pdf_setup_task()

@@ -178,7 +178,7 @@ ui <- .localize_static_ui(bslib::page_navbar(
               class = "btn btn-outline-primary btn-sm", icon("list"), " Fields"),
             tags$button(type = "button", id = "qp_word_export_jump",
               class = "btn btn-primary btn-sm", `aria-expanded` = "false",
-              `aria-controls` = "qp_studio_export_card", icon("download"), " Export options"))),
+              `aria-controls` = "qp_studio_export_card", icon("download"), " Export"))),
         conditionalPanel("input.tipo == 'imagen'",
           div(class = "qp-studio-toolbar",
             div(class = "qp-studio-tools",
@@ -522,7 +522,7 @@ ui <- .localize_static_ui(bslib::page_navbar(
                 tags$span(class = "qp-help-step-number", "03"),
                 quipu_icon("download")),
               h4("Preview & export"),
-              p("Review a sample row. Open Export options, choose output " ,
+              p("Review a sample row. Select Export, choose output " ,
                 "formats and use Test mode before generating the full batch."),
               tags$span(class = "qp-help-step-note", "Download one document or a ZIP batch"))
           )
