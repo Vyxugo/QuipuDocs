@@ -39,5 +39,11 @@ test_that("Server snapshot and action replay contracts remain connected", {
   expect_match(server, "observeEvent\\(input\\$studio_sync_probe")
   expect_match(objects, 'identical\\(action\\$kind, "restore"\\)')
   expect_match(generation, "snapshot\\$elements")
-  expect_match(generation, "result\\$certificate_snapshot <- design")
+  # The export request freezes the confirmed Studio snapshot before any
+  # layout warning dialog. Confirmed exports retain that same design.
+  expect_match(generation, "confirmed_snapshot = !is.null(snapshot)", fixed = TRUE)
+  expect_match(generation, "qp_layout_pending(request)", fixed = TRUE)
+  expect_match(generation, "if (isTRUE(request$confirmed_snapshot))", fixed = TRUE)
+  expect_match(generation, "result$certificate_snapshot <- request$design",
+    fixed = TRUE)
 })
