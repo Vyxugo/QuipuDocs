@@ -46,3 +46,36 @@ test_that("Python setup is an explicit Word settings action", {
   expect_true(grepl("input$qp_pdf_setup", server, fixed = TRUE))
   expect_true(grepl("local_addin", server, fixed = TRUE))
 })
+
+
+test_that("Word offers an explicit first-use PDF setup without implicit downloads", {
+  source <- paste(readLines(.quipu_app_file("modules", "server", "pdf_settings.R"),
+                            warn = FALSE), collapse = "\n")
+  # No setup is attempted on library load, screen rendering or navigation.
+  expect_true(grepl('identical(input$nav, "template")', source, fixed = TRUE))
+  expect_true(grepl('identical(input$tipo, "word")', source, fixed = TRUE))
+  expect_true(grepl('pdf_setup_offered(TRUE)', source, fixed = TRUE))
+  expect_true(grepl('!isTRUE(local_addin)', source, fixed = TRUE))
+  expect_true(grepl('nzchar(pdf_engine())', source, fixed = TRUE))
+  expect_true(grepl('modalButton(t("ui.pdf.first_use_later"))', source, fixed = TRUE))
+  expect_true(grepl('actionButton("qp_pdf_setup_first_use"', source, fixed = TRUE))
+  expect_true(grepl('actionButton("qp_pdf_setup_inline"', source, fixed = TRUE))
+  expect_true(grepl('observeEvent(input$qp_pdf_setup_first_use, {', source,
+                    fixed = TRUE))
+  expect_true(grepl('observeEvent(input$qp_pdf_setup_inline, .qp_begin_pdf_setup())',
+                    source, fixed = TRUE))
+  expect_true(grepl('observeEvent(input$qp_pdf_setup, .qp_begin_pdf_setup())',
+                    source, fixed = TRUE))
+  expect_true(grepl('if (!is.null(pdf_setup_task())) return()', source, fixed = TRUE))
+})
+
+test_that("first-use Word PDF setup prompt is translated in both languages", {
+  keys <- c("ui.pdf.first_use_title", "ui.pdf.first_use_body",
+            "ui.pdf.first_use_setup", "ui.pdf.first_use_later")
+  for (language in c("en", "es")) {
+    path <- .quipu_app_file("i18n", paste0(language, ".json"))
+    catalog <- jsonlite::fromJSON(path)
+    expect_true(all(keys %in% names(catalog)))
+    expect_true(all(nzchar(unlist(catalog[keys], use.names = FALSE))))
+  }
+})
