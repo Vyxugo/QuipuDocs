@@ -1,4 +1,4 @@
-# Quipu <img src="docs/assets/quipu-logo.png" align="right" width="100" alt="Quipu logo" />
+# QuipuDocs <img src="docs/assets/quipu-logo.png" align="right" width="100" alt="Quipu logo" />
 
 <!-- badges: start -->
 [![R CMD check](https://github.com/Vyxugo/quipu/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/Vyxugo/quipu/actions/workflows/R-CMD-check.yaml)
