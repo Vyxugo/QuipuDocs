@@ -46,7 +46,7 @@ observe({
   unassigned <- snapshot$unassigned
   if (!identical(studio_bg_path, snapshot$path) || is.null(studio_bg_data)) {
     studio_bg_path <<- snapshot$path
-    studio_bg_data <<- tryCatch(quipu:::.studio_background_image(snapshot$path),
+    studio_bg_data <<- tryCatch(QuipuDocs:::.studio_background_image(snapshot$path),
       error = function(e) NULL)
     studio_asset_cache <<- new.env(parent = emptyenv())
     studio_bg_sent <<- FALSE
@@ -58,7 +58,7 @@ observe({
     get_image_cache() else NULL
   refs <- attr(v, "quipu_image_refs")
   objects <- lapply(els, function(el) {
-    render_el <- quipu:::.studio_media_render_element(el, v)
+    render_el <- QuipuDocs:::.studio_media_render_element(el, v)
     fields <- extract_text_fields(render_el$text)
     data_values <- v[intersect(fields, names(v))]
     selected_refs <- if (is.list(refs)) refs[intersect(fields, names(refs))] else NULL
@@ -69,7 +69,7 @@ observe({
     if (!is.null(previous) && identical(key, previous$key)) {
       object <- previous$object
     } else {
-      object <- tryCatch(quipu:::.studio_render_element(render_el, v, bg$width, bg$height,
+      object <- tryCatch(QuipuDocs:::.studio_render_element(render_el, v, bg$width, bg$height,
         cache_dir, unassigned), error = function(e) list(
           id = el$id, revision = el$revision, type = el$type,
           x = el$x, y = el$y, text = "", src = NULL,
@@ -85,7 +85,7 @@ observe({
     object$height <- el$image_height %||% 25
     object$text_width <- el$text_width %||% 0
     object$text_height <- el$text_height %||% 0
-    object$font <- quipu:::.resolve_image_font(el$font)
+    object$font <- QuipuDocs:::.resolve_image_font(el$font)
     object$font_source <- el$font
     object$alignment <- el$alignment
     object$bold <- isTRUE(el$bold)

@@ -87,6 +87,7 @@ Shiny.addCustomMessageHandler('setColor', function(c) { $('#el_color').val(c); S
   }
   $(document).on('click', '.qp-word-tab', function () { activateTab(this.dataset.wordTab); });
   $(document).on('click', '#qp_word_fields_jump', function () { activateTab('fields'); });
+  $(document).on('click', '#qp_pdf_settings_jump', function () { activateTab('settings'); });
   Shiny.addCustomMessageHandler('quipu_word_settings', function () { activateTab('settings'); });
   let drag = null;
   $(document).on('pointerdown', '#qp_word_sidebar_splitter', function (event) {

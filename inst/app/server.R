@@ -1,14 +1,14 @@
 # Load Shiny server modules into the current session environment.
 load_server_module <- function(module_name) {
   module_file <- system.file("app", "modules", "server",
-    paste0(module_name, ".R"), package = "quipu", mustWork = TRUE)
+    paste0(module_name, ".R"), package = "QuipuDocs", mustWork = TRUE)
   sys.source(module_file, envir = parent.frame())
   invisible(NULL)
 }
 
 server <- function(input, output, session) {
   # Share SVG components with the UI.
-  source(file.path(system.file("app", package = "quipu"),
+  source(file.path(system.file("app", package = "QuipuDocs"),
                    "modules", "ui_components.R"), local = TRUE)
   rv <- reactiveValues(datos = NULL, plantilla = NULL, tipo = NULL, campos_word = character(),
                        elementos = list(), resultado = NULL, plantilla_orig = NULL,
@@ -57,7 +57,7 @@ server <- function(input, output, session) {
     for (entry in entries) {
       if (!is.list(entry) || is.null(studio_ack_key(entry$id, entry$nonce))) next
       if (replay_studio_ack(entry$id, entry$nonce)) next
-      index <- quipu:::.find_design_element_index(rv$elementos, entry$id)
+      index <- QuipuDocs:::.find_design_element_index(rv$elementos, entry$id)
       revision <- if (is.null(index)) NULL else rv$elementos[[index]]$revision
       safe <- !is.null(revision) && is.numeric(entry$base_revision) &&
         length(entry$base_revision) == 1L &&
@@ -131,16 +131,28 @@ server <- function(input, output, session) {
     "ui.browser.studio_saved",
     "ui.browser.studio_error"
   )
+  browser_i18n_dir <- file.path(getwd(), "i18n")
+  browser_catalogs <- stats::setNames(lapply(c("en", "es"), function(language) {
+    path <- file.path(browser_i18n_dir, paste0(language, ".json"))
+    if (!file.exists(path)) {
+      stop(sprintf("Quipu browser translation catalogue not found: %s", path),
+           call. = FALSE)
+    }
+    jsonlite::fromJSON(path, simplifyVector = TRUE)
+  }), c("en", "es"))
   browser_translation_keys <- c(
     browser_translation_keys,
-    grep("^ui\\.static\\.", names(jsonlite::fromJSON(
-      system.file("app", "i18n", "en.json", package = "quipu"))),
-      value = TRUE)
+    grep("^ui\\.static\\.", names(browser_catalogs$en), value = TRUE)
   )
   shiny::observeEvent(current_language(), {
     language <- current_language()
-    messages <- stats::setNames(lapply(browser_translation_keys, function(key)
-      quipu::translate_quipu(key, language = language)), browser_translation_keys)
+    catalog <- browser_catalogs[[language]]
+    missing <- setdiff(browser_translation_keys, names(catalog))
+    if (length(missing)) {
+      stop(sprintf("Unknown Quipu browser message key: %s", missing[[1L]]),
+           call. = FALSE)
+    }
+    messages <- catalog[browser_translation_keys]
     session$sendCustomMessage("quipu_i18n_catalog",
       list(language = language, messages = messages))
   }, ignoreInit = FALSE)
@@ -206,7 +218,7 @@ server <- function(input, output, session) {
     cp <- template_fields()
     cols <- names(rv$datos)
     previous <- isolate(rv$studio_sources)
-    next_sources <- quipu:::.studio_initial_sources(
+    next_sources <- QuipuDocs:::.studio_initial_sources(
       cp, cols, previous, isolate(rv$studio_explicit))
     if (!identical(next_sources, previous)) {
       rv$studio_latest_field <- NULL
@@ -235,7 +247,7 @@ server <- function(input, output, session) {
       source <- a$value
       # Reply even when rejected or unchanged, so the browser does not remain
       # optimistic forever and a stale response cannot undo the last choice.
-      if (quipu:::.studio_valid_source(field, source, available, names(rv$datos))) {
+      if (QuipuDocs:::.studio_valid_source(field, source, available, names(rv$datos))) {
         rv$studio_explicit <- union(rv$studio_explicit, field)
         if (!identical(rv$studio_sources[[field]], source)) {
           updated <- rv$studio_sources
@@ -249,7 +261,7 @@ server <- function(input, output, session) {
       # runs AFTER the reactive flush, outside a reactive consumer; reading
       # rv$studio_sources or rv$datos inside its callback throws and can leave
       # the entire Shiny UI in its busy/disabled state.
-      acknowledged_source <- quipu:::.studio_effective_source(
+      acknowledged_source <- QuipuDocs:::.studio_effective_source(
         field, rv$studio_sources, names(rv$datos))
       session$onFlushed(function() {
         session$sendCustomMessage("quipu_studio_mapping_ack", list(
@@ -277,7 +289,7 @@ server <- function(input, output, session) {
     if (!identical(rv$tipo, "imagen")) return()
     cp <- template_fields()
     sources <- stats::setNames(lapply(cp, function(field)
-      quipu:::.studio_effective_source(field, rv$studio_sources, names(rv$datos))), cp)
+      QuipuDocs:::.studio_effective_source(field, rv$studio_sources, names(rv$datos))), cp)
     state <- list(sources = sources, last_seq = isolate(rv$studio_last_seq),
       epoch = rv$studio_epoch)
     session$onFlushed(function()
@@ -329,7 +341,7 @@ server <- function(input, output, session) {
   # unnecessary UI updates when dragging sliders or editing appearance.
   ultimas_etiquetas <- reactiveVal(NULL)
   observeEvent(rv$elementos, {
-    els <- quipu:::.normalize_design_elements(rv$elementos)
+    els <- QuipuDocs:::.normalize_design_elements(rv$elementos)
     if (!identical(els, rv$elementos)) {
       rv$elementos <- els
       return()
@@ -350,14 +362,14 @@ server <- function(input, output, session) {
     }
   }, ignoreNULL = FALSE)
 
-  selected_element_index <- reactive(quipu:::.find_design_element_index(rv$elementos, rv$selected_element_id))
+  selected_element_index <- reactive(QuipuDocs:::.find_design_element_index(rv$elementos, rv$selected_element_id))
 
   observeEvent(input$el_sel, {
     id <- input$el_sel
     if (identical(id, "")) {
       rv$studio_deselected <- TRUE
       if (!is.null(rv$selected_element_id)) rv$selected_element_id <- NULL
-    } else if (!is.null(quipu:::.find_design_element_index(rv$elementos, id))) {
+    } else if (!is.null(QuipuDocs:::.find_design_element_index(rv$elementos, id))) {
       rv$studio_deselected <- FALSE
       if (!identical(rv$selected_element_id, id)) rv$selected_element_id <- id
     }
@@ -369,7 +381,7 @@ server <- function(input, output, session) {
     i <- selected_element_index()
     e <- if (is.null(i)) NULL else rv$elementos[[i]]
     context <- list(id = e$id %||% NULL,
-      fields = quipu:::.studio_element_fields(e), type = e$type %||% NULL,
+      fields = QuipuDocs:::.studio_element_fields(e), type = e$type %||% NULL,
       source_column = e$source_column %||% NULL)
     if (!identical(context, isolate(studio_field_context())))
       studio_field_context(context)
@@ -383,7 +395,7 @@ server <- function(input, output, session) {
     if (context$type %in% c("qr", "image")) {
       chosen <- context$source_column
       if (is.null(chosen) && length(fields) == 1L)
-        chosen <- quipu:::.studio_effective_source(
+        chosen <- QuipuDocs:::.studio_effective_source(
           fields[[1L]], isolate(rv$studio_sources), cols)
       if (is.null(chosen) || !chosen %in% cols) chosen <- ""
       choices <- c(stats::setNames("",
@@ -413,7 +425,7 @@ server <- function(input, output, session) {
           t("ui.certificate.dynamic_fields_in_text") else
           t("ui.static.data_source")),
       lapply(fields, function(field) {
-        chosen <- quipu:::.studio_effective_source(
+        chosen <- QuipuDocs:::.studio_effective_source(
           field, isolate(rv$studio_sources), cols)
         if (!chosen %in% unname(options)) chosen <- SOURCE_MANUAL
         div(class = "qp-studio-source-item",
@@ -467,7 +479,7 @@ server <- function(input, output, session) {
     if (!identical(rv$tipo, "imagen") || !is.list(action) ||
         !is.character(action$id) || length(action$id) != 1L ||
         !is.character(action$field) || length(action$field) != 1L) return()
-    index <- quipu:::.find_design_element_index(rv$elementos, action$id)
+    index <- QuipuDocs:::.find_design_element_index(rv$elementos, action$id)
     accepted <- FALSE
     authoritative_state <- if (!is.null(index)) rv$elementos[[index]] else NULL
     nonce <- action$nonce
@@ -493,7 +505,7 @@ server <- function(input, output, session) {
     changes <- stats::setNames(list(value), action$field)
     if (identical(action$field, "type") && identical(value, "text"))
       changes["source_column"] <- list(NULL)
-    updated <- tryCatch(quipu:::.update_design_element(
+    updated <- tryCatch(QuipuDocs:::.update_design_element(
       rv$elementos, action$id, changes,
       expected_revision = action$base_revision), error = function(error) error)
     if (inherits(updated, "error")) return()
@@ -527,7 +539,7 @@ server <- function(input, output, session) {
       return()
     }
     if (!is.character(a$id) || length(a$id) != 1L) return()
-    i <- quipu:::.find_design_element_index(rv$elementos, a$id)
+    i <- QuipuDocs:::.find_design_element_index(rv$elementos, a$id)
     if (is.null(i) || !identical(rv$tipo, "imagen")) return()
     authoritative_state <- rv$elementos[[i]]
     if (identical(a$kind, "select")) {
@@ -535,10 +547,10 @@ server <- function(input, output, session) {
       if (!identical(rv$selected_element_id, a$id)) rv$selected_element_id <- a$id
       return()
     }
-    changes <- quipu:::.studio_update_geometry(a, rv$elementos[[i]])
+    changes <- QuipuDocs:::.studio_update_geometry(a, rv$elementos[[i]])
     if (is.null(changes)) return()
     rv$selected_element_id <- a$id
-    updated <- tryCatch(quipu:::.update_design_element(
+    updated <- tryCatch(QuipuDocs:::.update_design_element(
       rv$elementos, a$id, changes,
       expected_revision = a$base_revision), error = function(e) e)
     if (inherits(updated, "error")) {

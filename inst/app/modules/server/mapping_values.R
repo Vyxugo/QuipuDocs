@@ -36,7 +36,7 @@ field_mapping <- reactive({
   cp <- template_fields()
   stats::setNames(lapply(cp, function(x) {
     o <- if (identical(rv$tipo, "imagen"))
-      quipu:::.studio_effective_source(x, rv$studio_sources, names(rv$datos))
+      QuipuDocs:::.studio_effective_source(x, rv$studio_sources, names(rv$datos))
     else input[[paste0("map_", x)]] %||% SOURCE_MANUAL
     m <- if (identical(o, SOURCE_MANUAL)) list(origin = "manual",
       value = if (identical(rv$tipo, "imagen"))

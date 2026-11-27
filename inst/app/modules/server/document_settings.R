@@ -4,13 +4,13 @@
 mapped_data <- function(rows = NULL) {
   data <- rv$datos
   if (!is.null(data) && !is.null(rows))
-    data <- quipu:::.filter_image_data(data, rows)
+    data <- QuipuDocs:::.filter_image_data(data, rows)
   fields <- template_fields()
   mapping <- field_mapping()
   if (identical(rv$tipo, "imagen")) {
     media_sources <- studio_media_sources()
     for (id in names(media_sources)) {
-      field <- quipu:::.studio_media_field_name(id)
+      field <- QuipuDocs:::.studio_media_field_name(id)
       source <- media_sources[[id]]
       mapping[[field]] <- if (source %in% names(rv$datos))
         list(origin = "column", value = source) else
@@ -23,10 +23,10 @@ mapped_data <- function(rows = NULL) {
 
 apply_document_settings <- function(config) {
   if (!is.list(config) || is.null(config$mapping) ||
-      is.null(config$elements)) quipu::abort_quipu("errors.mapping_invalid_config_structure")
+      is.null(config$elements)) QuipuDocs::abort_quipu("errors.mapping_invalid_config_structure")
   if (identical(rv$tipo, "imagen") && length(config$elements)) {
     rv$selected_element_id <- NULL
-    rv$elementos <- quipu:::.normalize_design_elements(config$elements)
+    rv$elementos <- QuipuDocs:::.normalize_design_elements(config$elements)
   }
   columns <- names(rv$datos)
   rv$render_import <- list()

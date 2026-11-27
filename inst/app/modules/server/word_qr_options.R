@@ -12,7 +12,7 @@
   })
   template_matches_export <- reactive({
     !is.null(rv$plantilla) && identical(rv$tipo, export_mode()) &&
-      identical(quipu:::.detect_template_type(rv$plantilla),
+      identical(QuipuDocs:::.detect_template_type(rv$plantilla),
                 if (identical(export_mode(), "imagen")) "image" else "word")
   })
   observeEvent(export_mode(), {
@@ -42,7 +42,7 @@
   })
   qr_locations <- reactive({
     req(rv$plantilla, identical(rv$tipo, "word"))
-    tryCatch(quipu:::.template_qr_locations(rv$plantilla,
+    tryCatch(QuipuDocs:::.template_qr_locations(rv$plantilla,
                                      qr_fields = names(field_render_types())[field_render_types() == "qr"]),
              error = function(e) {
       # An unsupported/corrupt file must not silently hide the legacy size

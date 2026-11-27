@@ -23,7 +23,7 @@ quipu <- function(run = TRUE, launch.browser = TRUE, ...) {
     abort_quipu("errors.app_browser_invalid")
   }
 
-  app_dir <- system.file("app", package = "quipu")
+  app_dir <- system.file("app", package = "QuipuDocs")
   if (!nzchar(app_dir) ||
       !file.exists(file.path(app_dir, "global.R")) ||
       !file.exists(file.path(app_dir, "ui.R")) ||

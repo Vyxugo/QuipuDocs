@@ -23,9 +23,9 @@ output$dl_uno <- downloadHandler(
   },
   content = function(file) {
     if (!template_matches_export())
-      quipu::abort_quipu("errors.shiny_template_missing")
+      QuipuDocs::abort_quipu("errors.shiny_template_missing")
     dpi <- if (identical(export_mode(), "imagen"))
-      quipu:::.validate_certificate_dpi(input$certificado_dpi) else 300L
+      QuipuDocs:::.validate_certificate_dpi(input$certificado_dpi) else 300L
     values <- base_preview_values()
     if (!length(values)) values <- list(name = "")
     result <- generate_document(
@@ -45,7 +45,7 @@ output$dl_uno <- downloadHandler(
       dpi = dpi, language = current_language())
     on.exit(unlink(result$directory, recursive = TRUE, force = TRUE), add = TRUE)
     if (!length(result$files))
-      quipu::abort_quipu("errors.shiny_single_generation_failed")
+      QuipuDocs::abort_quipu("errors.shiny_single_generation_failed")
     if (!isTRUE(file.copy(result$files[[1L]], file, overwrite = TRUE)))
-      quipu::abort_quipu("errors.shiny_single_copy_failed")
+      QuipuDocs::abort_quipu("errors.shiny_single_copy_failed")
   })

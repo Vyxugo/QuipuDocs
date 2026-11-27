@@ -14,7 +14,7 @@ google_auth_directory <- function() {
       !isTRUE(dir.create(path, recursive = TRUE,
                          showWarnings = FALSE, mode = "0700")) &&
       !dir.exists(path)) {
-    quipu::abort_quipu("errors.google_credentials_directory")
+    QuipuDocs::abort_quipu("errors.google_credentials_directory")
   }
   try(Sys.chmod(path, mode = "0700"), silent = TRUE)
   path
@@ -36,7 +36,7 @@ google_store_token <- function(source) {
   token <- if (inherits(source, "Token2.0")) source else
     tryCatch(readRDS(source), error = function(error) NULL)
   if (!inherits(token, "Token2.0")) {
-    quipu::abort_quipu("errors.google_token_invalid")
+    QuipuDocs::abort_quipu("errors.google_token_invalid")
   }
 
   target <- google_token_path()
@@ -49,20 +49,20 @@ google_store_token <- function(source) {
     TRUE
   }, error = function(error) FALSE)
   if (!saved || !file.exists(temporary)) {
-    quipu::abort_quipu("errors.google_token_save_failed")
+    QuipuDocs::abort_quipu("errors.google_token_save_failed")
   }
   try(Sys.chmod(temporary, mode = "0600"), silent = TRUE)
 
   had_previous <- file.exists(target)
   if (had_previous && !file.rename(target, backup)) {
-    quipu::abort_quipu("errors.google_token_replace_failed")
+    QuipuDocs::abort_quipu("errors.google_token_replace_failed")
   }
   if (!file.rename(temporary, target)) {
     # Retain the backup for manual recovery if Windows cannot restore it.
     if (had_previous && !file.rename(backup, target)) {
-      quipu::abort_quipu("errors.google_token_restore_failed")
+      QuipuDocs::abort_quipu("errors.google_token_restore_failed")
     }
-    quipu::abort_quipu("errors.google_token_save_failed")
+    QuipuDocs::abort_quipu("errors.google_token_save_failed")
   }
   if (had_previous) unlink(backup)
   invisible(token)
@@ -73,7 +73,7 @@ google_forget_token <- function() {
   if (file.exists(path)) {
     unlink(path)
     if (file.exists(path)) {
-      quipu::abort_quipu("errors.google_token_remove_failed")
+      QuipuDocs::abort_quipu("errors.google_token_remove_failed")
     }
   }
   invisible(TRUE)
@@ -122,7 +122,7 @@ google_token_error <- function(error) {
 
 google_error_message <- function(error, language = "en") {
   if (inherits(error, "quipu_condition")) {
-    return(quipu::format_quipu_condition(error, language = language))
+    return(QuipuDocs::format_quipu_condition(error, language = language))
   }
   message <- google_sanitize_error(error)
   key <- if (google_public_api_error(error)) {
@@ -148,7 +148,7 @@ google_error_message <- function(error, language = "en") {
   } else {
     "errors.google_read_failed"
   }
-  quipu::translate_quipu(key, language = language)
+  QuipuDocs::translate_quipu(key, language = language)
 }
 
 # Extract the token from googlesheets4's request or from a test stub.
@@ -156,7 +156,7 @@ google_extract_token <- function(result) {
   token <- if (inherits(result, "Token2.0")) result else
     if (is.list(result)) result[["auth_token"]] else NULL
   if (!inherits(token, "Token2.0")) {
-    quipu::abort_quipu("errors.google_token_invalid")
+    QuipuDocs::abort_quipu("errors.google_token_invalid")
   }
   token
 }
@@ -167,15 +167,15 @@ google_authorize_interactive <- function(
     store_fn = google_store_token,
     interactive_fn = interactive) {
   if (!isTRUE(interactive_fn())) {
-    quipu::abort_quipu("errors.google_interactive_required")
+    QuipuDocs::abort_quipu("errors.google_interactive_required")
   }
   if (!requireNamespace("gargle", quietly = TRUE) ||
       utils::packageVersion("gargle") < "1.7.0") {
-    quipu::abort_quipu("errors.google_gargle_version")
+    QuipuDocs::abort_quipu("errors.google_gargle_version")
   }
   client_json <- Sys.getenv("QUIPU_GOOGLE_OAUTH_CLIENT_JSON", unset = "")
   if (nzchar(client_json) && !file.exists(client_json)) {
-    quipu::abort_quipu("errors.google_client_file_missing")
+    QuipuDocs::abort_quipu("errors.google_client_file_missing")
   }
   previous <- options(gargle_oauth_client_type = "installed",
                       gargle_oob_default = FALSE)
@@ -196,7 +196,7 @@ google_authorize_cached <- function(
     store_fn = google_store_token,
     interactive_fn = interactive) {
   if (!isTRUE(interactive_fn())) {
-    quipu::abort_quipu("errors.google_rstudio_interactive_required")
+    QuipuDocs::abort_quipu("errors.google_rstudio_interactive_required")
   }
   auth_fn(email = TRUE, scopes = "spreadsheets",
           cache = gargle::gargle_oauth_cache(), use_oob = FALSE)
@@ -208,7 +208,7 @@ google_authorize_cached <- function(
 # Encode an access condition as a language-neutral Quipu error.
 google_access_condition <- function(key, kind) {
   stopifnot(kind %in% c("signin_required", "access_denied"))
-  message <- quipu::translate_quipu(key, language = "en")
+  message <- QuipuDocs::translate_quipu(key, language = "en")
   structure(
     list(message = message, call = NULL, key = key, parameters = list()),
     class = c(paste0("quipu_google_", kind), "quipu_condition",
@@ -218,7 +218,7 @@ google_access_condition <- function(key, kind) {
 
 # A saved identity gets priority; public fallback is restricted to access errors.
 google_read_auto <- function(url, sheet, token = NULL,
-                             read_fn = quipu::read_data) {
+                             read_fn = QuipuDocs::read_data) {
   if (!is.null(token)) {
     private <- tryCatch(
       read_fn(url, sheet = sheet, private = TRUE, sheets_token = token),

@@ -36,7 +36,7 @@ observeEvent(input$generar, {
   if (!length(formats))
     return(notify_user(t("ui.generation.choose_format")))
   dpi <- if (identical(export_mode(), "imagen"))
-    tryCatch(quipu:::.validate_certificate_dpi(input$certificado_dpi),
+    tryCatch(QuipuDocs:::.validate_certificate_dpi(input$certificado_dpi),
              error = identity) else 300L
   if (inherits(dpi, "error")) return(notify_user(dpi))
   test <- isTRUE(input$prueba)
@@ -110,7 +110,7 @@ output$qp_export_result <- renderUI({
       if (warnings) tags$ul(lapply(seq_along(result$warnings), function(index) {
         key <- result$warning_keys[[index]]
         params <- result$warning_parameters[[index]] %||% list()
-        text <- tryCatch(do.call(quipu::translate_quipu,
+        text <- tryCatch(do.call(QuipuDocs::translate_quipu,
           c(list(key = key, language = current_language()), params)),
           error = function(error) t("errors.unexpected"))
         tags$li(text)
@@ -118,7 +118,7 @@ output$qp_export_result <- renderUI({
       if (failures) tags$ul(lapply(seq_len(failures), function(index) {
         key <- result$errors$error_key[[index]]
         params <- result$errors$error_parameters[[index]] %||% list()
-        message <- tryCatch(do.call(quipu::translate_quipu,
+        message <- tryCatch(do.call(QuipuDocs::translate_quipu,
           c(list(key = key, language = current_language()), params)),
           error = function(error) t("errors.unexpected"))
         tags$li(t("ui.generation.row_error", result$errors$row[[index]], message))
@@ -136,7 +136,7 @@ output$dl_zip <- downloadHandler(
     result <- rv$resultado
     if (is.null(result) || is.null(result$zip) || !file.exists(result$zip) ||
         !isTRUE(file.info(result$zip)$size > 0))
-      quipu::abort_quipu("errors.shiny_zip_not_ready")
+      QuipuDocs::abort_quipu("errors.shiny_zip_not_ready")
     if (!isTRUE(file.copy(result$zip, file, overwrite = TRUE)))
-      quipu::abort_quipu("errors.shiny_zip_copy_failed")
+      QuipuDocs::abort_quipu("errors.shiny_zip_copy_failed")
   })

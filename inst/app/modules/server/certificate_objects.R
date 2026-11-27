@@ -19,8 +19,8 @@ observeEvent(input$studio_object_action, {
       removed = accepted && identical(action$kind, "delete"))), add = TRUE)
 
   if (identical(action$kind, "create")) {
-    if (!quipu:::.is_valid_design_element_id(id) ||
-        !is.null(quipu:::.find_design_element_index(rv$elementos, id)) ||
+    if (!QuipuDocs:::.is_valid_design_element_id(id) ||
+        !is.null(QuipuDocs:::.find_design_element_index(rv$elementos, id)) ||
         !is.character(action$type) || length(action$type) != 1L ||
         !action$type %in% c("text", "qr", "image")) return()
     element <- switch(action$type,
@@ -36,13 +36,13 @@ observeEvent(input$studio_object_action, {
   }
 
   if (identical(action$kind, "restore")) {
-    if (!is.null(quipu:::.find_design_element_index(rv$elementos, id)) ||
+    if (!is.null(QuipuDocs:::.find_design_element_index(rv$elementos, id)) ||
         !is.list(action$element)) return()
-    element <- tryCatch(quipu:::.parse_design_element(action$element),
+    element <- tryCatch(QuipuDocs:::.parse_design_element(action$element),
       error = function(error) NULL)
     if (is.null(element) || !identical(element$id, id) ||
-        !quipu:::.design_scalar_number(action$base_revision, 0, 2147483645) ||
-        !quipu:::.design_scalar_number(action$index, 0, length(rv$elementos)) ||
+        !QuipuDocs:::.design_scalar_number(action$base_revision, 0, 2147483645) ||
+        !QuipuDocs:::.design_scalar_number(action$index, 0, length(rv$elementos)) ||
         action$index != floor(action$index))
       return()
     element$revision <- as.integer(action$base_revision) + 1L
@@ -53,24 +53,24 @@ observeEvent(input$studio_object_action, {
     return()
   }
 
-  index <- quipu:::.find_design_element_index(rv$elementos, id)
+  index <- QuipuDocs:::.find_design_element_index(rv$elementos, id)
   if (is.null(index)) return()
   original <- rv$elementos[[index]]
   state <- original
-  if (!quipu:::.design_scalar_number(action$base_revision, 0, 2147483646) ||
+  if (!QuipuDocs:::.design_scalar_number(action$base_revision, 0, 2147483646) ||
       action$base_revision != original$revision) return()
 
   if (identical(action$kind, "duplicate")) {
     new_id <- action$new_id
-    if (!quipu:::.is_valid_design_element_id(new_id) ||
-        !is.null(quipu:::.find_design_element_index(rv$elementos, new_id))) return()
-    updated <- quipu:::.duplicate_design_element(rv$elementos, id, new_id)
+    if (!QuipuDocs:::.is_valid_design_element_id(new_id) ||
+        !is.null(QuipuDocs:::.find_design_element_index(rv$elementos, new_id))) return()
+    updated <- QuipuDocs:::.duplicate_design_element(rv$elementos, id, new_id)
     rv$elementos <- updated
     created <- updated[[index + 1L]]
     rv$selected_element_id <- new_id
     accepted <- TRUE
   } else if (identical(action$kind, "delete")) {
-    rv$elementos <- quipu:::.remove_design_element(rv$elementos, id)
+    rv$elementos <- QuipuDocs:::.remove_design_element(rv$elementos, id)
     rv$selected_element_id <- if (length(rv$elementos))
       rv$elementos[[min(index, length(rv$elementos))]]$id else NULL
     # The removed object has no authoritative state, but the coordinator
@@ -97,13 +97,13 @@ add_certificate_element <- function(elemento) {
   })
   observeEvent(input$el_duplicate, {
     i <- selected_element_index(); S(i)
-    nuevos <- quipu:::.duplicate_design_element(rv$elementos, rv$selected_element_id)
+    nuevos <- QuipuDocs:::.duplicate_design_element(rv$elementos, rv$selected_element_id)
     rv$selected_element_id <- nuevos[[i + 1L]]$id
     rv$elementos <- nuevos
   })
   observeEvent(input$el_del, {
     i <- selected_element_index(); S(i)
-    nuevos <- quipu:::.remove_design_element(rv$elementos, rv$selected_element_id)
+    nuevos <- QuipuDocs:::.remove_design_element(rv$elementos, rv$selected_element_id)
     rv$selected_element_id <- if (length(nuevos)) nuevos[[min(i, length(nuevos))]]$id else NULL
     rv$elementos <- nuevos
   })
@@ -113,7 +113,7 @@ add_certificate_element <- function(elemento) {
     # Image and QR use a single field; Text may deliberately combine fields.
     contenido <- if (identical(rv$elementos[[i]]$type, "text"))
       paste0(rv$elementos[[i]]$text, marcador) else marcador
-    rv$elementos <- quipu:::.update_design_element(rv$elementos,
+    rv$elementos <- QuipuDocs:::.update_design_element(rv$elementos,
       rv$selected_element_id, list(text = contenido))
     freezeReactiveValue(input, "el_texto")
     updateTextAreaInput(session, "el_texto", value = contenido)

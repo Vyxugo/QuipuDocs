@@ -9,12 +9,12 @@ initial_field_type <- function(campo, fuente, cols = names(rv$datos)) {
       if (is.data.frame(imagenes) && nrow(imagenes) &&
           any(imagenes$column == match(fuente, names(rv$datos)) &
               imagenes$status == "available")) return("image")
-      contenido <- quipu:::.detect_column_content(rv$datos[[fuente]])
-      return(quipu:::infer_render_type(contenido))
+      contenido <- QuipuDocs:::.detect_column_content(rv$datos[[fuente]])
+      return(QuipuDocs:::infer_render_type(contenido))
     }
     if (identical(fuente, SOURCE_MANUAL)) {
       valor <- input[[paste0("man_", campo)]] %||% ""
-      return(quipu:::infer_render_type(quipu:::.detect_column_content(valor)))
+      return(QuipuDocs:::infer_render_type(QuipuDocs:::.detect_column_content(valor)))
     }
     "text"
   }
@@ -26,12 +26,12 @@ initial_field_type <- function(campo, fuente, cols = names(rv$datos)) {
         fuente <- input[[paste0("map_", x)]] %||% SOURCE_MANUAL
         elegido <- rv$render_import[[x]]$type %||% initial_field_type(x, fuente)
       }
-      quipu:::normalize_render_type(elegido)
+      QuipuDocs:::normalize_render_type(elegido)
     }, character(1L)), cp)
   })
   # Inspect marker context once per template, not for every image request.
   image_field_locations <- reactive({
     if (!identical(rv$tipo, "word") || is.null(rv$plantilla)) return(list())
-    tryCatch(quipu:::.find_word_field_locations(rv$plantilla),
+    tryCatch(QuipuDocs:::.find_word_field_locations(rv$plantilla),
              error = function(e) list())
   })

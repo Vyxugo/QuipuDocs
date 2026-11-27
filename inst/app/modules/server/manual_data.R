@@ -5,7 +5,7 @@ create_manual_table <- function(cols) {
   if (!length(cols)) cols <- "name"
   normalized <- normalize_field_name(cols)
   if (anyNA(normalized) || any(!nzchar(normalized)) || anyDuplicated(normalized)) {
-    quipu::abort_quipu("errors.shiny_invalid_manual_columns")
+    QuipuDocs::abort_quipu("errors.shiny_invalid_manual_columns")
   }
   d <- as.data.frame(matrix("", 1L, length(cols)), stringsAsFactors = FALSE)
   names(d) <- normalized

@@ -11,12 +11,12 @@ vignette: >
 knitr::opts_chunk$set(eval = FALSE, collapse = TRUE, comment = "#>")
 ```
 
-Quipu is an R package and local Shiny application for generating Word documents and certificates from tabular data. The project is inspired by Andean khipu systems of recording information with cords and knots; it is **not** a reproduction of those historic systems.
+QuipuDocs is the R package behind the Quipu local Shiny application for generating Word documents and certificates from tabular data. The project is inspired by Andean khipu systems of recording information with cords and knots; it is **not** a reproduction of those historic systems.
 
 ## Launch the application
 
 ```{r}
-library(quipu)
+library(QuipuDocs)
 quipu()
 ```
 

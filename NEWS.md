@@ -1,4 +1,4 @@
-# quipu 0.3.0.9004 (development)
+# QuipuDocs 0.3.0
 
 ## Reconstruction in progress
 

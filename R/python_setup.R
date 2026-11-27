@@ -32,7 +32,7 @@
 }
 
 .dxpdf_installer_script <- function() {
-  script <- system.file("python", "setup_dxpdf.R", package = "quipu")
+  script <- system.file("python", "setup_dxpdf.R", package = "QuipuDocs")
   if (!nzchar(script)) {
     # Also support development source trees loaded with pkgload.
     script <- file.path("inst", "python", "setup_dxpdf.R")

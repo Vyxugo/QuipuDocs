@@ -1,6 +1,6 @@
 test_that("Word preview replaces fields after a column mapping changes", {
   template <- test_path("fixtures", "word_qr_shape.docx")
-  fields <- quipu::get_template_fields(template)
+  fields <- QuipuDocs::get_template_fields(template)
   expect_true(all(c("fecha", "expediente") %in% fields))
   records <- data.frame(fecha = "2026-10-13", expediente = "EXP-2026-079",
                         stringsAsFactors = FALSE)
@@ -12,13 +12,13 @@ test_that("Word preview replaces fields after a column mapping changes", {
 
   render <- function(source) {
     mapping$fecha <- list(origin = "column", value = source)
-    data <- quipu::apply_field_mapping(records, fields, mapping)
-    values <- quipu::row_values(data, 1L)
+    data <- QuipuDocs::apply_field_mapping(records, fields, mapping)
+    values <- QuipuDocs::row_values(data, 1L)
     document <- tempfile(fileext = ".docx")
-    quipu::fill_docx_template(template, values, document,
+    QuipuDocs::fill_docx_template(template, values, document,
       render_as = stats::setNames(rep("text", length(fields)), fields),
       preserve_unassigned = setdiff(fields, c("fecha", "expediente")))
-    paste(quipu::extract_docx_paragraphs(document), collapse = "\n")
+    paste(QuipuDocs::extract_docx_paragraphs(document), collapse = "\n")
   }
 
   first <- render("fecha")

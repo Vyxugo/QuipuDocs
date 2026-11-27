@@ -1,11 +1,11 @@
 # Quipu application UI and static translation bindings.
 
-source(file.path(system.file("app", package = "quipu"),
+source(file.path(system.file("app", package = "QuipuDocs"),
                  "modules", "ui_components.R"), local = TRUE)
 
 # Tag static labels with stable localization keys without changing Shiny IDs.
 .ui_static_translation_map <- local({
-  catalog_path <- system.file("app", "i18n", "en.json", package = "quipu")
+  catalog_path <- system.file("app", "i18n", "en.json", package = "QuipuDocs")
   if (!nzchar(catalog_path)) {
     catalog_path <- file.path("inst", "app", "i18n", "en.json")
   }
@@ -73,7 +73,7 @@ ui <- .localize_static_ui(bslib::page_navbar(
     tags$link(rel = "icon", type = "image/png", href = "quipu.png"),
     tags$meta(name = "theme-color", content = "#286A8A"),
     tags$link(rel = "stylesheet", href = "quipu.css?v=language-picker-3"),
-                     tags$script(src = "quipu.js?v=word-preview-refresh-1"),
+                     tags$script(src = "quipu.js?v=word-settings-jump-2"),
                      tags$script(src = "quipu-language.js?v=picker-1"),
                      tags$script(src = "quipu-selectors.js?v=dropdowns-1"),
                      tags$script(src = "quipu-ui-i18n.js"),
@@ -631,7 +631,7 @@ ui <- .localize_static_ui(bslib::page_navbar(
     title = "Official Quipu repository",
     icon("github"), " REPOSITORY")),
   bslib::nav_item(tags$span(class = "nav-link qp-version",
-    "QUIPU 0.3.0.9004")),
+    "QUIPU 0.3.0")),
   bslib::nav_item(div(class = "qp-language-select",
     tags$span("Language / Idioma", id = "qp-language-label",
       class = "visually-hidden"),

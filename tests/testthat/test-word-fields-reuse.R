@@ -25,7 +25,7 @@ test_that("batch Word DOCX output matches independent fills for text and QR", {
   )
   batch_dir <- tempfile("quipu_word_batch_equivalence_")
   on.exit(unlink(batch_dir, recursive = TRUE, force = TRUE), add = TRUE)
-  batch <- quipu::generate_batch(
+  batch <- QuipuDocs::generate_batch(
     data, template, output_dir = batch_dir, formats = "docx",
     filename_pattern = "{{n}}_document", compress = FALSE,
     render_as = c(qr_enlace = "qr"),
@@ -41,7 +41,7 @@ test_that("batch Word DOCX output matches independent fills for text and QR", {
   on.exit(unlink(singles), add = TRUE)
   for (index in seq_len(nrow(data))) {
     single <- singles[[index]]
-    quipu::fill_docx_template(
+    QuipuDocs::fill_docx_template(
       template, get_row_values(data, index, index, "en"), single,
       render_as = c(qr_enlace = "qr"),
       qr_background = "transparent", qr_border = "template"
@@ -60,7 +60,7 @@ test_that("batch Word DOCX output matches independent fills for headers and miss
   )
   batch_dir <- tempfile("quipu_word_batch_headers_")
   on.exit(unlink(batch_dir, recursive = TRUE, force = TRUE), add = TRUE)
-  batch <- quipu::generate_batch(
+  batch <- QuipuDocs::generate_batch(
     data, template, output_dir = batch_dir, formats = "docx",
     filename_pattern = "{{n}}_document", compress = FALSE
   )
@@ -73,7 +73,7 @@ test_that("batch Word DOCX output matches independent fills for headers and miss
   on.exit(unlink(singles), add = TRUE)
   for (index in seq_len(nrow(data))) {
     single <- singles[[index]]
-    quipu::fill_docx_template(
+    QuipuDocs::fill_docx_template(
       template, get_row_values(data, index, index, "en"), single
     )
     expect_identical(.word_unpacked_members(batch$files[[index]]),
@@ -90,7 +90,7 @@ test_that("batch Word DOCX output preserves shape images and media", {
   )
   batch_dir <- tempfile("quipu_word_batch_images_")
   on.exit(unlink(batch_dir, recursive = TRUE, force = TRUE), add = TRUE)
-  batch <- quipu::generate_batch(
+  batch <- QuipuDocs::generate_batch(
     data, template, output_dir = batch_dir, formats = "docx",
     filename_pattern = "{{n}}_document", compress = FALSE,
     render_as = c(foto = "image"), allow_local_images = TRUE
@@ -100,7 +100,7 @@ test_that("batch Word DOCX output preserves shape images and media", {
 
   single <- tempfile(fileext = ".docx")
   on.exit(unlink(single), add = TRUE)
-  quipu::fill_docx_template(
+  QuipuDocs::fill_docx_template(
     template, .quipu_internal("get_row_values")(data, 1L, 1L, "en"), single,
     render_as = c(foto = "image"), allow_local_images = TRUE
   )
@@ -116,6 +116,6 @@ test_that("Word placeholder discovery is unchanged after one extraction", {
   .quipu_internal(".unpack_docx")(template, directory)
   expect_identical(
     .quipu_internal(".docx_fields_from_directory")(directory),
-    quipu::get_template_fields(template)
+    QuipuDocs::get_template_fields(template)
   )
 })

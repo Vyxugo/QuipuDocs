@@ -5,11 +5,11 @@ test_that("Certificate graphics cache preserves pixels across different rows", {
     background)
   magick::image_write(magick::image_blank(140, 90, color = "#2480A3"), logo)
   elements <- list(
-    quipu::new_certificate_element("{{nombre}}", x = 50, y = 20,
+    QuipuDocs::new_certificate_element("{{nombre}}", x = 50, y = 20,
       size = 24, text_width = 60),
-    quipu::new_certificate_element("{{logo}}", type = "image", x = 50,
+    QuipuDocs::new_certificate_element("{{logo}}", type = "image", x = 50,
       y = 50, image_width = 20, image_height = 25, image_fit = "fit"),
-    quipu::new_certificate_element("{{enlace}}", type = "qr", x = 82,
+    QuipuDocs::new_certificate_element("{{enlace}}", type = "qr", x = 82,
       y = 78, size = 52)
   )
   cache <- new.env(hash = TRUE, parent = emptyenv())
@@ -19,9 +19,9 @@ test_that("Certificate graphics cache preserves pixels across different rows", {
     list(nombre = "Ana", logo = logo, enlace = "https://example.org/a")
   )
   for (values in rows) {
-    reference <- quipu::render_certificate(background, elements, values,
+    reference <- QuipuDocs::render_certificate(background, elements, values,
       output_width = 900L)
-    cached <- quipu::render_certificate(background, elements, values,
+    cached <- QuipuDocs::render_certificate(background, elements, values,
       output_width = 900L, render_cache = cache)
     expect_identical(magick::image_data(cached, channels = "rgba"),
       magick::image_data(reference, channels = "rgba"))
@@ -65,13 +65,13 @@ test_that("Batch certificate images match uncached rendering", {
   magick::image_write(magick::image_blank(400, 250, "#EEEEDD"), background)
   magick::image_write(magick::image_blank(50, 50, "#2266CC"), logo)
   elements <- list(
-    quipu::new_certificate_element("{{nombre}}", x = 50, y = 25),
-    quipu::new_certificate_element("{{logo}}", type = "image",
+    QuipuDocs::new_certificate_element("{{nombre}}", x = 50, y = 25),
+    QuipuDocs::new_certificate_element("{{logo}}", type = "image",
       x = 50, y = 55, image_width = 20, image_height = 20)
   )
   data <- data.frame(nombre = c("Ana", "Luis"), logo = c(logo, logo),
     stringsAsFactors = FALSE)
-  batch <- quipu::generate_batch(data, background,
+  batch <- QuipuDocs::generate_batch(data, background,
     output_dir = tempfile("quipu_render_cache_"), formats = "png",
     elements = elements, dpi = 72L, filename_pattern = "{{nombre}}")
   expect_equal(nrow(batch$errors), 0L)
@@ -79,7 +79,7 @@ test_that("Batch certificate images match uncached rendering", {
   width <- .quipu_internal(".certificate_pixel_dimensions")(
     background, 72L)[["width"]]
   for (row in seq_len(nrow(data))) {
-    reference <- quipu::render_certificate(background, elements,
+    reference <- QuipuDocs::render_certificate(background, elements,
       values = as.list(data[row, , drop = FALSE]), output_width = width)
     # Compare the same PNG round trip; file encoding can change
     # channel values by one level relative to the in-memory image.

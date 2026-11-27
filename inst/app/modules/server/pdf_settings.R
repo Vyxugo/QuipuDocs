@@ -77,7 +77,7 @@ observeEvent(input$qp_pdf_setup, {
     return()
   }
   pdf_test_status(list(key = "ui.pdf.setup_started"))
-  task <- tryCatch(.start_dxpdf_setup(), error = identity)
+  task <- tryCatch(QuipuDocs:::.start_dxpdf_setup(), error = identity)
   if (inherits(task, "error")) {
     message("Quipu dxpdf setup: ", conditionMessage(task))
     pdf_test_status(list(key = "ui.pdf.setup_failed"))
@@ -94,7 +94,7 @@ observe({
     task$process$kill()
     message("Quipu dxpdf setup: installation timed out after 900 seconds.")
   }
-  result <- tryCatch(.finish_dxpdf_setup(task), error = identity)
+  result <- tryCatch(QuipuDocs:::.finish_dxpdf_setup(task), error = identity)
   pdf_setup_task(NULL)
   pdf_detection_revision(pdf_detection_revision() + 1L)
   if (inherits(result, "error")) {
@@ -135,7 +135,7 @@ observeEvent(input$qp_pdf_test, {
   tmp <- tempfile("quipu_dxpdf_test_")
   dir.create(tmp)
   on.exit(unlink(tmp, recursive = TRUE, force = TRUE), add = TRUE)
-  example <- system.file("templates", "invitation_letter.docx", package = "quipu")
+  example <- system.file("templates", "invitation_letter.docx", package = "QuipuDocs")
   checked <- tryCatch({
     pdf <- convert_docx_to_pdf(example, tmp, engine = "dxpdf")
     if (length(pdf) != 1L || !isTRUE(file.info(pdf[[1L]])$size > 0))

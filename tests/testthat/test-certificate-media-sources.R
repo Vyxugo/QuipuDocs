@@ -1,9 +1,9 @@
 test_that("Images and QR codes keep independent source columns", {
-  first <- quipu::new_certificate_element("{{imagen}}", type = "image",
+  first <- QuipuDocs::new_certificate_element("{{imagen}}", type = "image",
     id = "image_one", source_column = "foto")
-  second <- quipu::new_certificate_element("{{imagen}}", type = "image",
+  second <- QuipuDocs::new_certificate_element("{{imagen}}", type = "image",
     id = "image_two", source_column = "logo")
-  qr <- quipu::new_certificate_element("{{enlace}}", type = "qr",
+  qr <- QuipuDocs::new_certificate_element("{{enlace}}", type = "qr",
     id = "qr_one", source_column = "expediente")
   elements <- list(first, second, qr)
   field_name <- .quipu_internal(".studio_media_field_name")
@@ -29,7 +29,7 @@ test_that("Images and QR codes keep independent source columns", {
 })
 
 test_that("Media sources survive duplicate and JSON round-trip", {
-  original <- quipu::new_certificate_element("{{imagen}}", type = "image",
+  original <- QuipuDocs::new_certificate_element("{{imagen}}", type = "image",
     id = "source_image", source_column = "fotografía principal")
   elements <- .quipu_internal(".duplicate_design_element")(
     list(original), original$id, new_id = "copy_image")
@@ -39,20 +39,20 @@ test_that("Media sources survive duplicate and JSON round-trip", {
   expect_identical(elements[[1L]]$source_column, "fotografía principal")
   expect_identical(elements[[2L]]$source_column, "logo")
   file <- tempfile(fileext = ".json")
-  quipu::save_design(elements, file)
-  restored <- quipu::read_design(file)
+  QuipuDocs::save_design(elements, file)
+  restored <- QuipuDocs::read_design(file)
   expect_identical(restored[[1L]]$source_column, "fotografía principal")
   expect_identical(restored[[2L]]$source_column, "logo")
 })
 
 test_that("Older certificate designs still load", {
-  original <- quipu::new_certificate_element("{{imagen}}", type = "image")
+  original <- QuipuDocs::new_certificate_element("{{imagen}}", type = "image")
   old <- original
   old$source_column <- NULL
   parsed <- .quipu_internal(".parse_design_element")(old)
   expect_null(parsed$source_column)
-  expect_error(quipu::new_certificate_element("Hi", type = "text",
+  expect_error(QuipuDocs::new_certificate_element("Hi", type = "text",
     source_column = "logo"))
-  expect_error(quipu::new_certificate_element("{{imagen}}", type = "image",
+  expect_error(QuipuDocs::new_certificate_element("{{imagen}}", type = "image",
     source_column = ""))
 })

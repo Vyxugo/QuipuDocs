@@ -1,14 +1,14 @@
-Package: quipu
+Package: QuipuDocs
 Type: Package
-Version: 0.3.0.9004
+Version: 0.3.0
 Title: Batch Letters, Official Documents and Certificates from Templates
 Authors@R: c(
     person("Victor-Hugo", "Baldera-Chapoñan", email = "victorhugobalderachaponan@gmail.com",
-           role = c("aut", "cre"), comment = c(ORCID = "0009-0003-4321-7103")),
-    person("Flavio", "Lozano-Isla", email = "flozanoisla@gmail.com",
-           role = "aut", comment = c(ORCID = "0000-0002-0714-669X")),
+           role = c("aut", "cre"), comment = c(ORCID = "0009-0003-4321-7103", LinkedIn = "https://www.linkedin.com/in/victor-hugo-baldera-chapo%C3%B1an-35a350390/")),
     person("Yoel", "Diaz-Saucedo", email = "7576425921@untrm.edu.pe",
-           role = "aut", comment = c(ORCID = "0009-0003-9765-136X")))
+           role = "aut", comment = c(ORCID = "0009-0003-9765-136X", LinkedIn = "https://www.linkedin.com/in/yoel-diaz-saucedo/")),
+    person("Flavio", "Lozano-Isla", email = "flozanoisla@gmail.com",
+           role = "aut", comment = c(ORCID = "0000-0002-0714-669X", LinkedIn = "https://www.linkedin.com/in/flozanoisla/")))
 Description: Creates one document (Word, PDF or image) for each row of a spreadsheet
     (Excel, CSV or Google Sheets). It uses Word templates with {{field}} placeholders
     or a background image with text placed by the user. Each field can come from a

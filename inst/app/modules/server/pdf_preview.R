@@ -46,8 +46,8 @@ observe({
       image_cache_dir = if (any(a$render_as == "image")) get_image_cache() else NULL,
       allow_local_images = FALSE, preserve_unassigned = a$unassigned)
     operation <- "conversion"
-    quipu:::.prepare_docx_pdf_shapes(candidate)
-    converted <- quipu:::.convert_docx_with_dxpdf(
+    QuipuDocs:::.prepare_docx_pdf_shapes(candidate)
+    converted <- QuipuDocs:::.convert_docx_with_dxpdf(
       candidate, preview_dir,
       timeout_seconds = max(30, getOption("quipu.dxpdf_timeout", 15)))
     pdf <- converted$outputs
@@ -55,7 +55,7 @@ observe({
       message("Quipu Word preview conversion: ", converted$log[[1L]])
     if (length(pdf) != 1L || !file.exists(pdf) ||
         !isTRUE(file.info(pdf)$size > 0))
-      quipu::abort_quipu("errors.shiny_pdf_preview_failed")
+      QuipuDocs::abort_quipu("errors.shiny_pdf_preview_failed")
 
     # Publish only a complete PDF; the previous document remains visible
     # until the native viewer switches to the new revision.

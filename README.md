@@ -7,11 +7,11 @@
 ![License: GPL-3](https://img.shields.io/badge/license-GPL--3-blue)
 <!-- badges: end -->
 
-**Quipu** is an open-source R package with a local Shiny app for producing personalized Word documents and image-based certificates from structured data. A row can become a document. The name is inspired by the Andean **quipu (khipu)**, a recording system based on colored knotted cords.
+**QuipuDocs** is the open-source R package behind the Quipu local Shiny app for producing personalized Word documents and image-based certificates from structured data. A row can become a document. The name is inspired by the Andean **quipu (khipu)**, a recording system based on colored knotted cords.
 
 **Development status:** Quipu is undergoing a breaking API refactor. Module integration, R tests, native Google Sheets images, and editor synchronization still require end-to-end verification. Do not use it for critical production workflows without validating the outputs.
 
-> **Español:** Quipu es un paquete de R con una aplicación Shiny local para generar documentos y certificados a partir de tablas. Su nombre está inspirado en los quipus andinos. La reconstrucción y las pruebas de integración continúan en desarrollo.
+> **Español:** QuipuDocs es un paquete de R con una aplicación Shiny local llamada Quipu para generar documentos y certificados a partir de tablas. Su nombre está inspirado en los quipus andinos. La reconstrucción y las pruebas de integración continúan en desarrollo.
 
 ## Features
 
@@ -99,7 +99,9 @@ Learn more at the [Smithsonian National Museum of the American Indian](https://w
 
 ## Authors
 
-**Victor-Hugo Baldera-Chapoñan**, **Flavio Lozano-Isla**, and **Yoel Diaz-Saucedo**, as listed in [`DESCRIPTION`](DESCRIPTION).
+[Victor-Hugo Baldera-Chapoñan](https://www.linkedin.com/in/victor-hugo-baldera-chapo%C3%B1an-35a350390/), [Yoel Diaz-Saucedo](https://www.linkedin.com/in/yoel-diaz-saucedo/), and [Flavio Lozano-Isla](https://www.linkedin.com/in/flozanoisla/).
+
+**Project maintainers:** [Victor-Hugo Baldera-Chapoñan](https://www.linkedin.com/in/victor-hugo-baldera-chapo%C3%B1an-35a350390/) and [Yoel Diaz-Saucedo](https://www.linkedin.com/in/yoel-diaz-saucedo/).
 
 ## License
 

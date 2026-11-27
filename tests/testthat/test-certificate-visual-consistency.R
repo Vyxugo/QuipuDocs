@@ -25,7 +25,7 @@ test_that("Preview and export use the same confirmed text geometry", {
 test_that("Both translation catalogs include the save and history controls", {
   read_catalog <- function(language) {
     path <- system.file("app", "i18n", paste0(language, ".json"),
-      package = "quipu")
+      package = "QuipuDocs")
     jsonlite::fromJSON(path)
   }
   en <- read_catalog("en")

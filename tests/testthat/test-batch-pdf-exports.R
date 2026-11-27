@@ -10,7 +10,7 @@ test_that("Word batch output returns per-row files with no unexpected errors", {
   skip_if_not_installed("zip")
   records <- data.frame(name = c("Ana", "Luis"), stringsAsFactors = FALSE)
   output <- tempfile("quipu_batch_")
-  result <- quipu::generate_batch(records, .quipu_example("invitation_letter.docx"),
+  result <- QuipuDocs::generate_batch(records, .quipu_example("invitation_letter.docx"),
                                   output_dir = output, formats = "docx")
   expect_equal(length(result$files), 2L)
   expect_true(all(file.exists(result$files)))

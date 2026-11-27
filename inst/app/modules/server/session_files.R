@@ -21,14 +21,14 @@ save_uploaded_file <- function(subida, admitidas) {
   if (!is.data.frame(subida) || nrow(subida) != 1L ||
       !all(c("name", "datapath") %in% names(subida)) ||
       !file.exists(subida$datapath[[1L]]))
-    quipu::abort_quipu("errors.shiny_upload_failed")
+    QuipuDocs::abort_quipu("errors.shiny_upload_failed")
   ext <- tolower(tools::file_ext(subida$name[[1L]]))
   if (!ext %in% admitidas) {
-    quipu::abort_quipu("errors.shiny_unsupported_upload")
+    QuipuDocs::abort_quipu("errors.shiny_unsupported_upload")
   }
   destino <- tempfile("quipu_plantilla_", fileext = paste0(".", ext))
   if (!isTRUE(file.copy(subida$datapath[[1L]], destino))) {
-    quipu::abort_quipu("errors.shiny_upload_failed")
+    QuipuDocs::abort_quipu("errors.shiny_upload_failed")
   }
   register_temporary_file(destino)
   destino

@@ -13,7 +13,7 @@ selected_sheet <- function() {
   if (grepl("^[0-9]+$", h)) as.integer(h) else h
 }
 example_file_path <- function(f) {
-  system.file("templates", f, package = "quipu", mustWork = TRUE)
+  system.file("templates", f, package = "QuipuDocs", mustWork = TRUE)
 }
 field_labels <- function(els) {
   if (!length(els)) return(character())
@@ -29,10 +29,10 @@ current_language <- reactive({
 session_language <- function() {
   tryCatch(current_language(), error = function(error) shiny::isolate(current_language()))
 }
-t <- function(key, ...) quipu::translate_quipu(key, language = session_language(), ...)
+t <- function(key, ...) QuipuDocs::translate_quipu(key, language = session_language(), ...)
 localize_error <- function(error) {
   if (inherits(error, "condition"))
-    quipu::format_quipu_condition(error, language = session_language())
+    QuipuDocs::format_quipu_condition(error, language = session_language())
   else t("errors.unexpected")
 }
 notify_user <- function(message, type = "error") {

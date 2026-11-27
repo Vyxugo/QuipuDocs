@@ -7,14 +7,14 @@ mapping_controls <- reactive({
   cols <- names(rv$datos)
   ch <- column_choices(cols)
   auto <- tryCatch(if (identical(rv$tipo, "imagen"))
-    quipu:::.studio_suggest_sources(cp, cols) else auto_map_fields(cp, cols),
+    QuipuDocs:::.studio_suggest_sources(cp, cols) else auto_map_fields(cp, cols),
     error = function(e) list())
   tagList(lapply(cp, function(x) {
     tryCatch({
       prev <- isolate(input[[paste0("map_", x)]])
       h <- isolate(rv$heredar[[x]])
       sel <- if (identical(rv$tipo, "imagen"))
-        quipu:::.studio_effective_source(x, isolate(rv$studio_sources), cols)
+        QuipuDocs:::.studio_effective_source(x, isolate(rv$studio_sources), cols)
       else if (!is.null(prev) && prev %in% ch) prev
       else if (!is.null(h) && isTRUE(h$sel %in% ch)) h$sel
       else (auto[[x]] %||% SOURCE_MANUAL)

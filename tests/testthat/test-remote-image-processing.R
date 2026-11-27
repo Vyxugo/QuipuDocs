@@ -1,10 +1,10 @@
 # Quipu regression tests use the definitive API and contracts.
 
 test_that("Private image caches validate ownership before deletion", {
-  cache <- quipu::create_image_cache()
+  cache <- QuipuDocs::create_image_cache()
   expect_true(dir.exists(cache))
-  expect_error(quipu::clear_image_cache(tempdir()))
-  expect_no_error(quipu::clear_image_cache(cache))
+  expect_error(QuipuDocs::clear_image_cache(tempdir()))
+  expect_no_error(QuipuDocs::clear_image_cache(cache))
 })
 
 test_that("Image URL classification does not download and rejects unsafe schemes", {

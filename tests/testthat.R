@@ -1,4 +1,4 @@
 library(testthat)
-library(quipu)
+library(QuipuDocs)
 
-test_check("quipu")
+test_check("QuipuDocs")

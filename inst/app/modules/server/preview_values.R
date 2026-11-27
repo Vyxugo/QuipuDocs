@@ -25,7 +25,7 @@ selected_row <- reactive({
       for (id in names(studio_media_sources())) {
         source <- studio_media_sources()[[id]]
         if (!source %in% names(rv$datos))
-          mm[[quipu:::.studio_media_field_name(id)]] <-
+          mm[[QuipuDocs:::.studio_media_field_name(id)]] <-
             list(origin = "manual", value = "")
       }
     }

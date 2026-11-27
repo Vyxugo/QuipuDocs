@@ -17,7 +17,7 @@
   }
 
   filename <- paste0(language, ".json")
-  path <- system.file("app", "i18n", filename, package = "quipu")
+  path <- system.file("app", "i18n", filename, package = "QuipuDocs")
 
   # Fallback for sourcing files directly from the project root in development.
   if (!nzchar(path)) {

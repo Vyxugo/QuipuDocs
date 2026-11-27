@@ -29,7 +29,7 @@ test_that("A saved design snapshot is independent from later edits", {
 })
 
 test_that("Server snapshot and action replay contracts remain connected", {
-  path <- system.file("app", package = "quipu")
+  path <- system.file("app", package = "QuipuDocs")
   server <- paste(readLines(file.path(path, "server.R"), warn = FALSE), collapse = "\n")
   objects <- paste(readLines(file.path(path,"modules", "server",
     "certificate_objects.R"), warn = FALSE), collapse = "\n")

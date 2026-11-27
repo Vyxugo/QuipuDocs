@@ -3,8 +3,8 @@
 test_that("Certificate elements round-trip under schema version three", {
   item <- .quipu_element("{{name}}", x = 22.5, y = 31.25)
   file <- tempfile(fileext = ".json")
-  quipu::save_design(list(item), file)
-  restored <- quipu::read_design(file)
+  QuipuDocs::save_design(list(item), file)
+  restored <- QuipuDocs::read_design(file)
   expect_identical(restored[[1L]]$id, item$id)
   expect_equal(restored[[1L]]$x, 22.5)
 })
@@ -12,7 +12,7 @@ test_that("Certificate elements round-trip under schema version three", {
 test_that("Certificate design explicitly rejects duplicate object identities", {
   item <- .quipu_element("Hello")
   file <- tempfile(fileext = ".json")
-  expect_error(quipu::save_design(list(item, item), file))
+  expect_error(QuipuDocs::save_design(list(item, item), file))
 })
 
 test_that("Certificate design allows text alignments without changing coordinates", {
@@ -36,7 +36,7 @@ test_that("Certificate text layers remain visible in raster previews", {
     alpha <- magick::image_data(layer, channels = "rgba")[4L, , ]
     expect_true(any(as.integer(alpha) > 0L))
 
-    rendered <- quipu::render_certificate(file, list(element))
+    rendered <- QuipuDocs::render_certificate(file, list(element))
     expect_false(identical(magick::image_data(rendered, channels = "rgb"),
       magick::image_data(background, channels = "rgb")))
   }

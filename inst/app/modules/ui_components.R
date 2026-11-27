@@ -18,12 +18,12 @@ primary_action_button <- function(...) {
 quipu_icon <- function(name) {
   if (!is.character(name) || length(name) != 1L || is.na(name) ||
       !grepl("^[a-z0-9-]+$", name)) {
-    quipu::abort_quipu("errors.icon_name_invalid")
+    QuipuDocs::abort_quipu("errors.icon_name_invalid")
   }
   file <- system.file("app", "www", "icons", paste0(name, ".svg"),
-                      package = "quipu")
+                      package = "QuipuDocs")
   if (!nzchar(file)) {
-    quipu::abort_quipu("errors.icon_unavailable", name)
+    QuipuDocs::abort_quipu("errors.icon_unavailable", name)
   }
   shiny::tags$span(
     class = "qp-icon", `aria-hidden` = "true",

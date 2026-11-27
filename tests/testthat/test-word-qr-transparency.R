@@ -9,7 +9,7 @@ test_that("transparent Word QR removes DrawingML and VML shape backgrounds", {
                      output, qr_background = "transparent", qr_border = "match")
   utils::unzip(output, exdir = dir)
   xml <- xml2::read_xml(file.path(dir, "word", "document.xml"))
-  ns <- getFromNamespace(".ns_qr", "quipu")
+  ns <- getFromNamespace(".ns_qr", "QuipuDocs")
 
   drawing <- xml2::xml_find_first(xml,
     "//wps:wsp[wps:spPr/a:blipFill/a:blip]", ns)
@@ -43,7 +43,7 @@ test_that("template QR border preserves the original shape appearance", {
                      output, qr_background = "transparent", qr_border = "template")
   utils::unzip(output, exdir = dir)
   xml <- xml2::read_xml(file.path(dir, "word", "document.xml"))
-  ns <- getFromNamespace(".ns_qr", "quipu")
+  ns <- getFromNamespace(".ns_qr", "QuipuDocs")
   fallback <- xml2::xml_find_first(xml, "//v:rect[v:imagedata]", ns)
   expect_false(inherits(fallback, "xml_missing"))
   expect_true(is.na(xml2::xml_attr(fallback, "filled")))
@@ -60,11 +60,11 @@ test_that("transparent QR remains embedded during Word PDF preparation", {
 
   fill_docx_template(template, list(qr_enlace = "https://example.org/certificate"),
                      output, qr_background = "transparent", qr_border = "match")
-  count <- getFromNamespace(".prepare_docx_pdf_shapes", "quipu")(output)
+  count <- getFromNamespace(".prepare_docx_pdf_shapes", "QuipuDocs")(output)
   expect_gte(count, 1L)
   utils::unzip(output, exdir = dir)
   xml <- xml2::read_xml(file.path(dir, "word", "document.xml"))
-  ns <- getFromNamespace(".ns_qr", "quipu")
+  ns <- getFromNamespace(".ns_qr", "QuipuDocs")
   picture <- xml2::xml_find_first(xml,
     "//a:graphicData/pic:pic/pic:blipFill/a:blip", ns)
   expect_false(inherits(picture, "xml_missing"))

@@ -9,7 +9,7 @@ test_that("white Word QR uses valid DrawingML color attributes", {
     output, qr_background = "white", qr_border = "match")
   utils::unzip(output, exdir = directory)
   xml <- xml2::read_xml(file.path(directory, "word", "document.xml"))
-  ns <- getFromNamespace(".ns_qr", "quipu")
+  ns <- getFromNamespace(".ns_qr", "QuipuDocs")
   colors <- xml2::xml_find_all(xml, "//a:srgbClr", ns)
 
   expect_gt(length(colors), 0L)
@@ -28,7 +28,7 @@ test_that("Word QR paragraph alignment uses the w:val attribute", {
     output, qr_background = "transparent", qr_border = "template")
   utils::unzip(output, exdir = directory)
   xml <- xml2::read_xml(file.path(directory, "word", "document.xml"))
-  ns <- getFromNamespace(".ns_qr", "quipu")
+  ns <- getFromNamespace(".ns_qr", "QuipuDocs")
   alignments <- xml2::xml_find_all(xml, "//wps:wsp//w:jc", ns)
 
   expect_gt(length(alignments), 0L)
@@ -38,7 +38,7 @@ test_that("Word QR paragraph alignment uses the w:val attribute", {
 })
 
 test_that("default white Word QR converts to PDF with dxpdf", {
-  if (!isTRUE(quipu:::.is_dxpdf_available())) skip("dxpdf unavailable")
+  if (!isTRUE(QuipuDocs:::.is_dxpdf_available())) skip("dxpdf unavailable")
   template <- test_path("fixtures", "word_qr_shape.docx")
   output <- tempfile(fileext = ".docx")
   destination <- tempfile("quipu_qr_pdf_")
@@ -47,8 +47,8 @@ test_that("default white Word QR converts to PDF with dxpdf", {
 
   fill_docx_template(template, list(qr_enlace = "https://example.org"),
     output, qr_background = "white", qr_border = "match")
-  quipu:::.prepare_docx_pdf_shapes(output)
-  result <- quipu:::.convert_docx_with_dxpdf(
+  QuipuDocs:::.prepare_docx_pdf_shapes(output)
+  result <- QuipuDocs:::.convert_docx_with_dxpdf(
     output, destination, timeout_seconds = 30)
 
   expect_true(

@@ -270,7 +270,7 @@ make_unique_names <- function(x) {
 #' @examples
 #' quipu_examples()
 quipu_examples <- function(destination = NULL) {
-  source_dir <- system.file("templates", package = "quipu")
+  source_dir <- system.file("templates", package = "QuipuDocs")
   if (!nzchar(source_dir) || !dir.exists(source_dir)) {
     abort_quipu("errors.examples_not_found")
   }

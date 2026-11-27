@@ -14,7 +14,7 @@ knitr::opts_chunk$set(eval = FALSE, collapse = TRUE, comment = "#>")
 Open the package application locally:
 
 ```{r}
-library(quipu)
+library(QuipuDocs)
 quipu()
 ```
 

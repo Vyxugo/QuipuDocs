@@ -14,7 +14,7 @@ knitr::opts_chunk$set(eval = FALSE, collapse = TRUE, comment = "#>")
 Quipu can generate QR codes and insert them into supported Word or certificate workflows.
 
 ```{r}
-library(quipu)
+library(QuipuDocs)
 generate_qr("https://example.org", file = "example-qr.png")
 ```
 

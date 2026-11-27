@@ -3,7 +3,7 @@
 test_that("Word field replacement generates a valid DOCX and preserves content", {
   source <- .quipu_example("invitation_letter.docx")
   output <- tempfile(fileext = ".docx")
-  quipu::fill_docx_template(source, values = list(nombre = "Ana"), output = output)
+  QuipuDocs::fill_docx_template(source, values = list(nombre = "Ana"), output = output)
   expect_true(file.exists(output))
   expect_true("word/document.xml" %in% utils::unzip(output, list = TRUE)$Name)
 })

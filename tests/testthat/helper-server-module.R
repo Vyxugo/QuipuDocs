@@ -1,7 +1,7 @@
 # Shared test helpers for the installed Quipu package.
 
 .quipu_app_file <- function(...) {
-  system.file("app", ..., package = "quipu", mustWork = TRUE)
+  system.file("app", ..., package = "QuipuDocs", mustWork = TRUE)
 }
 
 .quipu_app_text <- function(...) {
@@ -10,11 +10,11 @@
 }
 
 .quipu_internal <- function(name) {
-  getFromNamespace(name, ns = "quipu")
+  getFromNamespace(name, ns = "QuipuDocs")
 }
 
 .quipu_example <- function(name) {
-  system.file("templates", name, package = "quipu", mustWork = TRUE)
+  system.file("templates", name, package = "QuipuDocs", mustWork = TRUE)
 }
 
 .expect_app_file <- function(...) {
@@ -42,5 +42,5 @@
 }
 
 .quipu_element <- function(text = "{{name}}", ...) {
-  quipu::new_certificate_element(text, ...)
+  QuipuDocs::new_certificate_element(text, ...)
 }

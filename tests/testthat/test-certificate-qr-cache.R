@@ -21,15 +21,15 @@ test_that("Certificate QR cache reuses only identical QR images", {
 test_that("Certificate QR caching preserves rendered pixels", {
   background <- tempfile(fileext = ".png")
   magick::image_write(magick::image_blank(640, 420, "white"), background)
-  element <- quipu::new_certificate_element(
+  element <- QuipuDocs::new_certificate_element(
     "{{enlace}}", type = "qr", size = 64, x = 50, y = 50,
     qr_background = "transparent")
   values <- list(enlace = "https://example.org/one")
-  uncached <- quipu::render_certificate(background, list(element), values)
+  uncached <- QuipuDocs::render_certificate(background, list(element), values)
   cache <- new.env(parent = emptyenv())
-  first <- quipu::render_certificate(background, list(element), values,
+  first <- QuipuDocs::render_certificate(background, list(element), values,
     qr_cache = cache)
-  second <- quipu::render_certificate(background, list(element), values,
+  second <- QuipuDocs::render_certificate(background, list(element), values,
     qr_cache = cache)
   expect_identical(magick::image_data(uncached, channels = "rgba"),
     magick::image_data(first, channels = "rgba"))
@@ -40,20 +40,20 @@ test_that("Certificate QR caching preserves rendered pixels", {
 test_that("Batch certificate QR cache leaves document outputs unchanged", {
   background <- tempfile(fileext = ".png")
   magick::image_write(magick::image_blank(400, 250, "white"), background)
-  element <- quipu::new_certificate_element(
+  element <- QuipuDocs::new_certificate_element(
     "{{enlace}}", type = "qr", size = 60, x = 50, y = 50)
   data <- data.frame(
     nombre = c("A", "B", "C"),
     enlace = c("https://example.org/a", "https://example.org/a",
       "https://example.org/b"), stringsAsFactors = FALSE)
   output_dir <- tempfile("quipu_qr_cache_")
-  batch <- quipu::generate_batch(data, background, output_dir = output_dir,
+  batch <- QuipuDocs::generate_batch(data, background, output_dir = output_dir,
     formats = "png", elements = list(element), dpi = 72L,
     filename_pattern = "{{nombre}}")
   expect_equal(length(batch$files), 3L)
   expect_equal(nrow(batch$errors), 0L)
   for (row in seq_len(nrow(data))) {
-    manual <- quipu::render_certificate(background, list(element),
+    manual <- QuipuDocs::render_certificate(background, list(element),
       values = list(enlace = data$enlace[[row]]),
       output_width = .quipu_internal(".certificate_pixel_dimensions")(
         background, 72L)[["width"]])
