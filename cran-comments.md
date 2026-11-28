@@ -11,4 +11,4 @@ This is the first CRAN submission of QuipuDocs (version 0.3.0).
 ## Test environments
 
 * Local Windows 11 Pro, R 4.6.2: `R CMD check --as-cran`
-<!-- Add win-builder (R-devel) and R-hub results here before submitting. -->
+* win-builder, R-devel (2026-11-17 r90926 ucrt)
