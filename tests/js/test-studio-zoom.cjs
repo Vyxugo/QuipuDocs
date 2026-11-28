@@ -6,7 +6,7 @@ const vm = require('node:vm');
 
 const source = fs.readFileSync(path.join(__dirname,
   '../../inst/app/www/quipu-studio.js'), 'utf8');
-const positionStart = source.indexOf('  function getElementPosition(');
+const positionStart = source.indexOf('  function hasCurrentTextImage(');
 const positionEnd = source.indexOf('  // Keep existing DOM', positionStart);
 assert.ok(positionStart >= 0 && positionEnd > positionStart);
 const getElementPosition = vm.runInNewContext('(() => { const clamp = (n,a,b) => ' +
@@ -15,7 +15,7 @@ const getElementPosition = vm.runInNewContext('(() => { const clamp = (n,a,b) =>
 
 const element = {type:'text',x:50,y:40,size:42,color:'#000000',
   text_width:0,text_height:0,alignment:'center',font:'serif'};
-const node = {style:{}};
+const node = {style:{}, classList:{toggle() {}}};
 getElementPosition(node, element, {clientWidth:900});
 assert.equal(node.style.fontSize, '37.8px');
 getElementPosition(node, element, {clientWidth:0});
