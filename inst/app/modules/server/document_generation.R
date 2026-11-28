@@ -111,16 +111,21 @@ observeEvent(input$generar, {
       shown <- head(seq_len(nrow(issues)), 8L)
       showModal(modalDialog(
         title = t("ui.generation.layout_title"),
-        tags$p(t("ui.generation.layout_intro", nrow(issues))),
+        tags$p(if (nrow(issues) == 1L)
+          t("ui.generation.layout_intro_one") else
+          t("ui.generation.layout_intro", nrow(issues))),
         tags$ul(style = "max-height: 45vh; overflow-y: auto; padding-right: 0.5rem;",
           lapply(shown, function(i) {
             issue <- issues[i, ]
             detail <- if (identical(issue$kind, "height")) {
-              t("ui.generation.layout_height_detail", issue$line_count,
-                sprintf("%.1f", issue$assigned_pct),
-                sprintf("%.1f", issue$needed_pct),
-                if (isTRUE(issue$can_widen))
-                  t("ui.generation.layout_widen_hint") else "")
+              assigned <- sprintf("%g", issue$assigned_pct)
+              needed <- sprintf("%g", issue$needed_pct)
+              if (isTRUE(issue$line_count == 1L)) {
+                t("ui.generation.layout_height_one", assigned, needed)
+              } else {
+                t("ui.generation.layout_height_detail", issue$line_count,
+                  assigned, needed)
+              }
             } else t(paste0("ui.generation.layout_", issue$kind))
             tags$li(t("ui.generation.layout_item", issue$row,
               issue$element_index, issue$field, detail))

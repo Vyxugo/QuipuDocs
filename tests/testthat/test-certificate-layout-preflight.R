@@ -108,18 +108,51 @@ test_that("narrower text boxes need more lines without changing export", {
   expect_gt(narrow$needed_pct, wide$needed_pct)
 })
 
-test_that("height warning is bilingual and uses numeric measurements", {
+test_that("layout warnings are concise, bilingual and correctly pluralized", {
   en <- QuipuDocs::translate_quipu("ui.generation.layout_height_detail", "en",
-    3L, "8.0", "13.9", "")
+    3L, "10", "14")
   es <- QuipuDocs::translate_quipu("ui.generation.layout_height_detail", "es",
-    3L, "8.0", "13.9", "")
-  expect_match(en, "3 lines", fixed = TRUE)
-  expect_match(es, "3 líneas", fixed = TRUE)
-  expect_match(en, "8.0%", fixed = TRUE)
-  expect_match(es, "13.9%", fixed = TRUE)
+    3L, "10", "14")
+  expect_identical(en, "3 lines. Height: 10%. Required: 14%.")
+  expect_identical(es, "3 líneas. Altura: 10 %. Necesaria: 14 %.")
+  expect_identical(
+    QuipuDocs::translate_quipu("ui.generation.layout_height_one", "en", "8", "9"),
+    "1 line. Height: 8%. Required: 9%.")
+  expect_identical(
+    QuipuDocs::translate_quipu("ui.generation.layout_height_one", "es", "8", "9"),
+    "1 línea. Altura: 8 %. Necesaria: 9 %.")
+  expect_identical(
+    QuipuDocs::translate_quipu("ui.generation.layout_intro", "en", 7L),
+    "7 potential layout issues found. You can still export.")
+  expect_identical(
+    QuipuDocs::translate_quipu("ui.generation.layout_intro", "es", 7L),
+    "Se detectaron 7 posibles problemas de distribución. La exportación puede continuar.")
+  expect_identical(
+    QuipuDocs::translate_quipu("ui.generation.layout_intro_one", "en"),
+    "1 potential layout issue found. You can still export.")
+  expect_identical(
+    QuipuDocs::translate_quipu("ui.generation.layout_intro_one", "es"),
+    "Se detectó 1 posible problema de distribución. La exportación puede continuar.")
+  expect_identical(
+    QuipuDocs::translate_quipu("ui.generation.layout_page", "en"),
+    "text extends beyond the page.")
+  expect_identical(
+    QuipuDocs::translate_quipu("ui.generation.layout_page", "es"),
+    "el texto supera los límites de la página.")
+  expect_identical(
+    QuipuDocs::translate_quipu("ui.generation.layout_item", "en",
+      1L, 5L, "{{capacitacion}}", en),
+    "Row 1 · Object 5 ({{capacitacion}}): 3 lines. Height: 10%. Required: 14%.")
+  expect_identical(
+    QuipuDocs::translate_quipu("ui.generation.layout_item", "es",
+      1L, 5L, "{{capacitacion}}", es),
+    "Fila 1 · Objeto 5 ({{capacitacion}}): 3 líneas. Altura: 10 %. Necesaria: 14 %.")
   module <- paste(readLines(system.file("app", "modules", "server",
     "document_generation.R", package = "QuipuDocs"), warn = FALSE),
     collapse = "\n")
   expect_match(module, "issue$line_count", fixed = TRUE)
-  expect_match(module, "ui.generation.layout_widen_hint", fixed = TRUE)
+  expect_match(module, "ui.generation.layout_height_one", fixed = TRUE)
+  expect_match(module, "ui.generation.layout_intro_one", fixed = TRUE)
+  expect_match(module, 'sprintf("%g", issue$needed_pct)', fixed = TRUE)
+  expect_false(grepl("ui.generation.layout_widen_hint", module, fixed = TRUE))
 })
