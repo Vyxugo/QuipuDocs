@@ -118,8 +118,8 @@ observeEvent(input$generar, {
           lapply(shown, function(i) {
             issue <- issues[i, ]
             detail <- if (identical(issue$kind, "height")) {
-              assigned <- sprintf("%g", issue$assigned_pct)
-              needed <- sprintf("%g", issue$needed_pct)
+              assigned <- sprintf("%.1f", issue$assigned_pct)
+              needed <- sprintf("%.1f", issue$needed_pct)
               if (isTRUE(issue$line_count == 1L)) {
                 t("ui.generation.layout_height_one", assigned, needed)
               } else {

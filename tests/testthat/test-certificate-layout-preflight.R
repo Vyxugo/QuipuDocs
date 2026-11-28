@@ -115,6 +115,30 @@ test_that("layout warnings are concise, bilingual and correctly pluralized", {
     3L, "10", "14")
   expect_identical(en, "3 lines. Height: 10%. Required: 14%.")
   expect_identical(es, "3 líneas. Altura: 10 %. Necesaria: 14 %.")
+  assigned_one <- sprintf("%.1f", 10.9578)
+  assigned_three <- sprintf("%.1f", 10.0382)
+  required_one <- sprintf("%.1f", 14.3)
+  required_three <- sprintf("%.1f", 14.0)
+  expect_identical(assigned_one, "11.0")
+  expect_identical(assigned_three, "10.0")
+  expect_identical(required_one, "14.3")
+  expect_identical(required_three, "14.0")
+  expect_identical(
+    QuipuDocs::translate_quipu("ui.generation.layout_height_one", "en",
+      assigned_one, required_one),
+    "1 line. Height: 11.0%. Required: 14.3%.")
+  expect_identical(
+    QuipuDocs::translate_quipu("ui.generation.layout_height_one", "es",
+      assigned_one, required_one),
+    "1 línea. Altura: 11.0 %. Necesaria: 14.3 %.")
+  expect_identical(
+    QuipuDocs::translate_quipu("ui.generation.layout_height_detail", "en",
+      3L, assigned_three, required_three),
+    "3 lines. Height: 10.0%. Required: 14.0%.")
+  expect_identical(
+    QuipuDocs::translate_quipu("ui.generation.layout_height_detail", "es",
+      3L, assigned_three, required_three),
+    "3 líneas. Altura: 10.0 %. Necesaria: 14.0 %.")
   expect_identical(
     QuipuDocs::translate_quipu("ui.generation.layout_height_one", "en", "8", "9"),
     "1 line. Height: 8%. Required: 9%.")
@@ -153,6 +177,7 @@ test_that("layout warnings are concise, bilingual and correctly pluralized", {
   expect_match(module, "issue$line_count", fixed = TRUE)
   expect_match(module, "ui.generation.layout_height_one", fixed = TRUE)
   expect_match(module, "ui.generation.layout_intro_one", fixed = TRUE)
-  expect_match(module, 'sprintf("%g", issue$needed_pct)', fixed = TRUE)
+  expect_match(module, 'sprintf("%.1f", issue$assigned_pct)', fixed = TRUE)
+  expect_match(module, 'sprintf("%.1f", issue$needed_pct)', fixed = TRUE)
   expect_false(grepl("ui.generation.layout_widen_hint", module, fixed = TRUE))
 })
