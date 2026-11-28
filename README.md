@@ -23,30 +23,48 @@
 - Convert Word documents to PDF with `dxpdf`; render certificates at configurable resolution, including 300 DPI.
 - Use an English- or Spanish-language Shiny interface.
 
-## Application
+## Installation
 
-Open `QuipuDocs.Rproj` in RStudio, install development dependencies, then run:
+QuipuDocs has been submitted to CRAN and is awaiting review. Until it is
+published, install the development version from GitHub with `pak`:
 
 ```r
-pkgload::load_all(".")
+if (!requireNamespace("pak", quietly = TRUE)) {
+  install.packages("pak")
+}
+
+pak::pkg_install("Vyxugo/QuipuDocs")
+```
+
+Once QuipuDocs is available on CRAN, you will also be able to install it with:
+
+```r
+install.packages("QuipuDocs")
+```
+
+## Getting started
+
+Load the package and launch the application:
+
+```r
+library(QuipuDocs)
 quipu()
 ```
 
-To construct the Shiny object without starting the application:
+The app opens in your browser and runs locally on your computer.
+
+## Development
+
+To work on the package itself, open `QuipuDocs.Rproj` in RStudio and run:
 
 ```r
-app <- quipu(run = FALSE)
-```
-
-To check the package after the refactor is fully integrated:
-
-```r
+pkgload::load_all(".")
 devtools::document()
 devtools::test()
 devtools::check()
 ```
 
-These commands are instructions, **not test results**. Do not edit `NAMESPACE` or the generated `.Rd` pages by hand.
+Do not edit `NAMESPACE` or the generated `.Rd` pages by hand.
 
 ## Workflow
 
