@@ -17,8 +17,7 @@ test_that("Preview and export use the same confirmed text geometry", {
     preview <- render_certificate(background, items, values,
       output_width = width, preview = TRUE)
     expect_equal(magick::image_info(exact)$width[[1L]], width)
-    expect_identical(magick::image_data(exact, channels = "rgba"),
-      magick::image_data(preview, channels = "rgba"))
+    .expect_same_certificate_pixels(exact, preview)
   }
 })
 

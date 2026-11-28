@@ -18,3 +18,4 @@
 ^.*[.]patch$
 ^.*\.Rproj$
 ^\.Rproj\.user$
+^quipu_validacion$

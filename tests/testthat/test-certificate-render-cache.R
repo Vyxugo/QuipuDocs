@@ -23,8 +23,7 @@ test_that("Certificate graphics cache preserves pixels across different rows", {
       output_width = 900L)
     cached <- QuipuDocs::render_certificate(background, elements, values,
       output_width = 900L, render_cache = cache)
-    expect_identical(magick::image_data(cached, channels = "rgba"),
-      magick::image_data(reference, channels = "rgba"))
+    .expect_same_certificate_pixels(cached, reference)
   }
   expect_true(get(".render_cached_pixels", envir = cache) > 0)
   expect_true(length(ls(cache, all.names = TRUE)) >= 3L)
@@ -89,7 +88,6 @@ test_that("Batch certificate images match uncached rendering", {
     exported <- magick::image_read(batch$files[[row]])
     expected <- magick::image_read(reference_png)
     unlink(reference_png)
-    expect_identical(magick::image_data(exported, channels = "rgb"),
-      magick::image_data(expected, channels = "rgb"))
+    .expect_same_certificate_pixels(exported, expected)
   }
 })

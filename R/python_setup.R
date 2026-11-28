@@ -84,7 +84,7 @@
     lines <- if (file.exists(task$stderr_file))
       tryCatch(readLines(task$stderr_file, warn = FALSE), error = function(e) character())
     else character()
-    detail <- if (length(lines)) paste(tail(lines, 8L), collapse = "\n") else
+    detail <- if (length(lines)) paste(utils::tail(lines, 8L), collapse = "\n") else
       paste("Installer exited with status", status)
     stop(paste("Python/dxpdf setup failed:", detail), call. = FALSE)
   }
