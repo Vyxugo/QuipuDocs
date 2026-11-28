@@ -21,3 +21,4 @@
 ^quipu_validacion$
 ^cran-comments\.md$
 ^pkgdown-site$
+^CRAN-SUBMISSION$
