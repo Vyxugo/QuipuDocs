@@ -469,6 +469,8 @@
   "ui.generation.layout_intro": "Found %s potential layout issues in the selected rows. Review the text boxes before exporting.",
   "ui.generation.layout_item": "Row %s, object %s (%s): %s",
   "ui.generation.layout_height": "the text needs more height than the assigned box",
+  "ui.generation.layout_height_detail": "the text uses %s lines; assigned height %s%%, minimum %s%%. Increase the height%s.",
+  "ui.generation.layout_widen_hint": " or widen the box to reduce wrapping",
   "ui.generation.layout_page": "the text box extends beyond the page",
   "ui.generation.layout_more": "And %s additional issues.",
   "ui.generation.layout_cancel": "Review design",

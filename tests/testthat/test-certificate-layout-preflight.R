@@ -41,7 +41,8 @@ test_that("short centered text and non-text objects produce no warnings", {
     data.frame(nombre = "Ana"), elements, background, dpi = 72)
   expect_equal(nrow(issues), 0L)
   expect_identical(names(issues), c("row", "element_index", "element_id",
-    "field", "kind"))
+    "field", "kind", "line_count", "assigned_pct", "needed_pct",
+    "can_widen"))
 })
 
 test_that("certificate preflight is confirmation-gated without changing renderers", {
@@ -53,4 +54,72 @@ test_that("certificate preflight is confirmation-gated without changing renderer
   expect_match(module, "input$qp_layout_confirm", fixed = TRUE)
   expect_match(module, ".qp_execute_export(request)", fixed = TRUE)
   expect_match(module, "qp_layout_pending(request)", fixed = TRUE)
+})
+
+test_that("height warnings report exact line counts and a safe minimum", {
+  background <- tempfile(fileext = ".png")
+  magick::image_write(magick::image_blank(1000, 625, "white"), background)
+  element <- new_certificate_element("{{asunto}}", x = 50, y = 50,
+    size = 24, text_width = 65, text_height = 2)
+  data <- data.frame(asunto = c("Corto", "Primera\nSegunda\nTercera"))
+  issues <- .quipu_internal(".certificate_layout_issues")(
+    data, list(element), background, dpi = 72, row_indices = c(4L, 9L))
+  heights <- issues[issues$kind == "height", ]
+  expect_equal(heights$row, c(4L, 9L))
+  expect_equal(heights$line_count, c(1L, 3L))
+  expect_equal(heights$assigned_pct, c(2, 2))
+  expect_true(all(heights$needed_pct > heights$assigned_pct))
+  expect_gt(heights$needed_pct[[2L]], heights$needed_pct[[1L]])
+  expect_false(heights$can_widen[[1L]])
+  expect_true(heights$can_widen[[2L]])
+  expect_true(all(heights$needed_pct * 625 / 100 >=
+    c(ceiling(24 * 1.8), 2 * ceiling(24 * 1.15) + ceiling(24 * 1.8))))
+})
+
+test_that("sufficient fixed height and auto height do not generate warnings", {
+  background <- tempfile(fileext = ".png")
+  magick::image_write(magick::image_blank(1000, 625, "white"), background)
+  for (box_height in c(0, 45)) {
+    element <- new_certificate_element("{{asunto}}", x = 50, y = 50,
+      size = 24, text_width = 65, text_height = box_height)
+    issues <- .quipu_internal(".certificate_layout_issues")(
+      data.frame(asunto = "Primera\nSegunda\nTercera"),
+      list(element), background, dpi = 72)
+    expect_equal(nrow(issues), 0L)
+  }
+})
+
+test_that("narrower text boxes need more lines without changing export", {
+  background <- tempfile(fileext = ".png")
+  magick::image_write(magick::image_blank(1000, 625, "white"), background)
+  value <- paste(rep("INVITACION AL DESARROLLO TERRITORIAL", 3), collapse = " ")
+  elements <- list(
+    new_certificate_element("{{asunto}}", x = 50, y = 50,
+      size = 24, text_width = 24, text_height = 2),
+    new_certificate_element("{{asunto}}", x = 50, y = 50,
+      size = 24, text_width = 85, text_height = 2))
+  issues <- .quipu_internal(".certificate_layout_issues")(
+    data.frame(asunto = value), elements, background, dpi = 72)
+  narrow <- issues[issues$kind == "height" & issues$element_index == 1L, ]
+  wide <- issues[issues$kind == "height" & issues$element_index == 2L, ]
+  expect_equal(nrow(narrow), 1L)
+  expect_equal(nrow(wide), 1L)
+  expect_gt(narrow$line_count, wide$line_count)
+  expect_gt(narrow$needed_pct, wide$needed_pct)
+})
+
+test_that("height warning is bilingual and uses numeric measurements", {
+  en <- QuipuDocs::translate_quipu("ui.generation.layout_height_detail", "en",
+    3L, "8.0", "13.9", "")
+  es <- QuipuDocs::translate_quipu("ui.generation.layout_height_detail", "es",
+    3L, "8.0", "13.9", "")
+  expect_match(en, "3 lines", fixed = TRUE)
+  expect_match(es, "3 líneas", fixed = TRUE)
+  expect_match(en, "8.0%", fixed = TRUE)
+  expect_match(es, "13.9%", fixed = TRUE)
+  module <- paste(readLines(system.file("app", "modules", "server",
+    "document_generation.R", package = "QuipuDocs"), warn = FALSE),
+    collapse = "\n")
+  expect_match(module, "issue$line_count", fixed = TRUE)
+  expect_match(module, "ui.generation.layout_widen_hint", fixed = TRUE)
 })

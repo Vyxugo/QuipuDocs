@@ -469,6 +469,8 @@
   "ui.generation.layout_intro": "Se detectaron %s posibles problemas de distribución en las filas seleccionadas. Revisa los cuadros antes de exportar.",
   "ui.generation.layout_item": "Fila %s, objeto %s (%s): %s",
   "ui.generation.layout_height": "el texto necesita más altura que la asignada al cuadro",
+  "ui.generation.layout_height_detail": "el texto ocupa %s líneas; altura asignada %s%%, mínimo %s%%. Aumenta la altura%s.",
+  "ui.generation.layout_widen_hint": " o amplía la anchura para reducir los saltos de línea",
   "ui.generation.layout_page": "el cuadro de texto sobrepasa los límites de la página",
   "ui.generation.layout_more": "Y %s problemas adicionales.",
   "ui.generation.layout_cancel": "Revisar diseño",

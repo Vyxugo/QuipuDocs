@@ -22,7 +22,8 @@
     identical(element$type, "text"), logical(1)))
   empty <- data.frame(row = integer(), element_index = integer(),
     element_id = character(), field = character(), kind = character(),
-    stringsAsFactors = FALSE)
+    line_count = integer(), assigned_pct = numeric(), needed_pct = numeric(),
+    can_widen = logical(), stringsAsFactors = FALSE)
   if (!length(text_elements) || !nrow(data)) return(empty)
 
   # Reuse dimensions for identical static texts, which occur on every row.
@@ -60,15 +61,32 @@
       fields <- extract_text_fields(element$text)
       label <- if (length(fields)) paste0("{{", paste(fields, collapse = ", "), "}}")
         else paste0("#", index)
-      add_issue <- function(kind) {
+      add_issue <- function(kind, line_count = NA_integer_,
+                            assigned_pct = NA_real_, needed_pct = NA_real_,
+                            can_widen = FALSE) {
         records[[length(records) + 1L]] <<- data.frame(
           row = as.integer(row_indices[[row]]), element_index = as.integer(index),
           element_id = element$id, field = label, kind = kind,
+          line_count = as.integer(line_count), assigned_pct = as.numeric(assigned_pct),
+          needed_pct = as.numeric(needed_pct), can_widen = isTRUE(can_widen),
           stringsAsFactors = FALSE)
       }
       if (element$text_height > 0 &&
           size[["height"]] > floor(element$text_height / 100 * height + 0.5) + 1) {
-        add_issue("height")
+        # When a fixed box overflows, the rasterizer expands its layer to
+        # the exact content height. Recover its line count from the SAME
+        # height formula; no second font measurement or rendering is needed.
+        font_size <- max(6, element$size * width / 1000)
+        line_step <- .certificate_text_line_height(font_size)
+        first_row <- max(line_step, as.integer(ceiling(font_size * 1.8)))
+        lines <- max(1L, as.integer(round(
+          (size[["height"]] - first_row) / line_step)) + 1L)
+        # Round UP to a tenth of a percent, so the suggested height never
+        # understates the measured raster height.
+        required <- ceiling(size[["height"]] / height * 1000) / 10
+        add_issue("height", line_count = lines,
+          assigned_pct = element$text_height, needed_pct = required,
+          can_widen = element$text_width > 0 && lines > 1L)
       }
       # Use the compositor's rounded top-left offset, not approximate CSS
       # dimensions. A one-pixel allowance absorbs harmless edge rounding.

@@ -2,9 +2,9 @@
 
 test_that("Quipu uses one public application identity", {
   expect_equal(
-    unname(getNamespaceName(asNamespace("quipu"))),
-    "quipu"
+    unname(getNamespaceName(asNamespace("QuipuDocs"))),
+    "QuipuDocs"
   )
-  expect_true("quipu" %in% getNamespaceExports("quipu"))
-  expect_false("chasqui" %in% getNamespaceExports("quipu"))
+  expect_true("quipu" %in% getNamespaceExports("QuipuDocs"))
+  expect_false("chasqui" %in% getNamespaceExports("QuipuDocs"))
 })
