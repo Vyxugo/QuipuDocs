@@ -502,9 +502,7 @@ row_values <- function(data, index, language = "en") {
 #' @return The output path, invisibly.
 #' @export
 #' @examples
-#' \dontrun{
 #' create_excel_template(c("name", "role"), tempfile(fileext = ".xlsx"))
-#' }
 create_excel_template <- function(fields, file, rows = 3L) {
   if (!is.character(fields) || anyNA(fields) ||
       any(!nzchar(trimws(fields)))) {

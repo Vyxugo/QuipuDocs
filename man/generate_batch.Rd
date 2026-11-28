@@ -7,7 +7,7 @@
 generate_batch(
   data,
   template,
-  output_dir = "output",
+  output_dir = tempfile("quipu_output_"),
   formats = NULL,
   filename_pattern = NULL,
   elements = NULL,
@@ -35,7 +35,8 @@ generate_batch(
 
 \item{template}{An existing DOCX, PNG, or JPEG template path.}
 
-\item{output_dir}{Output directory, created if necessary.}
+\item{output_dir}{Output directory, created if necessary. Defaults to a new
+folder inside \code{\link[base:tempdir]{base::tempdir()}}; pass a path to keep the generated files.}
 
 \item{formats}{\code{"docx"}/\code{"pdf"} for Word or \code{"png"}/\code{"jpg"}/\code{"pdf"} for images.}
 
@@ -87,8 +88,11 @@ validation failures are reported per row without aborting the whole batch.
 Uses the Quipu v3 certificate model and the renamed DOCX/PDF APIs.
 }
 \examples{
-\dontrun{
-generate_batch(data.frame(name = "Ana"), "template.docx",
-               output_dir = tempfile("quipu_output_"), formats = "docx")
-}
+template <- file.path(quipu_examples(), "invitation_letter.docx")
+fields <- get_template_fields(template)
+data <- as.data.frame(as.list(stats::setNames(fields, fields)))
+result <- generate_batch(data, template,
+                         output_dir = tempfile("quipu_output_"),
+                         formats = "docx")
+result$files
 }

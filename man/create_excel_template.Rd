@@ -21,7 +21,5 @@ Creates an \code{.xlsx} file with a column for each requested template field.
 The automatic fields \code{hoy} and \code{n} are excluded.
 }
 \examples{
-\dontrun{
 create_excel_template(c("name", "role"), tempfile(fileext = ".xlsx"))
-}
 }

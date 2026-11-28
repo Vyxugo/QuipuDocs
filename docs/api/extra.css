@@ -1,0 +1,73 @@
+:root {
+  --quipu-ink: #101b36;
+  --quipu-deep: #08142e;
+  --quipu-blue: #375de6;
+  --quipu-muted: #56617a;
+  --quipu-line: #e2e7f1;
+  --quipu-cloud: #f4f6fb;
+  --quipu-coral: #ff796a;
+}
+
+body {
+  color: var(--quipu-ink);
+  font-family: Inter, Aptos, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+}
+
+.navbar {
+  background: rgba(255, 255, 255, .97) !important;
+  border-bottom: 1px solid var(--quipu-line);
+  box-shadow: 0 4px 18px rgba(16, 27, 54, .04);
+}
+
+.navbar-brand,
+.navbar .nav-link {
+  color: var(--quipu-deep) !important;
+  font-weight: 700;
+}
+
+.navbar .nav-link:hover,
+.navbar .nav-link:focus,
+.navbar .nav-link.active {
+  color: var(--quipu-blue) !important;
+}
+
+h1, h2, h3, h4 {
+  color: var(--quipu-deep);
+  letter-spacing: -.035em;
+}
+
+a,
+.text-primary {
+  color: var(--quipu-blue) !important;
+}
+
+.btn-primary {
+  background-color: var(--quipu-blue);
+  border-color: var(--quipu-blue);
+}
+
+.btn-primary:hover,
+.btn-primary:focus {
+  background-color: var(--quipu-deep);
+  border-color: var(--quipu-deep);
+}
+
+.page-header,
+.ref-index .section h2 {
+  border-color: var(--quipu-line);
+}
+
+.ref-index .section h2 {
+  padding-bottom: .55rem;
+}
+
+pre,
+.sourceCode {
+  border-color: var(--quipu-line);
+  border-radius: 12px;
+}
+
+:focus-visible {
+  outline: 3px solid var(--quipu-coral);
+  outline-offset: 3px;
+}

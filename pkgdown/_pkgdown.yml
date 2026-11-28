@@ -1,5 +1,5 @@
-url: https://vyxugo.github.io/quipu/
-destination: pkgdown-site
+url: https://vyxugo.github.io/QuipuDocs/api/
+destination: docs/api
 
 development:
   mode: auto
@@ -17,7 +17,7 @@ home:
   description: R and Shiny tools for generating documents and certificates from structured data.
   links:
   - text: Project website
-    href: https://vyxugo.github.io/quipu/
+    href: https://vyxugo.github.io/QuipuDocs/
   - text: Report an issue
     href: https://github.com/Vyxugo/QuipuDocs/issues
 
@@ -31,9 +31,12 @@ template:
 
 navbar:
   structure:
-    left: [home, intro, templates, qr, app, reference, news]
+    left: [project, intro, templates, qr, app, reference, news]
     right: [search, github]
   components:
+    project:
+      text: Project website
+      href: https://vyxugo.github.io/QuipuDocs/
     intro:
       text: Introduction
       href: articles/package.html
@@ -60,7 +63,7 @@ reference:
 - title: Data and mapping
   contents: [read_data, validate_data, row_values, parse_table_text, create_excel_template, auto_map_fields, apply_field_mapping, save_mapping_config, read_mapping_config]
 - title: Word and document conversion
-  contents: [get_template_fields, edit_docx_fields, fill_docx_template, extract_docx_paragraphs, render_docx_html_preview, create_docx_preview, convert_docx_to_pdf, convert_docx_to_png, detect_pdf_engine]
+  contents: [get_template_fields, edit_docx_fields, fill_docx_template, extract_docx_paragraphs, render_docx_html_preview, create_docx_preview, convert_docx_to_pdf, convert_docx_to_png, detect_pdf_engine, setup_dxpdf]
 - title: Certificates and batches
   contents: [new_certificate_element, save_design, read_design, render_certificate, convert_image_to_pdf, generate_batch, generate_document]
 - title: Images and QR

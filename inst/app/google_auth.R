@@ -8,7 +8,7 @@ google_is_local_browser <- function(hostname) {
 }
 
 google_auth_directory <- function() {
-  path <- file.path(tools::R_user_dir("quipu", which = "data"),
+  path <- file.path(tools::R_user_dir("QuipuDocs", which = "data"),
                     "google-sheets")
   if (!dir.exists(path) &&
       !isTRUE(dir.create(path, recursive = TRUE,

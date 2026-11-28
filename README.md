@@ -76,13 +76,13 @@ quipu_examples(destination = "my_quipu_examples")
 
 ## Documentation
 
-- [Project website](https://vyxugo.github.io/quipu/)
+- [Project website](https://vyxugo.github.io/QuipuDocs/)
 - [Features](docs/functions.html)
 - [Guides](docs/guides.html)
 - [Support and contributing](docs/support.html)
 - [Source code and issues](https://github.com/Vyxugo/QuipuDocs)
 
-The website in `docs/` is a **hand-authored static site**. `pkgdown` is configured to build into `pkgdown-site/` so that building package reference documentation does not overwrite the website.
+The website in `docs/` is a **hand-authored static site**. `pkgdown` is configured to build into `docs/api/`, so the package reference is published at <https://vyxugo.github.io/QuipuDocs/api/> without overwriting the website.
 
 ## Language and architecture
 
@@ -100,8 +100,6 @@ Learn more at the [Smithsonian National Museum of the American Indian](https://w
 ## Authors
 
 [Victor-Hugo Baldera-Chapoñan](https://www.linkedin.com/in/victor-hugo-baldera-chapo%C3%B1an-35a350390/), [Yoel Diaz-Saucedo](https://www.linkedin.com/in/yoel-diaz-saucedo/), and [Flavio Lozano-Isla](https://www.linkedin.com/in/flozanoisla/).
-
-**Project maintainers:** [Victor-Hugo Baldera-Chapoñan](https://www.linkedin.com/in/victor-hugo-baldera-chapo%C3%B1an-35a350390/) and [Yoel Diaz-Saucedo](https://www.linkedin.com/in/yoel-diaz-saucedo/).
 
 ## License
 

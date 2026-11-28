@@ -1,26 +1,25 @@
 # QuipuDocs 0.3.0
 
-## Reconstruction in progress
+Initial CRAN release.
 
-- Standardized the package name and active public API around Quipu and English function names.
-- Reorganized Shiny server modules and frontend resources into descriptive paths.
-- Introduced centralized English/Spanish user-facing messages and a language selector.
-- Reviewed Word, PDF, QR, image, mapping and batch generation modules; functional integration tests remain pending.
-- Prepared revised test suites for R and JavaScript; historic behavior coverage is not yet fully restored.
-- Reworked the hand-authored project site with a cultural introduction, carousel, responsive layout and English/Spanish content.
-- Renamed example resources to `inst/templates/` with English file names.
-- Updated technical guides and configured pkgdown to build separately from the custom website.
+## Features
 
-## Breaking changes
-
-- Legacy Chasqui entry points and compatibility aliases are not supported.
-- Public functions and some arguments now use English names.
-- Example assets and application paths have changed; consumers must be updated together.
-- Saved configurations and designs may require regeneration under new schemas.
-
-## Validation status
-
-- Website assets, JavaScript and references are checked statically and in browser-based checks when available.
-- `R CMD check`, testthat, Google OAuth, PDF conversion and interactive Shiny behavior require final verification in RStudio.
-
-Earlier development history remains available in Git commits and tags.
+- Read input data from Excel, CSV, TSV or Google Sheets with `read_data()`,
+  or from pasted tables with `parse_table_text()`, and check it against
+  template fields with `validate_data()`.
+- Match template fields to table columns with `auto_map_fields()` and
+  `apply_field_mapping()`; save and reload mappings as JSON with
+  `save_mapping_config()` and `read_mapping_config()`.
+- Fill 'Word' templates that use `{{field}}` placeholders with
+  `fill_docx_template()`, and convert the results to PDF or PNG with
+  `convert_docx_to_pdf()` and `convert_docx_to_png()`.
+- Design certificates on a background image with text, image and QR elements
+  using `new_certificate_element()` and `render_certificate()`, and export them
+  as images or PDF.
+- Generate one file per row with `generate_batch()`, or a single document with
+  `generate_document()`. Output is written to a temporary directory unless
+  `output_dir` is supplied.
+- Turn fields named `{{qr_...}}` into QR codes with `generate_qr()`.
+- Launch a local 'Shiny' application with `quipu()` to preview and export
+  documents, with an English/Spanish interface.
+- Bundled example data and templates are available through `quipu_examples()`.

@@ -27,7 +27,9 @@ The same result structure as \code{generate_batch()}.
 Generate a single document from named field values
 }
 \examples{
-\dontrun{
-generate_document("template.docx", list(name = "Ana"), formats = "docx")
-}
+template <- file.path(quipu_examples(), "invitation_letter.docx")
+fields <- get_template_fields(template)
+values <- as.list(stats::setNames(fields, fields))
+result <- generate_document(template, values, formats = "docx")
+result$files
 }

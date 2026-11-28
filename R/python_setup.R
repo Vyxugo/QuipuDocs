@@ -1,7 +1,7 @@
 # Manage dxpdf outside the R process so other reticulate sessions are unaffected.
 
 .dxpdf_config_dir <- function() {
-  directory <- getOption("quipu.dxpdf_config_dir", tools::R_user_dir("quipu", "config"))
+  directory <- getOption("quipu.dxpdf_config_dir", tools::R_user_dir("QuipuDocs", "config"))
   if (!is.character(directory) || length(directory) != 1L ||
       is.na(directory) || !nzchar(directory)) {
     stop("Invalid quipu.dxpdf_config_dir option.", call. = FALSE)

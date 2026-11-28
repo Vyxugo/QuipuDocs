@@ -9,15 +9,15 @@ Authors@R: c(
            role = "aut", comment = c(ORCID = "0009-0003-9765-136X", LinkedIn = "https://www.linkedin.com/in/yoel-diaz-saucedo/")),
     person("Flavio", "Lozano-Isla", email = "flozanoisla@gmail.com",
            role = "aut", comment = c(ORCID = "0000-0002-0714-669X", LinkedIn = "https://www.linkedin.com/in/flozanoisla/")))
-Description: Creates one document (Word, PDF or image) for each row of a spreadsheet
-    (Excel, CSV or Google Sheets). It uses Word templates with {{field}} placeholders
-    or a background image with text placed by the user. Each field can come from a
-    column or be typed by hand, and fields named {{qr_...}} become QR codes built
-    from a column of links. A Shiny app (in inst/app) shows a live preview.
-    The package provides a local Shiny interface for previewing and exporting
-    files, with QR codes and image fields where supported.
+Description: Creates one document ('Word', PDF or image) for each row of a
+    spreadsheet ('Excel', CSV or 'Google Sheets'). It uses 'Word' templates with
+    {{field}} placeholders or a background image with text placed by the user.
+    Each field can come from a column or be typed by hand, and fields named
+    {{qr_...}} become QR codes built from a column of links. A local 'Shiny'
+    application provides a live preview and exports the files, with QR codes
+    and image fields where supported.
 License: GPL-3
-URL: https://github.com/Vyxugo/QuipuDocs
+URL: https://github.com/Vyxugo/QuipuDocs, https://vyxugo.github.io/QuipuDocs/
 BugReports: https://github.com/Vyxugo/QuipuDocs/issues
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)

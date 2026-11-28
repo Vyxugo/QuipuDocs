@@ -52,10 +52,8 @@ is_qr_field <- function(fields) {
 #' @return A `magick-image` object, invisibly if saved to `file`.
 #' @export
 #' @examples
-#' \dontrun{
 #' image <- generate_qr("https://github.com/Vyxugo/QuipuDocs")
 #' generate_qr("https://example.org", tempfile(fileext = ".png"))
-#' }
 generate_qr <- function(text, file = NULL, size = 400L,
                         color = "#000000", background = "#FFFFFF",
                         margin = 4L, correction = "M") {

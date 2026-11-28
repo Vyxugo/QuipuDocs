@@ -59,7 +59,8 @@
 #' @return A character vector of normalized field names.
 #' @export
 #' @examples
-#' \dontrun{get_template_fields("template.docx")}
+#' template <- file.path(quipu_examples(), "invitation_letter.docx")
+#' get_template_fields(template)
 get_template_fields <- function(template) {
   tmp <- tempfile("quipu_"); dir.create(tmp); on.exit(unlink(tmp, recursive = TRUE))
   .unpack_docx(template, tmp)

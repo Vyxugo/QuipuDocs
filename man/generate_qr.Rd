@@ -44,8 +44,6 @@ should format caught conditions with \code{format_quipu_condition()} and the
 language selected for that session.
 }
 \examples{
-\dontrun{
 image <- generate_qr("https://github.com/Vyxugo/QuipuDocs")
 generate_qr("https://example.org", tempfile(fileext = ".png"))
-}
 }

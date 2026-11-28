@@ -19,3 +19,4 @@
 ^.*\.Rproj$
 ^\.Rproj\.user$
 ^quipu_validacion$
+^cran-comments\.md$

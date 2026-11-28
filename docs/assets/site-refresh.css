@@ -233,6 +233,10 @@ h1, h2, h3 { letter-spacing: -.045em; }
   .preview-floating-top { transform: none; }
 }
 
+.api-index{background:#f4f6fb}.api-kicker{margin-bottom:14px;color:#375de6;font-size:.82rem;font-weight:900;letter-spacing:.12em;text-transform:uppercase}.api-index h2{margin-bottom:18px}.api-index h3{margin-bottom:10px}.api-index .api-lead{max-width:680px;color:#56617a}.api-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 24px;margin-top:30px}.api-list .api-item{display:flex;flex-direction:column;gap:3px;padding:15px 18px;border:1px solid #e2e7f1;border-radius:14px;background:#fff;text-decoration:none}.api-list .api-item:hover{border-color:#375de6;transform:translateY(-1px)}.api-list code{color:#203e92;font-size:.98rem;font-weight:800}.api-list span{color:#56617a;font-size:.9rem}@media(max-width:700px){.api-list{grid-template-columns:1fr}}
+.api-more{margin-top:26px}
+.navigation a{display:inline-flex;align-items:center;gap:7px}.nav-icon{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;opacity:.9}
+
 /* Preserve footer brand contrast after the global brand override. */
 .footer-brand { color: #f8fcfa; }
 

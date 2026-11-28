@@ -1,0 +1,276 @@
+# QuipuDocs
+
+**QuipuDocs** is the open-source R package behind the Quipu local Shiny
+app for producing personalized Word documents and image-based
+certificates from structured data. A row can become a document. The name
+is inspired by the Andean **quipu (khipu)**, a recording system based on
+colored knotted cords.
+
+**Development status:** QuipuDocs 0.3.0 is being prepared for its first
+CRAN submission. Do not use it for critical production workflows without
+validating the outputs.
+
+> **Español:** QuipuDocs es un paquete de R con una aplicación Shiny
+> local llamada Quipu para generar documentos y certificados a partir de
+> tablas. Su nombre está inspirado en los quipus andinos. La versión
+> 0.3.0 se está preparando para su primer envío a CRAN.
+
+## Features
+
+- Generate personalized Word (`.docx`) documents and certificates from
+  spreadsheet data.
+- Import Excel, CSV, and authorized Google Sheets data, or enter values
+  manually.
+- Map `{{field}}` placeholders to columns, including image and QR
+  fields.
+- Design certificates with backgrounds, text, images, and QR codes in
+  Quipu Studio.
+- Preview individual records and generate PDF or Word files in batches.
+- Convert Word documents to PDF with `dxpdf`; render certificates at
+  configurable resolution, including 300 DPI.
+- Use an English- or Spanish-language Shiny interface.
+
+## Application
+
+Open `QuipuDocs.Rproj` in RStudio, install development dependencies,
+then run:
+
+``` r
+
+pkgload::load_all(".")
+quipu()
+```
+
+To construct the Shiny object without starting the application:
+
+``` r
+
+app <- quipu(run = FALSE)
+```
+
+To check the package after the refactor is fully integrated:
+
+``` r
+
+devtools::document()
+devtools::test()
+devtools::check()
+```
+
+These commands are instructions, **not test results**. Do not edit
+`NAMESPACE` or the generated `.Rd` pages by hand.
+
+## Workflow
+
+1.  Import Excel, CSV, Google Sheets (when authorized), pasted tables,
+    or manual values.
+2.  Upload a Word (`.docx`) template with `{{field}}` markers or select
+    a certificate background.
+3.  Map columns or manual values to the fields; configure image and QR
+    output when appropriate.
+4.  Preview the result and generate individual documents or batches.
+
+Word-to-PDF conversion uses `dxpdf`. In **Word → Settings**, select
+**Set up Python + dxpdf** to download a compatible, isolated Python
+environment if needed (internet required on first setup). Existing
+working installations remain usable. Remote image URLs must satisfy the
+application’s HTTPS and validation rules. Native Google Sheets images
+require a separately configured OAuth client and Apps Script API
+executable.
+
+## Example files
+
+The examples now live in `inst/templates/`:
+
+| Example                | File                         |
+|------------------------|------------------------------|
+| Excel data             | `example_data.xlsx`          |
+| Word invitation        | `invitation_letter.docx`     |
+| Certificate background | `certificate_background.png` |
+| Certificate design     | `certificate_design.json`    |
+
+``` r
+
+quipu_examples()
+# Copy examples to a chosen directory:
+quipu_examples(destination = "my_quipu_examples")
+```
+
+## Documentation
+
+- [Project website](https://vyxugo.github.io/QuipuDocs/)
+- [Features](https://vyxugo.github.io/QuipuDocs/api/docs/functions.md)
+- [Guides](https://vyxugo.github.io/QuipuDocs/api/docs/guides.md)
+- [Support and
+  contributing](https://vyxugo.github.io/QuipuDocs/api/docs/support.md)
+- [Source code and issues](https://github.com/Vyxugo/QuipuDocs)
+
+The website in `docs/` is a **hand-authored static site**. `pkgdown` is
+configured to build into `docs/api/`, so the package reference is
+published at <https://vyxugo.github.io/QuipuDocs/api/> without
+overwriting the website.
+
+## Language and architecture
+
+- Code, functions and technical documentation are in English.
+- The Shiny interface and user-visible errors are designed for English
+  and Spanish.
+- Public APIs use names such as
+  [`read_data()`](https://vyxugo.github.io/QuipuDocs/api/reference/read_data.md),
+  [`generate_batch()`](https://vyxugo.github.io/QuipuDocs/api/reference/generate_batch.md),
+  [`generate_qr()`](https://vyxugo.github.io/QuipuDocs/api/reference/generate_qr.md)
+  and
+  [`quipu()`](https://vyxugo.github.io/QuipuDocs/api/reference/quipu.md).
+- No Chasqui compatibility aliases are maintained in active code.
+
+## Name and cultural reference
+
+The Andean quipu (khipu) used cords, color, position and knots as a
+record-keeping medium. The project takes inspiration from *organizing
+and connecting information*; it does not claim to recreate the
+historical recording system.
+
+Learn more at the [Smithsonian National Museum of the American
+Indian](https://www.si.edu/collections/snapshot/quipu) and [Harvard
+Library](https://library.harvard.edu/about/news/2023-04-12/long-w-2-there-was-quipu-accounting-systems-incan-and-andean-peoples).
+
+## Authors
+
+[Victor-Hugo
+Baldera-Chapoñan](https://www.linkedin.com/in/victor-hugo-baldera-chapo%C3%B1an-35a350390/),
+[Yoel Diaz-Saucedo](https://www.linkedin.com/in/yoel-diaz-saucedo/), and
+[Flavio Lozano-Isla](https://www.linkedin.com/in/flozanoisla/).
+
+## License
+
+QuipuDocs is licensed under GPL-3, as declared in `DESCRIPTION`. See the
+[GNU GPL version 3](https://www.gnu.org/licenses/gpl-3.0.html). Lucide
+SVG icons retain their own license notices in
+`inst/app/www/icons/LICENSE-lucide.txt`.
+
+# Package index
+
+## Launch and examples
+
+- [`quipu()`](https://vyxugo.github.io/QuipuDocs/api/reference/quipu.md)
+  : Launch the Quipu application
+- [`quipu_examples()`](https://vyxugo.github.io/QuipuDocs/api/reference/quipu_examples.md)
+  : Access the example files included with Quipu
+
+## Data and mapping
+
+- [`read_data()`](https://vyxugo.github.io/QuipuDocs/api/reference/read_data.md)
+  : Read data from Excel, CSV, TSV or Google Sheets
+- [`validate_data()`](https://vyxugo.github.io/QuipuDocs/api/reference/validate_data.md)
+  : Validate table columns against template fields
+- [`row_values()`](https://vyxugo.github.io/QuipuDocs/api/reference/row_values.md)
+  : Get document values from one table row
+- [`parse_table_text()`](https://vyxugo.github.io/QuipuDocs/api/reference/parse_table_text.md)
+  : Parse a pasted tab-separated table
+- [`create_excel_template()`](https://vyxugo.github.io/QuipuDocs/api/reference/create_excel_template.md)
+  : Create an empty Excel input template
+- [`auto_map_fields()`](https://vyxugo.github.io/QuipuDocs/api/reference/auto_map_fields.md)
+  : Automatically match template fields with table columns
+- [`apply_field_mapping()`](https://vyxugo.github.io/QuipuDocs/api/reference/apply_field_mapping.md)
+  : Apply a field mapping to a data table
+- [`save_mapping_config()`](https://vyxugo.github.io/QuipuDocs/api/reference/save_mapping_config.md)
+  : Save field mappings and certificate elements to JSON
+- [`read_mapping_config()`](https://vyxugo.github.io/QuipuDocs/api/reference/read_mapping_config.md)
+  : Read a Quipu mapping configuration from JSON
+
+## Word and document conversion
+
+- [`get_template_fields()`](https://vyxugo.github.io/QuipuDocs/api/reference/get_template_fields.md)
+  : List the fields in a Word template
+- [`edit_docx_fields()`](https://vyxugo.github.io/QuipuDocs/api/reference/edit_docx_fields.md)
+  : Edit placeholders in a Word template
+- [`fill_docx_template()`](https://vyxugo.github.io/QuipuDocs/api/reference/fill_docx_template.md)
+  : Fill a Word document template
+- [`extract_docx_paragraphs()`](https://vyxugo.github.io/QuipuDocs/api/reference/extract_docx_paragraphs.md)
+  : Extract text from Word paragraphs
+- [`render_docx_html_preview()`](https://vyxugo.github.io/QuipuDocs/api/reference/render_docx_html_preview.md)
+  : Build a bilingual schematic HTML preview of a Word document
+- [`create_docx_preview()`](https://vyxugo.github.io/QuipuDocs/api/reference/create_docx_preview.md)
+  : Render a Word document preview as PNG
+- [`convert_docx_to_pdf()`](https://vyxugo.github.io/QuipuDocs/api/reference/convert_docx_to_pdf.md)
+  : Convert Word documents to PDF
+- [`convert_docx_to_png()`](https://vyxugo.github.io/QuipuDocs/api/reference/convert_docx_to_png.md)
+  : Rasterize the first page of a Word document as PNG
+- [`detect_pdf_engine()`](https://vyxugo.github.io/QuipuDocs/api/reference/detect_pdf_engine.md)
+  : Detect the supported DOCX-to-PDF engine
+- [`setup_dxpdf()`](https://vyxugo.github.io/QuipuDocs/api/reference/setup_dxpdf.md)
+  : Prepare Python and dxpdf for Word-to-PDF conversion
+
+## Certificates and batches
+
+- [`new_certificate_element()`](https://vyxugo.github.io/QuipuDocs/api/reference/new_certificate_element.md)
+  : Create a certificate element
+- [`save_design()`](https://vyxugo.github.io/QuipuDocs/api/reference/save_design.md)
+  : Save a certificate design
+- [`read_design()`](https://vyxugo.github.io/QuipuDocs/api/reference/read_design.md)
+  : Read a certificate design
+- [`render_certificate()`](https://vyxugo.github.io/QuipuDocs/api/reference/render_certificate.md)
+  : Render a certificate as an image
+- [`convert_image_to_pdf()`](https://vyxugo.github.io/QuipuDocs/api/reference/convert_image_to_pdf.md)
+  : Save a certificate image as a one-page PDF
+- [`generate_batch()`](https://vyxugo.github.io/QuipuDocs/api/reference/generate_batch.md)
+  : Generate Word documents or certificates from table rows
+- [`generate_document()`](https://vyxugo.github.io/QuipuDocs/api/reference/generate_document.md)
+  : Generate a single document from named field values
+
+## Images and QR
+
+- [`generate_qr()`](https://vyxugo.github.io/QuipuDocs/api/reference/generate_qr.md)
+  : Generate a QR code as an image or PNG file
+- [`is_qr_field()`](https://vyxugo.github.io/QuipuDocs/api/reference/is_qr_field.md)
+  : Identify QR template fields
+- [`read_excel_cell_images()`](https://vyxugo.github.io/QuipuDocs/api/reference/read_excel_cell_images.md)
+  : Read images embedded inside Excel cells
+- [`read_sheets_cell_images()`](https://vyxugo.github.io/QuipuDocs/api/reference/read_sheets_cell_images.md)
+  : Read native Google Sheets cell images and IMAGE formulas
+  (experimental)
+- [`resolve_image_url()`](https://vyxugo.github.io/QuipuDocs/api/reference/resolve_image_url.md)
+  : Resolve a public HTTPS image into a validated local resource
+- [`create_image_cache()`](https://vyxugo.github.io/QuipuDocs/api/reference/create_image_cache.md)
+  : Create a private image cache
+- [`clear_image_cache()`](https://vyxugo.github.io/QuipuDocs/api/reference/clear_image_cache.md)
+  : Remove a private image cache
+
+## Text utilities
+
+- [`normalize_field_name()`](https://vyxugo.github.io/QuipuDocs/api/reference/normalize_field_name.md)
+  : Normalize a template field name
+- [`extract_text_fields()`](https://vyxugo.github.io/QuipuDocs/api/reference/extract_text_fields.md)
+  : Extract fields from a text template
+- [`fill_text_template()`](https://vyxugo.github.io/QuipuDocs/api/reference/fill_text_template.md)
+  : Replace fields in a text template
+- [`format_date()`](https://vyxugo.github.io/QuipuDocs/api/reference/format_date.md)
+  : Format dates in English or Spanish
+
+## Translations and conditions
+
+- [`translate_quipu()`](https://vyxugo.github.io/QuipuDocs/api/reference/translate_quipu.md)
+  : Translate a Quipu message
+- [`abort_quipu()`](https://vyxugo.github.io/QuipuDocs/api/reference/abort_quipu.md)
+  : Raise a localizable Quipu error
+- [`warn_quipu()`](https://vyxugo.github.io/QuipuDocs/api/reference/warn_quipu.md)
+  : Raise a localizable Quipu warning
+- [`inform_quipu()`](https://vyxugo.github.io/QuipuDocs/api/reference/inform_quipu.md)
+  : Signal a localizable Quipu message
+- [`format_quipu_condition()`](https://vyxugo.github.io/QuipuDocs/api/reference/format_quipu_condition.md)
+  : Format a Quipu condition for the user's selected language
+
+# Articles
+
+### Guides
+
+- [Introduction to
+  Quipu](https://vyxugo.github.io/QuipuDocs/api/articles/package.md):
+- [Word templates and field
+  mapping](https://vyxugo.github.io/QuipuDocs/api/articles/word.md):
+- [Visual
+  certificates](https://vyxugo.github.io/QuipuDocs/api/articles/certificates.md):
+- [QR codes and image
+  resources](https://vyxugo.github.io/QuipuDocs/api/articles/qr.md):
+- [Using the Quipu Shiny
+  app](https://vyxugo.github.io/QuipuDocs/api/articles/app.md):

@@ -206,7 +206,8 @@ get_row_values <- function(data, row, row_index, language) {
 #'
 #' @param data A non-empty data frame, including optional `quipu_image_refs`.
 #' @param template An existing DOCX, PNG, or JPEG template path.
-#' @param output_dir Output directory, created if necessary.
+#' @param output_dir Output directory, created if necessary. Defaults to a new
+#'   folder inside [base::tempdir()]; pass a path to keep the generated files.
 #' @param formats `"docx"`/`"pdf"` for Word or `"png"`/`"jpg"`/`"pdf"` for images.
 #' @param filename_pattern Template for output names such as `"{{n}}_{{name}}"`.
 #' @param elements Certificate elements using the Quipu v3 design structure.
@@ -231,11 +232,14 @@ get_row_values <- function(data, row, row_index, language) {
 #'   `warnings`, `warning_keys`, `directory`, and `zip`.
 #' @export
 #' @examples
-#' \dontrun{
-#' generate_batch(data.frame(name = "Ana"), "template.docx",
-#'                output_dir = tempfile("quipu_output_"), formats = "docx")
-#' }
-generate_batch <- function(data, template, output_dir = "output",
+#' template <- file.path(quipu_examples(), "invitation_letter.docx")
+#' fields <- get_template_fields(template)
+#' data <- as.data.frame(as.list(stats::setNames(fields, fields)))
+#' result <- generate_batch(data, template,
+#'                          output_dir = tempfile("quipu_output_"),
+#'                          formats = "docx")
+#' result$files
+generate_batch <- function(data, template, output_dir = tempfile("quipu_output_"),
                            formats = NULL, filename_pattern = NULL,
                            elements = NULL, progress = NULL,
                            compress = FALSE, qr_size_cm = 3,
@@ -562,9 +566,11 @@ generate_batch <- function(data, template, output_dir = "output",
 #' @return The same result structure as `generate_batch()`.
 #' @export
 #' @examples
-#' \dontrun{
-#' generate_document("template.docx", list(name = "Ana"), formats = "docx")
-#' }
+#' template <- file.path(quipu_examples(), "invitation_letter.docx")
+#' fields <- get_template_fields(template)
+#' values <- as.list(stats::setNames(fields, fields))
+#' result <- generate_document(template, values, formats = "docx")
+#' result$files
 generate_document <- function(template, values,
                               output_dir = tempfile("quipu_document_"), ...) {
   if (!is.list(values) || !length(values) ||

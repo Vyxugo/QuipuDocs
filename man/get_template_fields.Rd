@@ -17,5 +17,6 @@ Extracts and normalizes \code{{{field}}} placeholders from document text,
 headers, footers, footnotes, and endnotes.
 }
 \examples{
-\dontrun{get_template_fields("template.docx")}
+template <- file.path(quipu_examples(), "invitation_letter.docx")
+get_template_fields(template)
 }
