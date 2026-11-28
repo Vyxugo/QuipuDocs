@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="es"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#09152e"><meta name="description" content="Render a Word document preview as PNG">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Quipu"><meta property="og:title" content="create_docx_preview() · Quipu"><meta property="og:image" content="https://vyxugo.github.io/QuipuDocs/assets/quipu-threads.webp">
+<title>create_docx_preview() · Quipu</title>
+<link rel="icon" type="image/png" href="../assets/quipu-logo.png"><link rel="stylesheet" href="../assets/site.css"><link rel="stylesheet" href="../assets/site-refresh.css">
+<script src="../assets/site.js" defer></script></head><body data-page="functions" data-subpage="reference">
+<a class="skip-link" href="#main"><span data-i18n="a11y.skip">Saltar al contenido</span></a>
+<header class="site-header"><div class="container header-inner">
+<a class="brand" href="../index.html" aria-label="Quipu"><img src="../assets/quipu-logo.png" width="42" height="42" alt=""><span>quipu<b>.</b></span><small class="brand-version">v0.3.0</small></a>
+<nav id="site-navigation" class="navigation" aria-label="Navegación principal"><a href="../index.html" ><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m3 10 9-7 9 7M5 9v12h14V9M9 21v-7h6v7"/></svg><span data-i18n="nav.home">Inicio</span></a><a href="../functions.html" aria-current="page"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 5h14M5 12h9M5 19h14"/><circle cx="3" cy="5" r=".5"/><circle cx="3" cy="12" r=".5"/><circle cx="3" cy="19" r=".5"/></svg><span data-i18n="nav.functions">Funciones</span></a><a href="../guides.html" ><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 7v14M12 7C9 4 5 4 3 5v14c3-1 6-1 9 2m0-14c3-3 7-3 9-2v14c-3-1-6-1-9 2"/></svg><span data-i18n="nav.guides">Guías</span></a><a href="../package.html" ><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m12 3 9 4.5v9L12 21l-9-4.5v-9L12 3Zm-9 4.5 9 4.7 9-4.7M12 12.2V21M7.5 5.3l9 4.7"/></svg><span data-i18n="nav.package">Paquete</span></a><a href="../news.html" ><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3h9l4 4v14H6zM15 3v5h5M9 12h7M9 16h7"/></svg><span data-i18n="nav.news">Novedades</span></a><a href="../support.html" ><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.8 8.8c0 5.3-8.8 11-8.8 11s-8.8-5.7-8.8-11A4.8 4.8 0 0 1 12 6.5a4.8 4.8 0 0 1 8.8 2.3Z"/></svg><span data-i18n="nav.support">Apoyar</span></a></nav>
+<div class="header-tools"><div class="locale-toggle" role="group" aria-label="Seleccionar idioma" data-i18n-attr="aria-label:a11y.language"><button type="button" data-lang="es" aria-pressed="true">ES</button><button type="button" data-lang="en" aria-pressed="false">EN</button></div>
+<a class="header-github" href="https://github.com/Vyxugo/QuipuDocs" target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span></a>
+<button class="menu-toggle" type="button" aria-controls="site-navigation" aria-expanded="false" aria-label="Abrir menú" data-i18n-attr="aria-label:a11y.menu"><span></span><span></span><span></span></button></div>
+</div></header>
+<main id="main"><section class="subpage-hero gradient-features"><div class="container"><p class="ref-back"><a href="../functions.html#api"><span aria-hidden="true">←</span> <span data-i18n="ref.back">Volver a funciones</span></a></p><h1><code>create_docx_preview()</code></h1><p>Render a Word document preview as PNG</p></div></section>
+<section class="section-pad ref-page"><div class="container guide-content"><p class="ref-lang-note" data-i18n="ref.note.lang">La documentación técnica de las funciones está en inglés.</p>
+<section class="ref-section"><h2><span data-i18n="ref.description">Descripción</span></h2>
+
+<p>Fills a temporary DOCX using Quipu and converts its first page to PNG.
+PDF pagination may differ from Microsoft Word. The caller is responsible
+for cleaning up the returned temporary file and its directory.
+</p>
+
+
+</section>
+<section class="ref-section"><h2><span data-i18n="ref.usage">Uso</span></h2>
+
+<pre><code class='language-R'>create_docx_preview(
+  template,
+  values,
+  qr_size_cm = 3,
+  qr_background = "white",
+  qr_color = "#000000",
+  qr_border = "match",
+  render_as = NULL,
+  image_fit = "fit",
+  image_width_cm = 5,
+  image_height_cm = NULL,
+  image_options = NULL,
+  image_cache_dir = NULL,
+  allow_local_images = TRUE
+)
+</code></pre>
+
+
+</section>
+<section class="ref-section"><h2><span data-i18n="ref.arguments">Argumentos</span></h2>
+
+<table class="ref-args">
+<tr><td><code id="template">template</code></td>
+<td>
+<p>Existing DOCX template.</p>
+</td></tr>
+<tr><td><code id="values">values</code></td>
+<td>
+<p>Named list of document field values.</p>
+</td></tr>
+<tr><td><code id="qr_size_cm">qr_size_cm</code></td>
+<td>
+<p>Default inline QR side length in centimeters.</p>
+</td></tr>
+<tr><td><code id="qr_background">qr_background</code></td>
+<td>
+<p>QR background: <code>"white"</code> or <code>"transparent"</code>.</p>
+</td></tr>
+<tr><td><code id="qr_color">qr_color</code></td>
+<td>
+<p>QR foreground color.</p>
+</td></tr>
+<tr><td><code id="qr_border">qr_border</code></td>
+<td>
+<p>QR outline handling mode.</p>
+</td></tr>
+<tr><td><code id="render_as">render_as</code></td>
+<td>
+<p>Optional named field render types.</p>
+</td></tr>
+<tr><td><code id="image_fit">image_fit</code></td>
+<td>
+<p>Default <code>"fit"</code> or <code>"fill"</code>.</p>
+</td></tr>
+<tr><td><code id="image_width_cm">image_width_cm</code></td>
+<td>
+<p>Default inline width in centimeters.</p>
+</td></tr>
+<tr><td><code id="image_height_cm">image_height_cm</code></td>
+<td>
+<p>Optional maximum inline image height.</p>
+</td></tr>
+<tr><td><code id="image_options">image_options</code></td>
+<td>
+<p>Optional per-field image options.</p>
+</td></tr>
+<tr><td><code id="image_cache_dir">image_cache_dir</code></td>
+<td>
+<p>Optional Quipu private image cache.</p>
+</td></tr>
+<tr><td><code id="allow_local_images">allow_local_images</code></td>
+<td>
+<p>Allow local image files in direct R calls.</p>
+</td></tr>
+</table>
+
+
+</section>
+<section class="ref-section"><h2><span data-i18n="ref.value">Valor devuelto</span></h2>
+
+<p>Path to the generated temporary PNG.
+</p></section>
+</div></section></main>
+<footer class="site-footer"><div class="container footer-main"><div><a class="brand footer-brand" href="../index.html"><img src="../assets/quipu-logo.png" alt="" width="40" height="40"><span>quipu<b>.</b></span></a><p><span data-i18n="footer.desc">Del dato al documento, con una identidad inspirada en los Andes.</span></p></div><div class="footer-links"><a href="../functions.html"><span data-i18n="nav.functions">Funciones</span></a><a href="../package.html"><span data-i18n="nav.package">Paquete</span></a><a href="../news.html"><span data-i18n="nav.news">Novedades</span></a><a href="../guides.html"><span data-i18n="nav.guides">Guías</span></a><a href="../support.html"><span data-i18n="nav.support">Apoyar</span></a><a href="https://github.com/Vyxugo/QuipuDocs" target="_blank" rel="noopener noreferrer">GitHub ↗</a></div></div>
+<div class="container footer-bottom"><span>© Quipu · <span data-i18n="footer.status">Proyecto de código abierto en desarrollo</span></span><span><span data-i18n="footer.note">Sitio informativo · Las funciones pueden cambiar</span></span></div></footer>
+</body></html>

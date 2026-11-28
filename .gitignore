@@ -17,6 +17,7 @@ inst/doc/
 *.Rcheck/
 .Rcheck/
 .Rbuildignore.bak
+pkgdown-site/
 
 # Temporary files
 .DS_Store

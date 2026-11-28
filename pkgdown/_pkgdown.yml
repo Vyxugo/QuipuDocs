@@ -1,5 +1,4 @@
-url: https://vyxugo.github.io/QuipuDocs/api/
-destination: docs/api
+destination: pkgdown-site
 
 development:
   mode: auto

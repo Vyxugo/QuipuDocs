@@ -237,6 +237,8 @@ h1, h2, h3 { letter-spacing: -.045em; }
 .api-more{margin-top:26px}
 .navigation a{display:inline-flex;align-items:center;gap:7px}.nav-icon{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;opacity:.9}
 
+.ref-back{margin-bottom:18px}.ref-back a{color:inherit;font-weight:700;text-decoration:none;opacity:.85}.ref-back a:hover{opacity:1;text-decoration:underline}.subpage-hero h1 code{font-family:inherit;color:inherit;background:none;padding:0}.ref-page .guide-content{max-width:880px}.ref-lang-note{margin-bottom:28px;padding:10px 14px;border-left:3px solid #375de6;border-radius:6px;background:#f4f6fb;color:#56617a;font-size:.92rem}.ref-section{margin-bottom:38px}.ref-section h2{margin-bottom:14px;font-size:1.45rem}.ref-section pre{overflow-x:auto;padding:16px 18px;border:1px solid #e2e7f1;border-radius:12px;background:#f7f9fd;font-size:.9rem;line-height:1.55}.ref-section pre code{background:none;padding:0}.ref-section p code,.ref-section td code,.ref-section li code{padding:1px 5px;border-radius:5px;background:#eef2fb;color:#203e92;font-size:.92em}.ref-args{width:100%;border-collapse:collapse}.ref-args td{padding:12px 10px;border-top:1px solid #e2e7f1;vertical-align:top}.ref-args td:first-child{width:28%;white-space:nowrap}.ref-args td p{margin:0}@media(max-width:700px){.ref-args td{display:block;width:auto!important;border-top:0;padding:4px 0}.ref-args tr{display:block;padding:10px 0;border-top:1px solid #e2e7f1}}
+
 /* Preserve footer brand contrast after the global brand override. */
 .footer-brand { color: #f8fcfa; }
 

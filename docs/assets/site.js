@@ -112,6 +112,9 @@ Object.assign(STRINGS.es, {"api.details":"Abrir referencia completa de funciones
 Object.assign(STRINGS.en, {"api.details":"Open full function reference","package.reference.title":"Function reference","package.reference.desc":"Browse all exported functions and their usage details.","package.reference.link":"Open function reference"});
 Object.assign(STRINGS.en, {"nav.package":"Package","package.title":"QuipuDocs","package.lead":"An R package for turning data rows into personalized documents and certificates.","package.version":"Version 0.3.0","package.status":"CRAN publication pending","package.install.title":"Installation","package.install.desc":"After CRAN publishes the release, install and load QuipuDocs in R:","package.links.title":"Links","package.cran.title":"View on CRAN","package.cran.desc":"The package page will be available after CRAN approves the release.","package.source.title":"Explore the source code","package.source.desc":"Browse the package files and development history.","package.issues.title":"Report an issue","package.issues.desc":"Report problems or share suggestions to improve QuipuDocs.","package.support.title":"Support the project","package.support.desc":"Contribute ideas, documentation and feedback.","package.apps.title":"More applications","package.apps.desc":"Huito is another R package by Flavio Lozano-Isla and Victor-Hugo Baldera-Chapoñan, focused on label design.","package.license.title":"License","package.license.desc":"QuipuDocs is distributed under the GNU General Public License version 3.","package.license.link":"Read the GPL-3 license","package.citation.title":"Citation","package.citation.desc":"In R, use citation() to retrieve the bibliographic reference for the installed version.","package.developers":"Developers","package.authors":"Authors","package.maintainers":"Project maintainers","package.cran.maintainer":"Official CRAN maintainer"});
 
+Object.assign(STRINGS.es, {"ref.back":"Volver a funciones","ref.note.lang":"La documentación técnica de las funciones está en inglés.","ref.description":"Descripción","ref.usage":"Uso","ref.arguments":"Argumentos","ref.details":"Detalles","ref.value":"Valor devuelto","ref.examples":"Ejemplos","ref.seealso":"Ver también","ref.note":"Nota","ref.references":"Referencias","ref.authors":"Autores"});
+Object.assign(STRINGS.en, {"ref.back":"Back to functions","ref.note.lang":"Function reference is written in English.","ref.description":"Description","ref.usage":"Usage","ref.arguments":"Arguments","ref.details":"Details","ref.value":"Value","ref.examples":"Examples","ref.seealso":"See also","ref.note":"Note","ref.references":"References","ref.authors":"Authors"});
+
 (function () {
   'use strict';
   // Match the first viewport to the *actual* sticky header height.
@@ -153,7 +156,7 @@ Object.assign(STRINGS.en, {"nav.package":"Package","package.title":"QuipuDocs","
     try { localStorage.setItem('quipu-site-language', lang); } catch (_e) {}
     const titleKey = document.body.dataset.page || 'index';
     const pageTitles = {index:['Quipu — Datos que toman forma','Quipu — Give data shape'],functions:['Funciones de Quipu','Quipu features'],guides:['Guías de Quipu','Quipu guides'],support:['Apoya Quipu','Support Quipu'],news:['Novedades de Quipu','Quipu news'],package:['Paquete QuipuDocs','QuipuDocs package']};
-    if (pageTitles[titleKey]) document.title = pageTitles[titleKey][lang==='es'?0:1];
+    if (pageTitles[titleKey] && !document.body.dataset.subpage) document.title = pageTitles[titleKey][lang==='es'?0:1];
     window.dispatchEvent(new CustomEvent('quipu:site-language',{detail:{language:lang}}));
   }
   buttons.forEach(btn => btn.addEventListener('click', () => setLanguage(btn.dataset.lang)));

@@ -77,12 +77,12 @@ quipu_examples(destination = "my_quipu_examples")
 ## Documentation
 
 - [Project website](https://vyxugo.github.io/QuipuDocs/)
-- [Features](docs/functions.html)
-- [Guides](docs/guides.html)
-- [Support and contributing](docs/support.html)
+- [Features and function reference](https://vyxugo.github.io/QuipuDocs/functions.html)
+- [Guides](https://vyxugo.github.io/QuipuDocs/guides.html)
+- [Support and contributing](https://vyxugo.github.io/QuipuDocs/support.html)
 - [Source code and issues](https://github.com/Vyxugo/QuipuDocs)
 
-The website in `docs/` is a **hand-authored static site**. `pkgdown` is configured to build into `docs/api/`, so the package reference is published at <https://vyxugo.github.io/QuipuDocs/api/> without overwriting the website.
+The website in `docs/` is a **hand-authored static site**. Function reference pages are generated into `docs/reference/` with `Rscript dev/build_site_reference.R`. `pkgdown` builds into the git-ignored `pkgdown-site/` folder for local previews only.
 
 ## Language and architecture
 
