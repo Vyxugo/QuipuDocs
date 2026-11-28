@@ -54,6 +54,25 @@
   text <- .studio_render_text(element, values, unassigned)
   asset <- NULL
   error_key <- NULL
+  text_image <- NULL
+  text_image_width <- NULL
+  text_image_height <- NULL
+  text_image_state <- NULL
+  if (identical(kind, "text") && nzchar(text)) {
+    # The editor displays the exact layer used by PDF export, rendered at
+    # the same output dimensions. Only the browser's handles remain HTML.
+    layer <- .certificate_text_layer(element, text, canvas_width, canvas_height)
+    dimensions <- magick::image_info(layer)
+    text_image <- .studio_image_data_uri(layer)
+    text_image_width <- dimensions$width[[1L]]
+    text_image_height <- dimensions$height[[1L]]
+    text_image_state <- list(text = text, size = element$size,
+      color = element$color, font = element$font,
+      alignment = element$alignment, bold = element$bold,
+      italic = element$italic, text_width = element$text_width,
+      text_height = element$text_height,
+      x = if (element$text_width <= 0) element$x else NULL)
+  }
   if (identical(kind, "qr")) {
     if (!nzchar(trimws(text)) ||
         grepl("^\\{\\{[^{}]+\\}\\}$", text)) {
@@ -102,7 +121,13 @@
        text = if (identical(kind, "text")) text else "",
        editable = identical(kind, "text") &&
          !grepl("\\{\\{|\\}\\}", element$text),
-       src = asset, error_key = error_key,
+       src = asset, text_image = text_image,
+       text_image_width = text_image_width,
+       text_image_height = text_image_height,
+       text_image_canvas_width = if (identical(kind, "text")) canvas_width else NULL,
+       text_image_canvas_height = if (identical(kind, "text")) canvas_height else NULL,
+       text_image_state = text_image_state,
+       error_key = error_key,
        error = if (is.null(error_key)) NULL else
          translate_quipu(error_key, language),
        alignment = element$alignment, font = .resolve_image_font(element$font),

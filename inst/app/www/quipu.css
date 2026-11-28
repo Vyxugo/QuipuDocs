@@ -156,6 +156,13 @@ body.bslib-page-navbar:has(> .container-fluid > .tab-content > .tab-pane.active[
 .qp-studio-object-text { display:block; width:100%; white-space:pre-wrap; overflow-wrap:anywhere;
   line-height:1.15; pointer-events:none; min-width:1em; min-height:1.1em; }
 .qp-studio-object-image { display:block; width:100%; height:100%; object-fit:fill; pointer-events:none; }
+/* Edit displays the same raster text layer that the export engine composites.
+   The HTML span is retained only for keyboard editing and while awaiting an ACK. */
+.qp-studio-text-raster {display:none; width:100%; height:100%; object-fit:fill;
+  pointer-events:none; user-select:none;}
+.qp-studio-object.has-text-raster:not(.is-editing) .qp-studio-text-raster {display:block;}
+.qp-studio-object.has-text-raster:not(.is-editing) .qp-studio-object-text {display:none;}
+.qp-studio-object.is-editing .qp-studio-text-raster {display:none;}
 .qp-studio-missing { display:flex; align-items:center; justify-content:center; width:100%; height:100%;
   min-height:30px; min-width:60px; background:#f1f5f9d9; border:1px dashed #94a3b8;
   color:#475569; font-size:12px; }

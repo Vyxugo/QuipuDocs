@@ -3,19 +3,19 @@
 certificate_preview_args <- debounce(reactive({
   req(identical(rv$tipo, "imagen"), rv$plantilla)
   list(path = rv$plantilla, elements = rv$elementos,
-    values = preview_values(), unassigned = unassigned_preview_fields())
+       values = preview_values(), unassigned = unassigned_preview_fields())
 }), 350)
 output$vista <- renderImage({
-  S(identical(rv$tipo, "imagen"), rv$plantilla,
-    identical(input$studio_mode %||% "edit", "preview"))
+  req(identical(rv$tipo, "imagen"), rv$plantilla,
+      identical(input$studio_mode %||% "edit", "preview"))
   a <- certificate_preview_args()
   els <- a$elements
   v <- a$values
   attr(v, "quipu_preview_unassigned") <- a$unassigned
   img <- render_certificate(a$path, els, v, output_width = 1100,
-    image_cache_dir = if (any(vapply(els, function(e) identical(e$type, "image"),
-                                  logical(1)))) get_image_cache() else NULL,
-    allow_local_images = FALSE, preview = TRUE)
+                            image_cache_dir = if (any(vapply(els, function(e) identical(e$type, "image"),
+                                                             logical(1)))) get_image_cache() else NULL,
+                            allow_local_images = FALSE, preview = TRUE)
   f <- tempfile(fileext = ".png"); magick::image_write(img, f)
   list(src = f, contentType = "image/png", alt = t("ui.certificate.preview_alt"), width = "100%")
 }, deleteFile = TRUE)
@@ -27,6 +27,8 @@ outputOptions(output, "vista", suspendWhenHidden = FALSE)
 # at pointerup. Exact export appearance remains available in Preview mode.
 studio_bg_path <- NULL
 studio_bg_data <- NULL
+studio_export_dimensions <- NULL
+studio_export_dpi <- 300L
 studio_bg_sent <- FALSE
 studio_asset_cache <- new.env(parent = emptyenv())
 studio_render_revision <- 0L
@@ -41,16 +43,31 @@ studio_snapshot <- debounce(reactive({
 }), 220)
 observe({
   snapshot <- studio_snapshot()
+  # The editor text layers follow the resolution selected for PDF export.
+  # Changing DPI invalidates only the text raster, not the design itself.
+  dpi <- tryCatch(QuipuDocs:::.validate_certificate_dpi(
+    input$certificado_dpi %||% 300L), error = function(e) studio_export_dpi)
   els <- snapshot$els
   v <- snapshot$values
   unassigned <- snapshot$unassigned
   if (!identical(studio_bg_path, snapshot$path) || is.null(studio_bg_data)) {
     studio_bg_path <<- snapshot$path
     studio_bg_data <<- tryCatch(QuipuDocs:::.studio_background_image(snapshot$path),
+                                error = function(e) NULL)
+    studio_export_dimensions <<- tryCatch(
+      QuipuDocs:::.certificate_pixel_dimensions(snapshot$path, dpi = dpi),
       error = function(e) NULL)
+    studio_export_dpi <<- dpi
     studio_asset_cache <<- new.env(parent = emptyenv())
     studio_bg_sent <<- FALSE
     studio_last_sent_objects <<- NULL
+  } else if (!identical(dpi, studio_export_dpi)) {
+    studio_export_dimensions <<- tryCatch(
+      QuipuDocs:::.certificate_pixel_dimensions(snapshot$path, dpi = dpi),
+      error = function(e) NULL)
+    studio_export_dpi <<- dpi
+    # Keep the existing background and geometry; text cache keys include
+    # export dimensions, so changed layers are regenerated on demand.
   }
   bg <- studio_bg_data
   if (is.null(bg)) return()
@@ -63,18 +80,30 @@ observe({
     data_values <- v[intersect(fields, names(v))]
     selected_refs <- if (is.list(refs)) refs[intersect(fields, names(refs))] else NULL
     key <- list(el$type, render_el$text, el$size, el$color, el$qr_background,
-      el$image_width, el$image_height, el$image_fit, data_values,
-      selected_refs, intersect(unassigned, fields))
+                el$image_width, el$image_height, el$image_fit, data_values,
+                selected_refs, intersect(unassigned, fields))
+    if (identical(el$type, "text")) {
+      # Text raster changes with every typographic/box property, not only
+      # its value. Position is deliberately excluded: dragging stays instant.
+      key <- c(key, list(el$font, el$alignment, el$bold, el$italic,
+                         el$text_width, el$text_height,
+                         if (el$text_width <= 0) el$x else NULL,
+                         studio_export_dimensions))
+    }
     previous <- studio_asset_cache[[el$id]]
     if (!is.null(previous) && identical(key, previous$key)) {
       object <- previous$object
     } else {
-      object <- tryCatch(QuipuDocs:::.studio_render_element(render_el, v, bg$width, bg$height,
-        cache_dir, unassigned), error = function(e) list(
-          id = el$id, revision = el$revision, type = el$type,
-          x = el$x, y = el$y, text = "", src = NULL,
-          error_key = "errors.design_render_failed",
-          error = t("errors.design_render_failed")))
+      draw_width <- if (identical(el$type, "text") &&
+                        !is.null(studio_export_dimensions)) studio_export_dimensions[["width"]] else bg$width
+      draw_height <- if (identical(el$type, "text") &&
+                         !is.null(studio_export_dimensions)) studio_export_dimensions[["height"]] else bg$height
+      object <- tryCatch(QuipuDocs:::.studio_render_element(render_el, v,
+                                                            draw_width, draw_height, cache_dir, unassigned), error = function(e) list(
+                                                              id = el$id, revision = el$revision, type = el$type,
+                                                              x = el$x, y = el$y, text = "", src = NULL,
+                                                              error_key = "errors.design_render_failed",
+                                                              error = t("errors.design_render_failed")))
       studio_asset_cache[[el$id]] <- list(key = key, object = object)
     }
     # Geometry changes must not rerun the image / QR renderer.
@@ -102,8 +131,8 @@ observe({
   studio_render_revision <<- studio_render_revision + 1L
   revision <- studio_render_revision
   msg <- list(background = if (isTRUE(studio_bg_sent)) NULL else bg,
-    elements = objects, selected = isolate(rv$selected_element_id) %||% NULL,
-    revision = revision)
+              elements = objects, selected = isolate(rv$selected_element_id) %||% NULL,
+              revision = revision)
   session$onFlushed(function() {
     if (identical(revision, studio_render_revision)) {
       session$sendCustomMessage("quipu_studio_render", msg)
@@ -116,3 +145,4 @@ observeEvent(rv$selected_element_id, {
   if (identical(rv$tipo, "imagen"))
     session$sendCustomMessage("quipu_studio_select", rv$selected_element_id %||% NULL)
 })
+
