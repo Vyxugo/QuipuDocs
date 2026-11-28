@@ -89,11 +89,11 @@ test_that("Long auto-width titles wrap inside the certificate area", {
 
 test_that("Client text preview keeps editing and dirty-state fallback", {
   js <- paste(readLines(system.file("app", "www", "quipu-studio.js",
-    package = "quipu"), warn = FALSE), collapse = "\n")
+    package = "QuipuDocs"), warn = FALSE), collapse = "\n")
   css <- paste(readLines(system.file("app", "www", "quipu.css",
-    package = "quipu"), warn = FALSE), collapse = "\n")
+    package = "QuipuDocs"), warn = FALSE), collapse = "\n")
   server <- paste(readLines(system.file("app", "modules", "server",
-    "certificate_preview.R", package = "quipu"), warn = FALSE),
+    "certificate_preview.R", package = "QuipuDocs"), warn = FALSE),
     collapse = "\n")
   expect_match(js, "hasCurrentTextImage", fixed = TRUE)
   expect_match(js, "has-text-raster", fixed = TRUE)

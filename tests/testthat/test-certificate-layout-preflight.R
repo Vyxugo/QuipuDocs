@@ -46,7 +46,7 @@ test_that("short centered text and non-text objects produce no warnings", {
 
 test_that("certificate preflight is confirmation-gated without changing renderers", {
   module <- paste(readLines(system.file("app", "modules", "server",
-    "document_generation.R", package = "quipu"), warn = FALSE),
+    "document_generation.R", package = "QuipuDocs"), warn = FALSE),
     collapse = "\n")
   expect_match(module, ".certificate_layout_issues", fixed = TRUE)
   expect_match(module, "showModal(modalDialog(", fixed = TRUE)
