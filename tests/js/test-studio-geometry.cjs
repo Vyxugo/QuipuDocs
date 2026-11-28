@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const source = fs.readFileSync(path.join(__dirname, '../../inst/app/www/quipu-studio.js'), 'utf8');
-const begin = source.indexOf('function getElementPosition(');
+const begin = source.indexOf('function hasCurrentTextImage(');
 const end = source.indexOf('\n  // Keep existing DOM', begin);
 assert.ok(begin >= 0 && end > begin, 'studio geometry implementation must exist');
 const implementation = source.slice(begin, end);
@@ -15,7 +15,7 @@ const stage = {clientWidth: 900};
 const element = {x: 22.5, y: 43.25, size: 24, text_width: 30, text_height: 12,
     alignment: 'left', type: 'text', color: '#000000', font: 'serif', bold: false, italic: false};
 function styles(alignment) {
-  const node = {style: {}};
+  const node = {style: {}, classList: {toggle() {}}};
   move(node, {...element, alignment}, stage);
   return node.style;
 }

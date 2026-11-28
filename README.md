@@ -1,7 +1,7 @@
 # QuipuDocs <img src="docs/assets/quipu-logo.png" align="right" width="100" alt="Quipu logo" />
 
 <!-- badges: start -->
-[![R CMD check](https://github.com/Vyxugo/quipu/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/Vyxugo/quipu/actions/workflows/R-CMD-check.yaml)
+[![R CMD check](https://github.com/Vyxugo/QuipuDocs/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/Vyxugo/QuipuDocs/actions/workflows/R-CMD-check.yaml)
 ![Development](https://img.shields.io/badge/status-development-orange)
 ![R >= 4.1.0](https://img.shields.io/badge/R-%3E%3D%204.1.0-276DC3)
 ![License: GPL-3](https://img.shields.io/badge/license-GPL--3-blue)
@@ -9,9 +9,9 @@
 
 **QuipuDocs** is the open-source R package behind the Quipu local Shiny app for producing personalized Word documents and image-based certificates from structured data. A row can become a document. The name is inspired by the Andean **quipu (khipu)**, a recording system based on colored knotted cords.
 
-**Development status:** Quipu is undergoing a breaking API refactor. Module integration, R tests, native Google Sheets images, and editor synchronization still require end-to-end verification. Do not use it for critical production workflows without validating the outputs.
+**Development status:** QuipuDocs 0.3.0 is being prepared for its first CRAN submission. Do not use it for critical production workflows without validating the outputs.
 
-> **Español:** QuipuDocs es un paquete de R con una aplicación Shiny local llamada Quipu para generar documentos y certificados a partir de tablas. Su nombre está inspirado en los quipus andinos. La reconstrucción y las pruebas de integración continúan en desarrollo.
+> **Español:** QuipuDocs es un paquete de R con una aplicación Shiny local llamada Quipu para generar documentos y certificados a partir de tablas. Su nombre está inspirado en los quipus andinos. La versión 0.3.0 se está preparando para su primer envío a CRAN.
 
 ## Features
 
@@ -25,7 +25,7 @@
 
 ## Application
 
-Open `quipu.Rproj` in RStudio, install development dependencies, then run:
+Open `QuipuDocs.Rproj` in RStudio, install development dependencies, then run:
 
 ```r
 pkgload::load_all(".")
@@ -80,7 +80,7 @@ quipu_examples(destination = "my_quipu_examples")
 - [Features](docs/functions.html)
 - [Guides](docs/guides.html)
 - [Support and contributing](docs/support.html)
-- [Source code and issues](https://github.com/Vyxugo/quipu)
+- [Source code and issues](https://github.com/Vyxugo/QuipuDocs)
 
 The website in `docs/` is a **hand-authored static site**. `pkgdown` is configured to build into `pkgdown-site/` so that building package reference documentation does not overwrite the website.
 
@@ -105,4 +105,4 @@ Learn more at the [Smithsonian National Museum of the American Indian](https://w
 
 ## License
 
-See `DESCRIPTION` and `LICENSE` for the package license. Assets from external sources retain their own attribution and license requirements.
+QuipuDocs is licensed under GPL-3, as declared in `DESCRIPTION`. See the [GNU GPL version 3](https://www.gnu.org/licenses/gpl-3.0.html). Lucide SVG icons retain their own license notices in `inst/app/www/icons/LICENSE-lucide.txt`.

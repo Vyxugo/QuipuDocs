@@ -17,8 +17,8 @@ Description: Creates one document (Word, PDF or image) for each row of a spreads
     The package provides a local Shiny interface for previewing and exporting
     files, with QR codes and image fields where supported.
 License: GPL-3
-URL: https://github.com/Vyxugo/quipu
-BugReports: https://github.com/Vyxugo/quipu/issues
+URL: https://github.com/Vyxugo/QuipuDocs
+BugReports: https://github.com/Vyxugo/QuipuDocs/issues
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
 Depends: R (>= 4.1.0)

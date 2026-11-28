@@ -19,7 +19,7 @@ home:
   - text: Project website
     href: https://vyxugo.github.io/quipu/
   - text: Report an issue
-    href: https://github.com/Vyxugo/quipu/issues
+    href: https://github.com/Vyxugo/QuipuDocs/issues
 
 template:
   bootstrap: 5
@@ -52,7 +52,7 @@ navbar:
       href: articles/app.html
     github:
       icon: fab fa-github
-      href: https://github.com/Vyxugo/quipu/
+      href: https://github.com/Vyxugo/QuipuDocs/
 
 reference:
 - title: Launch and examples

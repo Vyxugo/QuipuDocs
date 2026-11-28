@@ -623,10 +623,10 @@ ui <- .localize_static_ui(bslib::page_navbar(
   ),
 
   bslib::nav_spacer(),
-  bslib::nav_item(tags$a(href = "https://github.com/Vyxugo/quipu/issues",
+  bslib::nav_item(tags$a(href = "https://github.com/Vyxugo/QuipuDocs/issues",
     target = "_blank", rel = "noopener noreferrer", class = "nav-link",
     title = "Report an issue with Quipu", icon("heart"), " SUPPORT")),
-  bslib::nav_item(tags$a(href = "https://github.com/Vyxugo/quipu",
+  bslib::nav_item(tags$a(href = "https://github.com/Vyxugo/QuipuDocs",
     target = "_blank", rel = "noopener noreferrer", class = "nav-link",
     title = "Official Quipu repository",
     icon("github"), " REPOSITORY")),

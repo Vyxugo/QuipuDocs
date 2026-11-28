@@ -53,7 +53,7 @@ is_qr_field <- function(fields) {
 #' @export
 #' @examples
 #' \dontrun{
-#' image <- generate_qr("https://github.com/Vyxugo/quipu")
+#' image <- generate_qr("https://github.com/Vyxugo/QuipuDocs")
 #' generate_qr("https://example.org", tempfile(fileext = ".png"))
 #' }
 generate_qr <- function(text, file = NULL, size = 400L,
