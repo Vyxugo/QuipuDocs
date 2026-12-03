@@ -10,6 +10,7 @@ generate_batch(
   output_dir = tempfile("quipu_output_"),
   formats = NULL,
   filename_pattern = NULL,
+  folder_pattern = NULL,
   elements = NULL,
   progress = NULL,
   compress = FALSE,
@@ -41,6 +42,10 @@ folder inside \code{\link[base:tempdir]{base::tempdir()}}; pass a path to keep t
 \item{formats}{\code{"docx"}/\code{"pdf"} for Word or \code{"png"}/\code{"jpg"}/\code{"pdf"} for images.}
 
 \item{filename_pattern}{Template for output names such as \code{"{{n}}_{{name}}"}.}
+
+\item{folder_pattern}{Optional template that places each output in a
+subfolder, such as \code{"{{course}}"}. Rows with an empty value go to a
+shared fallback folder. \code{NULL} or \code{""} keeps every file in one folder.}
 
 \item{elements}{Certificate elements using the Quipu v3 design structure.}
 

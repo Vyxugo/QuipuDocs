@@ -198,6 +198,35 @@ get_row_values <- function(data, row, row_index, language) {
   "{{n}}_document"
 }
 
+# Place a file inside an optional per-row subfolder, creating it on demand.
+.batch_folder_path <- function(base, folder) {
+  if (!nzchar(folder)) return(base)
+  directory <- file.path(base, folder)
+  if (!dir.exists(directory) &&
+      !dir.create(directory, recursive = TRUE, showWarnings = FALSE)) {
+    abort_quipu("errors.batch_output_directory_failed")
+  }
+  directory
+}
+
+# Resolve one subfolder name per row from a `{{field}}` pattern.
+.batch_folder_names <- function(folder_pattern, data, row_indices, language) {
+  if (is.null(folder_pattern)) return(rep("", nrow(data)))
+  if (!is.character(folder_pattern) || length(folder_pattern) != 1L ||
+      is.na(folder_pattern)) {
+    abort_quipu("errors.batch_invalid_folder_pattern")
+  }
+  if (!nzchar(trimws(folder_pattern))) return(rep("", nrow(data)))
+  fallback <- translate_quipu("messages.batch_no_folder_value", language = language)
+  vapply(seq_len(nrow(data)), function(row) {
+    values <- get_row_values(data, row, row_indices[[row]], language)
+    folder <- trimws(fill_text_template(folder_pattern, values))
+    folder <- gsub("^[_ .-]+|[_ .-]+$", "", folder)
+    if (!nzchar(folder)) folder <- fallback
+    sanitize_filename(folder, max_length = 60L)
+  }, character(1))
+}
+
 #' Generate Word documents or certificates from table rows
 #'
 #' Each input row produces one set of requested output formats. Remote image
@@ -210,6 +239,9 @@ get_row_values <- function(data, row, row_index, language) {
 #'   folder inside [base::tempdir()]; pass a path to keep the generated files.
 #' @param formats `"docx"`/`"pdf"` for Word or `"png"`/`"jpg"`/`"pdf"` for images.
 #' @param filename_pattern Template for output names such as `"{{n}}_{{name}}"`.
+#' @param folder_pattern Optional template that places each output in a
+#'   subfolder, such as `"{{course}}"`. Rows with an empty value go to a
+#'   shared fallback folder. `NULL` or `""` keeps every file in one folder.
 #' @param elements Certificate elements using the Quipu v3 design structure.
 #' @param progress Optional callback `function(current, total)`.
 #' @param compress Create a ZIP containing successful outputs.
@@ -241,7 +273,7 @@ get_row_values <- function(data, row, row_index, language) {
 #' result$files
 generate_batch <- function(data, template, output_dir = tempfile("quipu_output_"),
                            formats = NULL, filename_pattern = NULL,
-                           elements = NULL, progress = NULL,
+                           folder_pattern = NULL, elements = NULL, progress = NULL,
                            compress = FALSE, qr_size_cm = 3,
                            row_indices = NULL, qr_background = "white",
                            qr_color = "#000000", qr_border = "match",
@@ -331,7 +363,11 @@ generate_batch <- function(data, template, output_dir = tempfile("quipu_output_"
     values <- get_row_values(data, row, row_indices[[row]], language)
     sanitize_filename(fill_text_template(filename_pattern, values))
   }, character(1))
-  filenames <- make_unique_names(filenames)
+  folders <- .batch_folder_names(folder_pattern, data, row_indices, language)
+  # Names only need to be unique inside their own folder.
+  keyed <- make_unique_names(ifelse(nzchar(folders),
+                                    paste0(folders, "/", filenames), filenames))
+  filenames <- sub("^.*/", "", keyed)
 
   if (!dir.exists(output_dir) &&
       !dir.create(output_dir, recursive = TRUE, showWarnings = FALSE)) {
@@ -384,6 +420,7 @@ generate_batch <- function(data, template, output_dir = tempfile("quipu_output_"
   completed_docx <- character()
   completed_indices <- integer()
   completed_positions <- integer()
+  completed_folders <- character()
   for (row in seq_len(nrow(data))) {
     index <- row_indices[[row]]
     if (row %in% bad_rows) {
@@ -394,7 +431,8 @@ generate_batch <- function(data, template, output_dir = tempfile("quipu_output_"
     created <- character()
     failure <- tryCatch({
       if (identical(template_type, "word")) {
-        output <- file.path(docx_dir, paste0(filenames[[row]], ".docx"))
+        output <- file.path(.batch_folder_path(docx_dir, folders[[row]]),
+                            paste0(filenames[[row]], ".docx"))
         if (file.exists(output)) abort_quipu("errors.batch_output_exists")
         created <- c(created, output)
         .fill_docx_template_impl(
@@ -413,6 +451,7 @@ generate_batch <- function(data, template, output_dir = tempfile("quipu_output_"
         completed_docx <- c(completed_docx, output)
         completed_indices <- c(completed_indices, index)
         completed_positions <- c(completed_positions, row)
+        completed_folders <- c(completed_folders, folders[[row]])
         if ("docx" %in% formats) files <- c(files, output)
       } else {
         image <- render_certificate(
@@ -424,7 +463,7 @@ generate_batch <- function(data, template, output_dir = tempfile("quipu_output_"
         )
         density <- sprintf("%dx%d", as.integer(dpi), as.integer(dpi))
         for (format in formats) {
-          output <- file.path(paths[[format]],
+          output <- file.path(.batch_folder_path(paths[[format]], folders[[row]]),
                               paste0(filenames[[row]], ".", format))
           if (file.exists(output)) abort_quipu("errors.batch_output_exists")
           created <- c(created, output)
@@ -465,9 +504,10 @@ generate_batch <- function(data, template, output_dir = tempfile("quipu_output_"
     prepared <- character()
     prepared_indices <- integer()
     prepared_positions <- integer()
+    prepared_folders <- character()
     for (i in seq_along(completed_docx)) {
       pdf_target <- file.path(
-        paths[["pdf"]],
+        .batch_folder_path(paths[["pdf"]], completed_folders[[i]]),
         paste0(tools::file_path_sans_ext(basename(completed_docx[[i]])),
                ".pdf")
       )
@@ -478,7 +518,8 @@ generate_batch <- function(data, template, output_dir = tempfile("quipu_output_"
         )
         next
       }
-      target <- file.path(prepared_dir, basename(completed_docx[[i]]))
+      target <- file.path(.batch_folder_path(prepared_dir, completed_folders[[i]]),
+                          basename(completed_docx[[i]]))
       preparation <- tryCatch({
         if (!file.copy(completed_docx[[i]], target, overwrite = FALSE)) {
           abort_quipu("errors.batch_pdf_preparation_failed")
@@ -496,12 +537,16 @@ generate_batch <- function(data, template, output_dir = tempfile("quipu_output_"
         prepared <- c(prepared, target)
         prepared_indices <- c(prepared_indices, completed_indices[[i]])
         prepared_positions <- c(prepared_positions, completed_positions[[i]])
+        prepared_folders <- c(prepared_folders, completed_folders[[i]])
       }
     }
-    if (length(prepared)) {
+    # Convert each subfolder separately so equal names never collide.
+    for (folder in unique(prepared_folders)) {
+      group <- which(prepared_folders == folder)
+      pdf_dir <- .batch_folder_path(paths[["pdf"]], folder)
       conversion <- tryCatch(
         withCallingHandlers(
-          convert_docx_to_pdf(prepared, paths[["pdf"]], engine = pdf_engine),
+          convert_docx_to_pdf(prepared[group], pdf_dir, engine = pdf_engine),
           warning = function(warning) {
             if (inherits(warning, "quipu_condition")) {
               add_warning(warning$key, warning$parameters)
@@ -516,9 +561,9 @@ generate_batch <- function(data, template, output_dir = tempfile("quipu_output_"
           character()
         }
       )
-      for (i in seq_along(prepared)) {
+      for (i in group) {
         expected <- file.path(
-          normalizePath(paths[["pdf"]], winslash = "/", mustWork = TRUE),
+          normalizePath(pdf_dir, winslash = "/", mustWork = TRUE),
           paste0(tools::file_path_sans_ext(basename(prepared[[i]])), ".pdf")
         )
         if (expected %in% conversion && file.exists(expected) &&

@@ -14,6 +14,14 @@ sanitize_download_filename <- function(value) {
 output$dl_uno <- downloadHandler(
   filename = function() {
     values <- base_preview_values()
+    pattern <- .qp_filename_pattern(input$nombre_archivos)
+    if (!is.null(pattern)) {
+      named <- tryCatch(QuipuDocs::fill_text_template(pattern, values),
+                        error = function(e) "")
+      if (nzchar(trimws(named)))
+        return(paste0(sanitize_download_filename(named), ".",
+                      single_download_format()))
+    }
     fields <- template_fields()
     base <- if (length(fields) && length(values[[fields[[1L]]]] %||% "") == 1L &&
                 !is.na(values[[fields[[1L]]]] %||% "") &&

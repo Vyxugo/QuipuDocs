@@ -3,7 +3,8 @@
 
 observeEvent(list(rv$datos, rv$plantilla, rv$campos_word, rv$elementos,
                   field_mapping(), field_render_types(), field_image_options(),
-                  input$tipo, input$formatos, input$nombre_zip, input$prueba,
+                  input$tipo, input$formatos, input$nombre_zip,
+                  input$nombre_archivos, input$carpeta_por, input$prueba,
                   input$certificado_dpi, input$qr_cm, input$qr_fondo,
                   input$qr_color, input$qr_borde), {
                     if (identical(rv$tipo, "imagen") &&
@@ -33,6 +34,20 @@ observeEvent(list(rv$datos, rv$plantilla, rv$campos_word, rv$elementos,
 # warnings. The modal never exports a newer/older design by accident.
 qp_layout_pending <- reactiveVal(NULL)
 
+# Return the per-document file name pattern, or NULL for the automatic name.
+.qp_filename_pattern <- function(value) {
+  if (!is.character(value) || length(value) != 1L || is.na(value)) return(NULL)
+  value <- trimws(value)
+  if (nzchar(value)) value else NULL
+}
+
+# Return a `{{field}}` folder pattern for the chosen field, or NULL.
+.qp_folder_pattern <- function(field) {
+  if (!is.character(field) || length(field) != 1L || is.na(field) ||
+      !nzchar(field)) return(NULL)
+  paste0("{{", field, "}}")
+}
+
 .qp_execute_export <- function(request) {
   output_dir <- tempfile("quipu_output_")
   register_temporary_file(c(output_dir, paste0(output_dir, ".zip")))
@@ -40,6 +55,8 @@ qp_layout_pending <- reactiveVal(NULL)
     tryCatch(generate_batch(
       request$data, request$template, output_dir = output_dir,
       formats = request$formats, elements = request$design,
+      filename_pattern = request$filename_pattern,
+      folder_pattern = request$folder_pattern,
       row_indices = request$row_indices,
       progress = function(i, n) incProgress(1 / max(1, n)),
       compress = TRUE, qr_size_cm = request$qr_cm,
@@ -85,6 +102,8 @@ observeEvent(input$generar, {
   render_types <- field_render_types()
   request <- list(data = data, template = template, design = design,
                   formats = formats, dpi = dpi, mode = mode, name = input$nombre_zip %||% "",
+                  filename_pattern = .qp_filename_pattern(input$nombre_archivos),
+                  folder_pattern = .qp_folder_pattern(input$carpeta_por),
                   row_indices = if (test && !is.null(rv$datos)) 1L else NULL,
                   qr_cm = input$qr_cm %||% 3,
                   qr_background = input$qr_fondo %||% "white",
@@ -168,7 +187,10 @@ output$qp_export_result <- renderUI({
   result <- rv$resultado
   if (is.null(result)) return(NULL)
   generated <- result$files[file.exists(result$files)]
-  count <- length(unique(tools::file_path_sans_ext(basename(generated))))
+  root <- normalizePath(result$directory, winslash = "/", mustWork = FALSE)
+  relative <- substring(normalizePath(generated, winslash = "/", mustWork = FALSE),
+                        nchar(root) + 2L)
+  count <- length(unique(tools::file_path_sans_ext(sub("^[^/]+/", "", relative))))
   failures <- nrow(result$errors)
   warnings <- length(result$warnings)
   complete <- failures == 0L && warnings == 0L && length(generated) > 0L
