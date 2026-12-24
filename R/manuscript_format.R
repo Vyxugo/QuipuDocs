@@ -374,9 +374,38 @@
   invisible()
 }
 
+# Long tables repeat their header row on every page and do not split a row.
+.ms_repeat_header <- function(table) {
+  rows <- xml2::xml_find_all(table, "w:tr", .ns_ms)
+  if (length(rows) < 3L) return(invisible())
+  # 'Google Docs' writes both settings in every row, switched off.
+  off <- xml2::xml_find_all(table, paste0("w:tr/w:trPr/w:", c("tblHeader", "cantSplit"),
+    "[@w:val='0' or @w:val='false']", collapse = " | "), .ns_ms)
+  if (length(off)) xml2::xml_remove(off)
+  marked <- xml2::xml_find_all(table, "w:tr/w:trPr/w:tblHeader", .ns_ms)
+  # Merged cells that continue below would repeat only half of the header.
+  merged <- xml2::xml_find_all(rows[[1L]], "w:tc/w:tcPr/w:vMerge", .ns_ms)
+  for (index in seq_along(rows)) {
+    first <- index == 1L && !length(marked) && !length(merged)
+    settings <- xml2::xml_find_first(rows[[index]], "w:trPr", .ns_ms)
+    if (is.na(xml2::xml_name(settings))) {
+      before <- xml2::xml_find_first(rows[[index]], "w:tblPrEx", .ns_ms)
+      if (is.na(xml2::xml_name(before)))
+        xml2::xml_add_child(rows[[index]], "w:trPr", .where = 0L)
+      else xml2::xml_add_sibling(before, "w:trPr", .where = "after")
+      settings <- xml2::xml_find_first(rows[[index]], "w:trPr", .ns_ms)
+    }
+    if (is.na(xml2::xml_name(xml2::xml_find_first(settings, "w:cantSplit", .ns_ms))))
+      xml2::xml_add_child(settings, "w:cantSplit", .where = 0L)
+    if (first) xml2::xml_add_child(settings, "w:tblHeader", .where = 1L)
+  }
+  invisible()
+}
+
 .ms_fit_table <- function(table, tables, body_style, available, indent,
                           ruled = FALSE) {
   if (ruled) .ms_rule_table(table)
+  .ms_repeat_header(table)
   # Row heights and cell margins of the original leave uneven rows.
   uneven <- xml2::xml_find_all(table, paste0(
     "w:tr/w:trPr/w:trHeight | w:tr/w:tc/w:tcPr/w:tcMar"), .ns_ms)
@@ -861,9 +890,24 @@ format_manuscript <- function(manuscript, template, output, parts = NULL,
       if (beside(1L) && space(role, "after") < 80) ' w:after="80"',
       collapse = "")
     if (nzchar(gap)) gap <- paste0("<w:spacing", gap, "/>")
+    # A heading, a figure or a table title never stays alone on its page.
+    following <- if (position < length(order)) order[[position + 1L]]
+    keep_next <- length(following) && !following %in% new_page &&
+      (role %in% c("abstract_heading", "heading1", "heading2", "heading3",
+                   "back_heading", "reference_heading") ||
+       role == "figure" && roles[[following]] == "figure_caption" ||
+       role == "table_caption" && kinds[[following]] == "tbl")
+    # Displayed equations are centered unless the journal shows another format
+    # or a tab separates the equation from its number.
+    centered <- role == "equation" &&
+      identical(choices$equation[["origin"]], "fallback") &&
+      !length(xml2::xml_find_all(node, ".//w:tab", .ns_ms))
     properties <- paste0('<w:pPr><w:pStyle w:val="',
       .ms_escape(installed$roles[[role]]), '"/>',
-      if (i %in% new_page) "<w:pageBreakBefore/>", numbering, gap, "</w:pPr>")
+      if (keep_next) "<w:keepNext/>",
+      if (i %in% new_page) "<w:pageBreakBefore/>", numbering, gap,
+      if (centered) '<w:ind w:left="0" w:right="0" w:firstLine="0"/><w:jc w:val="center"/>',
+      "</w:pPr>")
     text <- .ms_xml(node)
     xml[[position]] <- if (grepl("^<w:p[^>]*/>$", text))
       paste0(sub("/>$", ">", text), properties, "</w:p>")

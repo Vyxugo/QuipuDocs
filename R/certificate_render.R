@@ -46,13 +46,24 @@
 # Measure actual glyph ink with the same font and ImageMagick engine used
 # for final composition. A fixed character count cannot bound uppercase or
 # bold titles and was allowing them to run outside their text boxes.
-.certificate_text_measurer <- function(size, color, font, bold, italic) {
+# `store` keeps measured words between rows of the same batch.
+.certificate_text_measurer <- function(size, color, font, bold, italic,
+                                       store = NULL) {
   resolved_font <- .resolve_image_font(font)
   row_height <- max(.certificate_text_line_height(size),
                     as.integer(ceiling(size * 1.8)))
   weight <- if (bold) 700 else 400
   style <- if (italic) "italic" else "normal"
-  cache <- new.env(parent = emptyenv(), hash = TRUE)
+  cache <- NULL
+  if (!is.null(store)) {
+    key <- paste("measure", format(size, digits = 15), color, resolved_font,
+                 weight, style, sep = "\r")
+    cache <- get0(key, envir = store, inherits = FALSE)
+  }
+  if (is.null(cache)) {
+    cache <- new.env(parent = emptyenv(), hash = TRUE)
+    if (!is.null(store)) assign(key, cache, envir = store)
+  }
   function(word) {
     if (!nzchar(word)) return(0)
     if (exists(word, envir = cache, inherits = FALSE)) {
@@ -177,13 +188,44 @@
   canvas
 }
 
+# Everything that changes the pixels of a text layer.
+.certificate_text_key <- function(element, text, width, height) {
+  paste(c("text_", sprintf("%02x", as.integer(serialize(
+    list(text, element$size, element$color, element$font,
+      element$bold, element$italic, element$alignment,
+      element$text_width, element$text_height,
+      if (element$text_width <= 0) element$x else NULL, width, height),
+    NULL, version = 2L)))), collapse = "")
+}
+
+# Reuse identical text layers, with their own limit of 12 million pixels.
+.certificate_cached_text_layer <- function(element, text, width, height,
+                                           cache = NULL) {
+  if (is.null(cache)) return(.certificate_text_layer(element, text, width, height))
+  key <- .certificate_text_key(element, text, width, height)
+  layer <- get0(key, envir = cache, inherits = FALSE)
+  if (!is.null(layer)) return(layer)
+  layer <- .certificate_text_layer(element, text, width, height, store = cache)
+  info <- magick::image_info(layer)
+  pixels <- as.double(info$width[[1L]]) * info$height[[1L]]
+  used <- get0(".text_cached_pixels", envir = cache, ifnotfound = 0,
+               inherits = FALSE)
+  if (used + pixels <= 12e6) {
+    assign(key, layer, envir = cache)
+    assign(".text_cached_pixels", used + pixels, envir = cache)
+  }
+  layer
+}
+
 # The editor and the PDF export use this exact same text raster.
-.certificate_text_layer <- function(element, text, width, height) {
+# With `size_only`, return its dimensions without drawing it.
+.certificate_text_layer <- function(element, text, width, height,
+                                    store = NULL, size_only = FALSE) {
   font_size <- max(6, element$size * width / 1000)
   line_height <- .certificate_text_line_height(font_size)
   row_height <- max(line_height, as.integer(ceiling(font_size * 1.8)))
   measure <- .certificate_text_measurer(font_size, element$color,
-    element$font, element$bold, element$italic)
+    element$font, element$bold, element$italic, store = store)
   gap <- max(1, font_size * .36)
   paragraphs <- strsplit(text, "\n", fixed = TRUE)[[1L]]
   if (!length(paragraphs)) paragraphs <- ""
@@ -214,6 +256,11 @@
   if (!length(lines)) lines <- ""
   content_height <- as.integer((length(lines) - 1L) *
     line_height + row_height)
+  target_height <- if (element$text_height > 0) {
+    max(content_height, floor(element$text_height / 100 * height + 0.5))
+  } else content_height
+  target_height <- max(2L, as.integer(target_height))
+  if (size_only) return(c(width = as.integer(target_width), height = target_height))
 
   if (identical(element$alignment, "justify")) {
     line_details <- do.call(c, lapply(wrapped, function(group) {
@@ -241,10 +288,6 @@
         offset = .format_image_offset(padding, (index - 1L) * line_height))
     }
   }
-  target_height <- if (element$text_height > 0) {
-    max(content_height, floor(element$text_height / 100 * height + 0.5))
-  } else content_height
-  target_height <- max(2L, as.integer(target_height))
   box <- magick::image_blank(target_width, target_height, color = "none")
   magick::image_composite(box, content, operator = "over",
     offset = .format_image_offset(0, (target_height - content_height) / 2))
@@ -404,7 +447,8 @@ render_certificate <- function(background, elements, values = list(),
     kind <- element$type
     if (identical(kind, "text")) {
       if (!nzchar(text)) next
-      layer <- tryCatch(.certificate_text_layer(element, text, width, height),
+      layer <- tryCatch(.certificate_cached_text_layer(element, text, width,
+                                                       height, render_cache),
                         error = function(error) NULL)
       if (is.null(layer)) abort_quipu("errors.design_render_failed")
       info <- magick::image_info(layer)
@@ -420,10 +464,12 @@ render_certificate <- function(background, elements, values = list(),
       if (preview) {
         label <- if (kind == "image") "messages.studio_missing_image" else
           "messages.studio_missing_qr"
+        # The guide covers the same area that the finished object will use.
+        side <- max(24L, as.integer(round(element$size * width / 1000)))
         canvas <- .draw_certificate_guide(canvas, element, width, height,
           translate_quipu(label, language),
-          if (kind == "image") width * element$image_width / 100 else 0,
-          if (kind == "image") height * element$image_height / 100 else 0)
+          if (kind == "image") width * element$image_width / 100 else side,
+          if (kind == "image") height * element$image_height / 100 else side)
       }
       next
     }
@@ -534,7 +580,8 @@ convert_image_to_pdf <- function(image, file) {
   grDevices::pdf(file, width = page_width, height = page_height, title = "Quipu")
   on.exit(grDevices::dev.off(), add = TRUE)
   grid::grid.newpage()
-  grid::grid.raster(grDevices::as.raster(image),
+  # `native` keeps the same 8-bit pixels without one string per pixel.
+  grid::grid.raster(grDevices::as.raster(image, native = TRUE),
     width = grid::unit(info$width[[1L]] * factor, "inches"),
     height = grid::unit(info$height[[1L]] * factor, "inches"), interpolate = TRUE)
   invisible(file)

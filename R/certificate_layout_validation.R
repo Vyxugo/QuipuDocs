@@ -44,18 +44,12 @@
       }
       text <- fill_text_template(element$text, display_values)
       if (!nzchar(text)) next
-      key <- paste(sprintf("%02x", as.integer(serialize(
-        list(text, element$size, element$color, element$font,
-          element$bold, element$italic, element$alignment,
-          element$text_width, element$text_height,
-          if (element$text_width <= 0) element$x else NULL, width, height),
-        NULL, version = 2L))), collapse = "")
+      key <- .certificate_text_key(element, text, width, height)
       if (exists(key, envir = sizes, inherits = FALSE)) {
         size <- get(key, envir = sizes, inherits = FALSE)
       } else {
-        layer <- .certificate_text_layer(element, text, width, height)
-        info <- magick::image_info(layer)
-        size <- c(width = info$width[[1L]], height = info$height[[1L]])
+        size <- .certificate_text_layer(element, text, width, height,
+                                        store = sizes, size_only = TRUE)
         assign(key, size, envir = sizes)
       }
       fields <- extract_text_fields(element$text)

@@ -44,13 +44,14 @@
       }
       if (message.state && studioState.isRemoved(message.id)) {
         // An ACK must not restore a locally deleted object.
-      } else if (hasMore) {
-        // The browser may already contain a newer local edit.
+      } else if (hasMore || drag?.id === message.id) {
+        // The browser may already contain a newer local edit, including the
+        // position of an object that is still being dragged.
         studioState.accept(message.id, {revision: message.state.revision});
       } else {
         applyServerState(message.state);
       }
-      if (!studioSync.hasPending() && deferred) {
+      if (!studioSync.hasPending() && deferred && !drag && !inlineEdit) {
         const next = deferred;
         deferred = null;
         applyStudioMessage(next);
@@ -329,7 +330,8 @@
       content.draggable = false;
     } else {
       const key = el.error_key && /^ui\.browser\./.test(el.error_key) ?
-        el.error_key : (el.error ? 'ui.browser.media_unavailable' :
+        el.error_key : (el.error && el.error_key !== 'errors.studio_qr_empty' ?
+        'ui.browser.media_unavailable' :
         el.type === 'qr' ? 'ui.browser.qr_source_missing' : 'ui.browser.image_source_missing');
       const value = tr(key);
       if (content.textContent !== value) content.textContent = value;
@@ -858,7 +860,8 @@
       if (event.touches.length !== 2) return;
       if (drag) {
         const el = elements.find(e => e.id === drag.id);
-        if (el) Object.assign(el, drag.start);
+        // The server may have confirmed a newer revision during the drag.
+        if (el) Object.assign(el, drag.start, {revision: el.revision});
         drag = null; drawStudio();
       }
       touchPinch = {distance:Math.max(1, distance(event.touches)), startZoom:zoom};

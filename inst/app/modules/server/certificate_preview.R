@@ -5,17 +5,31 @@ certificate_preview_args <- debounce(reactive({
   list(path = rv$plantilla, elements = rv$elementos,
        values = preview_values(), unassigned = unassigned_preview_fields())
 }), 350)
+# Unchanged text, background and measurements are reused between previews.
+certificate_preview_cache <- new.env(parent = emptyenv())
+certificate_preview_cache_path <- NULL
 output$vista <- renderImage({
   req(identical(rv$tipo, "imagen"), rv$plantilla,
       identical(input$studio_mode %||% "edit", "preview"))
   a <- certificate_preview_args()
+  # Never show an object at its previous position while the change settles.
+  req(identical(a$path, rv$plantilla), identical(a$elements, rv$elementos),
+      cancelOutput = TRUE)
+  if (!identical(certificate_preview_cache_path, a$path) ||
+      get0(".text_cached_pixels", envir = certificate_preview_cache,
+           ifnotfound = 0) > 10e6) {
+    certificate_preview_cache <<- new.env(parent = emptyenv())
+    certificate_preview_cache_path <<- a$path
+  }
   els <- a$elements
   v <- a$values
   attr(v, "quipu_preview_unassigned") <- a$unassigned
   img <- render_certificate(a$path, els, v, output_width = 1100,
                             image_cache_dir = if (any(vapply(els, function(e) identical(e$type, "image"),
                                                              logical(1)))) get_image_cache() else NULL,
-                            allow_local_images = FALSE, preview = TRUE)
+                            allow_local_images = FALSE, preview = TRUE,
+                            language = current_language(),
+                            render_cache = certificate_preview_cache)
   f <- tempfile(fileext = ".png"); magick::image_write(img, f)
   list(src = f, contentType = "image/png", alt = t("ui.certificate.preview_alt"), width = "100%")
 }, deleteFile = TRUE)

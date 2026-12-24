@@ -26,3 +26,4 @@
 ^manuscritos_formateados$
 ^inst/templates/local$
 ^inst/templates/journal$
+(^|/)~[$]

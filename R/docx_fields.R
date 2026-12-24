@@ -1,19 +1,26 @@
 .ns_w <- c(w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main")
 
+# A small archive can expand until it fills the disk or the memory.
+.is_reasonable_archive <- function(inventory) {
+  size <- sum(as.double(inventory$Length))
+  nrow(inventory) <= 20000L && is.finite(size) && size <= 1e9
+}
+
 # Validate and unpack the OOXML archive without accepting unsafe member paths.
 .unpack_docx <- function(file, directory) {
   if (!is.character(file) || length(file) != 1L || is.na(file) ||
       !nzchar(trimws(file)) || !file.exists(file) || dir.exists(file)) {
     abort_quipu("errors.docx_template_missing")
   }
-  members <- tryCatch(utils::unzip(file, list = TRUE)$Name,
-                      error = function(error) character())
+  inventory <- tryCatch(utils::unzip(file, list = TRUE),
+                        error = function(error) NULL)
+  members <- as.character(inventory$Name)
   unsafe <- startsWith(members, "/") |
     grepl("^[[:alpha:]]:", members) |
     grepl("\\", members, fixed = TRUE) |
     grepl("(^|/)\\.\\.(/|$)", members)
   if (!length(members) || !"word/document.xml" %in% members ||
-      any(unsafe)) {
+      any(unsafe) || !.is_reasonable_archive(inventory)) {
     abort_quipu("errors.docx_archive_invalid")
   }
   if (!dir.exists(directory) &&

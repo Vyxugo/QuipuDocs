@@ -23,6 +23,16 @@
   long paragraphs.
 - Fields that match a column are filled from the first preview, without opening
   the Fields panel.
+- An object moved again before the previous move was saved, such as a QR code,
+  no longer returns to its earlier position. The preview waits for the last
+  change, and a QR code without data is shown with its real size.
+- Certificates are checked and exported faster, with the same pixels at the
+  chosen resolution.
+- In manuscripts, headings stay with their text, figures with their captions
+  and table titles with their tables. Long tables repeat the header row on each
+  page, and displayed equations are centered unless the journal's template shows
+  another format.
+- 'Word' files that would expand to an unreasonable size are rejected.
 - The certificate toolbar is no longer covered after loading the example, and
   the main menu and all buttons follow the language chosen in the app.
 

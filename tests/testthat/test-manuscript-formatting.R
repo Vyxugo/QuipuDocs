@@ -313,3 +313,36 @@ test_that("Contact tables are left out and working notes are reported", {
   parts <- read_manuscript(make("Invented University, Peru"))
   expect_identical(parts$role[grep("ORCID", parts$text)], "other")
 })
+
+test_that("Headings, figures and long tables keep together across pages", {
+  output <- tempfile(fileext = ".docx")
+  on.exit(unlink(output))
+  examples <- quipu_examples()
+  format_manuscript(file.path(examples, "manuscript_example.docx"),
+                    file.path(examples, "manuscript_article.docx"), output)
+  document <- .ms_document(output)
+  found <- function(path) xml2::xml_find_all(document, path, .ms_w)
+  heading <- found("//w:body/w:p[contains(string(.), 'Introduction')][1]/w:pPr/*")
+  expect_identical(xml2::xml_name(heading)[1:2], c("pStyle", "keepNext"))
+  expect_length(found("//w:tbl/w:tr[1]/w:trPr/w:tblHeader"), 1L)
+  expect_length(found("//w:tbl/w:tr[position()>1]/w:trPr/w:tblHeader"), 0L)
+  expect_length(found("//w:body/w:tbl/w:tr[not(w:trPr/w:cantSplit)]"), 0L)
+  expect_gt(length(found("//w:p[w:pPr/w:jc/@w:val='center' and .//*[local-name()='oMath']]")), 0L)
+})
+
+test_that("Header rows switched off by 'Google Docs' are repeated", {
+  row <- paste0('<w:tr><w:trPr><w:cantSplit w:val="0"/><w:tblHeader w:val="0"/></w:trPr>',
+                "<w:tc><w:p/></w:tc></w:tr>")
+  table <- function(rows) xml2::xml_find_first(xml2::read_xml(paste0(
+    '<w:body xmlns:w="', .ms_w, '"><w:tbl>', paste(rows, collapse = ""),
+    "</w:tbl></w:body>")), "//w:tbl", .ms_w)
+  marked <- function(node) length(xml2::xml_find_all(node, ".//w:tblHeader", .ms_w))
+  long <- table(rep(row, 4))
+  .ms_repeat_header(long)
+  expect_identical(marked(long), 1L)
+  expect_length(xml2::xml_find_all(long, "w:tr[1]/w:trPr/w:tblHeader[not(@w:val)]", .ms_w), 1L)
+  # The author's own header rows are kept as they are.
+  own <- table(c(rep(gsub('w:tblHeader w:val="0"', "w:tblHeader", row), 2), rep(row, 3)))
+  .ms_repeat_header(own)
+  expect_identical(marked(own), 2L)
+})
