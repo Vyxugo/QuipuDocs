@@ -59,7 +59,16 @@ source(file.path(system.file("app", package = "QuipuDocs"),
   }
   if (is.null(node)) return(NULL)
   if (is.list(node)) {
-    result <- lapply(node, .localize_static_ui)
+    # Recent Shiny versions keep the text of a button inside a nested list.
+    result <- lapply(node, function(child) {
+      if (is.character(child) && !inherits(child, "html") &&
+          length(child) == 1L && !is.na(child)) {
+        key <- .ui_static_key(child)
+        if (!is.null(key))
+          return(shiny::tags$span(`data-quipu-i18n` = key, child))
+      }
+      .localize_static_ui(child)
+    })
     attributes(result) <- attributes(node)
     return(result)
   }
@@ -72,22 +81,24 @@ ui <- .localize_static_ui(bslib::page_navbar(
   header = tags$head(
     tags$link(rel = "icon", type = "image/png", href = "quipu.png"),
     tags$meta(name = "theme-color", content = "#286A8A"),
-    tags$link(rel = "stylesheet", href = "quipu.css?v=language-picker-3"),
-                     tags$script(src = "quipu.js?v=word-settings-jump-2"),
-                     tags$script(src = "quipu-language.js?v=picker-1"),
-                     tags$script(src = "quipu-selectors.js?v=dropdowns-1"),
+    tags$link(rel = "stylesheet", href = quipu_asset("quipu.css")),
+                     tags$script(src = quipu_asset("quipu.js")),
+                     tags$script(src = quipu_asset("quipu-language.js")),
+                     tags$script(src = quipu_asset("quipu-selectors.js")),
                      tags$script(src = "quipu-ui-i18n.js"),
-                     tags$script(src = "quipu-pdf.js?v=word-preview-refresh-1"),
+                     tags$script(src = quipu_asset("quipu-pdf.js")),
                      tags$script(src = "quipu-studio-state.js"),
                      tags$script(src = "quipu-studio-sync.js"),
                      tags$script(src = "quipu-studio-history.js"),
-                     tags$script(src = "quipu-studio.js?v=sync-3"),
+                     tags$script(src = quipu_asset("quipu-studio.js")),
                      tags$script(src = "quipu-data.js"),
+                     if (isTRUE(getOption("quipu.hosted", FALSE)))
+                       tags$script(src = quipu_asset("quipu-download.js")),
                      tags$script(src = "quipu-templates.js")),
 
   # Keep the main workspaces next to the Quipu brand.
   # Keep existing input IDs to preserve server and browser event bindings.
-  bslib::nav_panel(tagList(quipu_icon("database"), "Data"), value = "data",
+  bslib::nav_panel(tagList(quipu_icon("database"), tags$span("Data")), value = "data",
     div(class = "qp-data-page qp-data-page",
       bslib::layout_columns(col_widths = c(3, 9),
         bslib::card(class = "qp-data-import qp-data-import",
@@ -161,7 +172,7 @@ ui <- .localize_static_ui(bslib::page_navbar(
   ),
 
   # Document workspace
-  bslib::nav_panel(tagList(icon("pen-ruler"), "Template & generate"), value = "template",
+  bslib::nav_panel(tagList(icon("pen-ruler"), tags$span("Template & generate")), value = "template",
     div(class = "qp-template-workspace",
       # Shared document-mode header. Keep the original Shiny input id `tipo`.
       div(class = "qp-workspace-header",
@@ -481,8 +492,84 @@ ui <- .localize_static_ui(bslib::page_navbar(
     )
   ),
 
+  # Manuscript workspace: author's Word file plus a journal template.
+  bslib::nav_panel(tagList(quipu_icon("book-open"), tags$span("Manuscript")), value = "manuscript",
+    div(class = "qp-ms-page",
+      bslib::layout_columns(col_widths = c(4, 8),
+        bslib::card(class = "qp-ms-inputs",
+          quipu_card_title("book-open", "Format for a journal"),
+          p(class = "qp-data-caption",
+            "Upload your manuscript and the journal's Word template. Only the format changes, never your text."),
+          fileInput("ms_manuscript", "1. Your manuscript (.docx)", accept = ".docx",
+            width = "100%", buttonLabel = "Choose manuscript", placeholder = ""),
+          fileInput("ms_template", "2. Journal template (.docx, .dotx, .dot)",
+            accept = c(".docx", ".dotx", ".dot"),
+            width = "100%", buttonLabel = "Choose template", placeholder = ""),
+          div(class = "qp-ms-included",
+            p(class = "text-muted small", "Or start with a template included in Quipu:"),
+            actionButton("ms_use_frontiers", "Similar to Frontiers",
+              class = "btn-outline-primary btn-sm"),
+            actionButton("ms_use_submission", "Double-spaced, numbered lines",
+              class = "btn-outline-primary btn-sm"),
+            actionButton("ms_use_article", "Article style",
+              class = "btn-outline-primary btn-sm"),
+            actionButton("ms_use_example", "Try an example manuscript",
+              class = "btn-outline-secondary btn-sm")),
+          uiOutput("ms_loaded_ui"),
+          tags$details(class = "qp-ms-journals",
+            tags$summary("Find a journal template"),
+            p(class = "text-muted small",
+              "These links open the official file of each publisher. Download it and choose it above."),
+            tags$ul({
+              journals <- c(
+                "Agronom\u00eda Mesoamericana" = "https://revistas.ucr.ac.cr/index.php/ragromeso/libraryFiles/downloadPublic/4",
+                "Agricultural & Environmental Letters (ACSESS)" = "https://sciencesocieties.org/files/publications/journal-template-ael.docx",
+                "Frontiers (.zip)" = "https://www.frontiersin.org/Design/zip/Frontiers_Word_Templates.zip",
+                "Agronomy (MDPI)" = "https://www.mdpi.com/files/word-templates/agronomy-template.dot",
+                "Agriculture (MDPI)" = "https://www.mdpi.com/files/word-templates/agriculture-template.dot",
+                "Applied Sciences (MDPI)" = "https://www.mdpi.com/files/word-templates/applsci-template.dot",
+                "Foods (MDPI)" = "https://www.mdpi.com/files/word-templates/foods-template.dot",
+                "Horticulturae (MDPI)" = "https://www.mdpi.com/files/word-templates/horticulturae-template.dot",
+                "Plants (MDPI)" = "https://www.mdpi.com/files/word-templates/plants-template.dot",
+                "Remote Sensing (MDPI)" = "https://www.mdpi.com/files/word-templates/remotesensing-template.dot",
+                "Sensors (MDPI)" = "https://www.mdpi.com/files/word-templates/sensors-template.dot",
+                "Soil Systems (MDPI)" = "https://www.mdpi.com/files/word-templates/soilsystems-template.dot",
+                "Sustainability (MDPI)" = "https://www.mdpi.com/files/word-templates/sustainability-template.dot",
+                "Water (MDPI)" = "https://www.mdpi.com/files/word-templates/water-template.dot")
+              lapply(names(journals), function(name) tags$li(tags$a(
+                href = journals[[name]], target = "_blank", rel = "noopener", name)))
+            })),
+          checkboxInput("ms_declarations_last",
+            "Move funding and other statements before the references", FALSE),
+          checkboxInput("ms_objects_last",
+            "Move tables and figures to the end, one per page", FALSE),
+          checkboxInput("ms_number_captions",
+            "Number figures and tables that have no number", FALSE),
+          actionButton("ms_format", "Apply journal format", class = "btn-primary",
+            width = "100%"),
+          uiOutput("ms_result_ui")),
+        bslib::card(class = "qp-ms-review-card",
+          tabsetPanel(id = "ms_tabs",
+            tabPanel("Parts", value = "parts",
+              radioButtons("ms_filter", NULL, c("All parts" = "all",
+                "Only to review" = "review"), inline = TRUE),
+              uiOutput("ms_review_ui"),
+              DT::DTOutput("ms_table")),
+            tabPanel("Journal styles", value = "styles",
+              uiOutput("ms_styles_ui"),
+              div(class = "qp-ms-profile",
+                downloadButton("ms_dl_profile", "Save journal settings",
+                  class = "btn-outline-primary btn-sm"),
+                fileInput("ms_up_profile", NULL, accept = ".json",
+                  buttonLabel = "Load journal settings", placeholder = ""))),
+            tabPanel("Journal preview", value = "preview",
+              uiOutput("ms_preview_ui"))))
+      )
+    )
+  ),
+
   # Static help content is localized without resetting inputs.
-  bslib::nav_panel(tagList(quipu_icon("circle-help"), "Help"), value = "help",
+  bslib::nav_panel(tagList(quipu_icon("circle-help"), tags$span("Help")), value = "help",
     bslib::card(class = "qp-help-card",
       quipu_card_title("book-open", "Help center"),
       div(class = "qp-help-content",
@@ -577,6 +664,9 @@ ui <- .localize_static_ui(bslib::page_navbar(
                 "connect an account with access first. After authorization, " ,
                 "Quipu can retrieve the available sheet names.")),
             tags$details(
+              tags$summary("How do I format a manuscript for a journal?"),
+              p("Open Manuscript, upload your Word file and the journal's Word template, check the parts marked to review, and apply the journal format. Set the citation style in Zotero, Mendeley or EndNote first.")),
+            tags$details(
               tags$summary("Can Google Sheets contain images?"),
               p("Use public HTTPS image URLs or shared Google Drive file links " ,
                 "(Anyone with the link, Viewer). Private Drive links require authorization and are not downloaded " ,
@@ -636,7 +726,7 @@ ui <- .localize_static_ui(bslib::page_navbar(
     title = "Official Quipu repository",
     icon("github"), " REPOSITORY")),
   bslib::nav_item(tags$span(class = "nav-link qp-version",
-    "QUIPU 0.3.0")),
+    paste("QUIPU", utils::packageVersion("QuipuDocs")))),
   bslib::nav_item(div(class = "qp-language-select",
     tags$span("Language / Idioma", id = "qp-language-label",
       class = "visually-hidden"),

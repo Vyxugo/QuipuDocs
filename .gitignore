@@ -26,3 +26,7 @@ Thumbs.db
 *.tmp
 
 # Keep docs/ tracked for GitHub Pages.
+# Private manuscripts and publisher templates
+/*.docx
+/manuscritos_formateados/
+/inst/templates/local/

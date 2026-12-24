@@ -63,6 +63,8 @@ reference:
   contents: [read_data, validate_data, row_values, parse_table_text, create_excel_template, auto_map_fields, apply_field_mapping, save_mapping_config, read_mapping_config]
 - title: Word and document conversion
   contents: [get_template_fields, edit_docx_fields, fill_docx_template, extract_docx_paragraphs, render_docx_html_preview, create_docx_preview, convert_docx_to_pdf, convert_docx_to_png, detect_pdf_engine, setup_dxpdf]
+- title: Journal manuscripts
+  contents: [read_manuscript, read_journal_template, format_manuscript]
 - title: Certificates and batches
   contents: [new_certificate_element, save_design, read_design, render_certificate, convert_image_to_pdf, generate_batch, generate_document]
 - title: Images and QR

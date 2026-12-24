@@ -1,14 +1,14 @@
 ## Submission
 
-This is the first CRAN submission of QuipuDocs (version 0.3.0).
+This is an update of QuipuDocs from 0.3.0 to 0.3.1. It adds functions to format
+scientific manuscripts with a journal's 'Word' template and a folder option for
+batch exports. No exported function was removed.
 
 ## R CMD check results
 
 0 errors | 0 warnings | 1 note
 
-* This is a new release.
+* The note reports the days since the last update.
 
-## Test environments
-
-* Local Windows 11 Pro, R 4.6.2: `R CMD check --as-cran`
-* win-builder, R-devel (2026-11-17 r90926 ucrt)
+Local check on Windows 11, R 4.6.2, with `--as-cran`, including the PDF manual.
+A second check with only the required dependencies gave no notes.

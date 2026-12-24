@@ -12,7 +12,7 @@ const css = fs.readFileSync(path.join(root, 'inst/app/www/quipu.css'), 'utf8');
 const start = editor.indexOf('  function updateSaveStatus() {');
 const end = editor.indexOf('  function notifyMappingWaiters()', start);
 assert.ok(start >= 0 && end > start);
-assert.match(ui, /quipu-studio\.js\?v=sync-3/);
+assert.match(ui, /quipu_asset\("quipu-studio\.js"\)/);
 assert.match(ui, /tags\$span\(id = "studio_save_status", class = "qp-studio-save-status",\s*hidden = "hidden"/);
 assert.match(css, /\.qp-studio-save-status\[hidden\] \{display:none;\}/);
 

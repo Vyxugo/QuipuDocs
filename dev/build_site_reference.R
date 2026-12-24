@@ -41,7 +41,8 @@ if (main_start < 0 || footer_start < 0) {
 header <- relocate_urls(substr(template, 1L, main_start - 1L))
 footer <- relocate_urls(substr(template, footer_start, nchar(template)))
 
-exports <- getNamespaceExports("QuipuDocs")
+# Read the repository, not an installed copy that may be older.
+exports <- parseNamespaceFile(basename(getwd()), dirname(getwd()))$exports
 rd_db <- tools::Rd_db(dir = ".")
 topic_of <- function(rd) {
   tags <- vapply(rd, function(x) attr(x, "Rd_tag"), character(1))

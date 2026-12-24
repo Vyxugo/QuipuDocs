@@ -15,6 +15,13 @@ primary_action_button <- function(...) {
   shiny::actionButton(..., class = "btn-success rounded-pill btn-sm")
 }
 
+# Change the address with every release, or when a file changes, so browsers
+# never keep an older script or style sheet.
+quipu_asset <- function(name) {
+  file <- system.file("app", "www", name, package = "QuipuDocs", mustWork = TRUE)
+  paste0(name, "?v=", utils::packageVersion("QuipuDocs"), "-", file.size(file))
+}
+
 quipu_icon <- function(name) {
   if (!is.character(name) || length(name) != 1L || is.na(name) ||
       !grepl("^[a-z0-9-]+$", name)) {

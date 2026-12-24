@@ -1343,6 +1343,11 @@
     onPropertyControlChange(event.target, event.isTrusted);
   }, true);
   if (window.jQuery) {
+    // The server changes the document type too, for example with the example
+    // buttons, and that only reaches the page as a Shiny event.
+    window.jQuery(document).on('shiny:inputchanged.quipuMode', event => {
+      if (event.name === 'tipo') setTimeout(syncWorkspaceMode, 0);
+    });
     window.jQuery(document).on('change.quipuStudio',
       '#el_x,#el_y,#el_tam,#el_ancho,#el_alto_texto,#el_image_width,' +
       '#el_image_height,#el_color,#el_texto,#el_tipo,' +

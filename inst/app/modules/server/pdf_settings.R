@@ -16,7 +16,9 @@ output$vista_ui <- renderUI({
     status <- pdf_test_status()
     # Keep the first-use action available even if the user dismisses the modal.
     # An installation is never launched by rendering this UI.
-    return(div(class = "qp-word-pdf-setup",
+    # Without a converter the document is still shown page by page.
+    if (!isTRUE(local_addin)) return(uiOutput("quipu_word_pages"))
+    return(tagList(uiOutput("quipu_word_pages"), div(class = "qp-word-pdf-setup",
       h5(t("ui.pdf.required")),
       p(t("ui.pdf.first_use_body")),
       if (isTRUE(local_addin)) {
@@ -29,7 +31,7 @@ output$vista_ui <- renderUI({
       },
       if (is.list(status) && is.character(status$key) &&
           length(status$key) == 1L)
-        p(class = "small", role = "status", t(status$key))))
+        p(class = "small", role = "status", t(status$key)))))
   }
   # Never depend on rv$plantilla here: another uploaded DOCX must not
   # destroy the mounted viewer, its current page or its pending PDF request.

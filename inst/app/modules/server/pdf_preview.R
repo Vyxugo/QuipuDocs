@@ -16,6 +16,35 @@ word_preview_args <- debounce(reactive(list(
   borde = input$qr_borde %||% "match", render_as = field_render_types(),
   image_options = field_image_options(), unassigned = unassigned_preview_fields()
 )), 700)
+# Page view for computers and online versions without a PDF converter.
+output$quipu_word_pages <- renderUI({
+  if (is.null(rv$plantilla))
+    return(div(class = "qp-pdf-empty", t("ui.pdf.empty")))
+  S(identical(rv$tipo, "word"), !nzchar(pdf_engine()))
+  a <- word_preview_args()
+  a$render_as[names(a$render_as) %in% a$unassigned] <- "text"
+  document <- tempfile("pages-", tmpdir = preview_dir, fileext = ".docx")
+  page <- sub("docx$", "html", document)
+  on.exit(unlink(c(document, page)))
+  html <- tryCatch({
+    fill_docx_template(a$tpl, a$v, document, qr_size_cm = a$qr,
+      qr_background = a$fondo, qr_color = a$color, qr_border = a$borde,
+      render_as = a$render_as, image_options = a$image_options,
+      image_cache_dir = if (any(a$render_as == "image")) get_image_cache() else NULL,
+      allow_local_images = FALSE, preserve_unassigned = a$unassigned)
+    QuipuDocs:::.ms_preview_html(document, page, labels = c(
+      picture = t("ui.manuscript.preview_picture"),
+      note = t("ui.manuscript.preview_note"),
+      print = t("ui.manuscript.save_pdf")))
+    QuipuDocs:::.ms_read_text(page)
+  }, error = identity)
+  if (inherits(html, "error"))
+    return(div(class = "qp-data-error", role = "alert", localize_error(html)))
+  tags$iframe(class = "qp-ms-preview qp-word-pages",
+    sandbox = "allow-scripts allow-modals", title = t("ui.pdf.docx_preview"),
+    srcdoc = html)
+})
+
 observe({
   S(identical(rv$tipo, "word"), rv$plantilla)
   req(nzchar(pdf_engine()))

@@ -73,7 +73,9 @@ server <- function(input, output, session) {
   # Import errors remain within Data without changing the selected tab.
   data_error <- reactiveVal(NULL)
   S <- req
-  local_addin <- (session$request$REMOTE_ADDR %||% "") %in%
+  # Behind a hosting proxy every visitor can look local, so deployments set
+  # quipu.hosted to keep installation tools unavailable.
+  local_addin <- !isTRUE(getOption("quipu.hosted", FALSE)) && (session$request$REMOTE_ADDR %||% "") %in%
     c("127.0.0.1", "::1", "::ffff:127.0.0.1")
   pdf_detection_revision <- reactiveVal(0L)
   pdf_test_status <- reactiveVal(NULL)
@@ -163,13 +165,15 @@ server <- function(input, output, session) {
   observeEvent(input$ej_oficios, {
     google_loaded_private(FALSE)
     data_error(NULL)
-    rv$datos <- read_data(example_file_path("example_data.xlsx"), sheet = "oficios")
+    rv$datos <- read_data(example_file_path("example_data.xlsx"), sheet = "oficios",
+                          language = current_language())
     set_template(example_file_path("invitation_letter.docx"), "word")
   })
   observeEvent(input$ej_certs, {
     google_loaded_private(FALSE)
     data_error(NULL)
-    rv$datos <- read_data(example_file_path("example_data.xlsx"), sheet = "certificados")
+    rv$datos <- read_data(example_file_path("example_data.xlsx"), sheet = "certificados",
+                          language = current_language())
     rv$elementos <- read_design(example_file_path("certificate_design.json"))
     set_template(example_file_path("certificate_background.png"), "imagen")
   })
@@ -594,6 +598,9 @@ server <- function(input, output, session) {
 
   # Descarga de un documento individual
   load_server_module("individual_downloads")
+
+  # Journal formatting for complete manuscripts
+  load_server_module("manuscript_formatting")
 
 }
 

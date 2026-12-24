@@ -21,3 +21,6 @@
 *.jpeg binary
 *.pdf binary
 *.zip binary
+
+# Generated online app: keep every byte as built.
+docs/app/** -text linguist-generated

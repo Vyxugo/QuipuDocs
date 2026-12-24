@@ -34,14 +34,23 @@ field_image_options <- reactive({
 
 field_mapping <- reactive({
   cp <- template_fields()
+  # The Fields panel may not have been opened yet: use the same automatic
+  # match it would show, so the first preview is already filled in.
+  automatic <- tryCatch(as.list(auto_map_fields(cp, names(rv$datos))),
+                        error = function(e) list())
+  initial <- function(x) {
+    kept <- rv$heredar[[x]]$sel
+    if (isTRUE(kept %in% unname(column_choices(names(rv$datos))))) kept
+    else automatic[[x]] %||% SOURCE_MANUAL
+  }
   stats::setNames(lapply(cp, function(x) {
     o <- if (identical(rv$tipo, "imagen"))
       QuipuDocs:::.studio_effective_source(x, rv$studio_sources, names(rv$datos))
-    else input[[paste0("map_", x)]] %||% SOURCE_MANUAL
+    else input[[paste0("map_", x)]] %||% initial(x)
     m <- if (identical(o, SOURCE_MANUAL)) list(origin = "manual",
       value = if (identical(rv$tipo, "imagen"))
         rv$studio_manuals[[x]] %||% ""
-      else input[[paste0("man_", x)]] %||% "")
+      else input[[paste0("man_", x)]] %||% rv$heredar[[x]]$man %||% "")
     else if (identical(o, SOURCE_TODAY)) list(origin = "today", value = "")
     else if (identical(o, SOURCE_DATE)) list(origin = "manual", value = format_date(input[[paste0("fec_", x)]] %||% Sys.Date(),
         language = current_language()))

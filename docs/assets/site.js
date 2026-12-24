@@ -100,6 +100,8 @@ Object.assign(STRINGS.en, {
   "banner.cta":"Installation guide"
 });
 
+Object.assign(STRINGS.es, {"home.hero.app":"Abrir la app en línea"});
+Object.assign(STRINGS.en, {"home.hero.app":"Open the online app"});
 Object.assign(STRINGS.es, {"nav.news":"Novedades","news.title":"Novedades","news.lead":"Historial de versiones de Quipu.","news.version":"QuipuDocs 0.3.0","news.status":"Primera versión preparada para CRAN","news.item1":"Aplicación local en R y Shiny para generar documentos y certificados personalizados.","news.item2":"Flujos para importar datos, vincular campos y generar archivos individuales o por lotes.","news.item3":"Interfaz y guías disponibles en español e inglés.","news.note":"Primera versión de QuipuDocs preparada para su envío a CRAN."});
 Object.assign(STRINGS.en, {"nav.news":"News","news.title":"News","news.lead":"Quipu version history.","news.version":"QuipuDocs 0.3.0","news.status":"Prepared for first CRAN submission","news.item1":"A local R and Shiny app for generating personalized documents and certificates.","news.item2":"Workflows to import data, map fields and generate individual files or batches.","news.item3":"Interface and guides available in English and Spanish.","news.note":"Initial QuipuDocs release prepared for CRAN submission."});
 

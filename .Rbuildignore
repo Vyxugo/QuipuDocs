@@ -22,3 +22,7 @@
 ^cran-comments\.md$
 ^pkgdown-site$
 ^CRAN-SUBMISSION$
+^[^/]+\.docx$
+^manuscritos_formateados$
+^inst/templates/local$
+^inst/templates/journal$

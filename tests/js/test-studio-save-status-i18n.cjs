@@ -19,8 +19,8 @@ for (const key of required) {
   }
 }
 
-assert.match(ui, /tags\$script\(src = "quipu\.js\?v=[a-z0-9-]+"\)/);
-assert.ok(ui.indexOf('quipu.js?v=') < ui.indexOf('quipu-studio.js'));
+assert.match(ui, /tags\$script\(src = quipu_asset\("quipu\.js"\)\)/);
+assert.ok(ui.indexOf('quipu_asset("quipu.js")') < ui.indexOf('quipu-studio.js'));
 
 const start = browser.indexOf('(function () {');
 const end = browser.indexOf('}());', start);

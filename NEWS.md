@@ -1,3 +1,31 @@
+# QuipuDocs 0.3.1
+
+- Format scientific manuscripts for a journal. The new "Manuscript" tab, and
+  `read_manuscript()`, `read_journal_template()` and `format_manuscript()`,
+  recognize the parts of a 'Word' manuscript and apply the styles, page setup,
+  headers and footers of the journal's own template. Text, tables, figures and
+  equations are compared before and after formatting. Statements can be moved
+  before the references, and tables and figures to the end. Figures and
+  tables without a number can be numbered, together with the mentions linked to
+  them. Contact
+  tables are left out, and working notes and links to private files are reported.
+  Three general
+  templates and an example manuscript are included.
+- Without a PDF converter, letters and manuscripts are now shown page by page
+  with their headers and logos; letters can be saved as PDF from the browser.
+- Downloads work in the version that runs inside the browser.
+- `generate_batch()` gains `folder_pattern` to place each document in a
+  subfolder named from a field. The app also lets you choose the name and
+  folder of the exported files.
+- Certificates no longer break large texts into two lines when they fit in one.
+- PDF files made from 'Word' keep the lines drawn with the theme color, such as
+  those of a footer or a signature, and no longer leave half-empty pages before
+  long paragraphs.
+- Fields that match a column are filled from the first preview, without opening
+  the Fields panel.
+- The certificate toolbar is no longer covered after loading the example, and
+  the main menu and all buttons follow the language chosen in the app.
+
 # QuipuDocs 0.3.0
 
 Initial CRAN release.

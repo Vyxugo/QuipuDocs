@@ -71,3 +71,16 @@ test_that("overlong single words are broken without spilling outside", {
     expect_true(all(as.integer(rgba[4L, dim(rgba)[[2L]], ]) == 0L))
   }
 })
+
+test_that("Automatic boxes keep short text on one line at any size", {
+  for (width in c(1000, 3508)) for (size in c(12, 56)) {
+    element <- new_certificate_element(text = "CERTIFICADO DE PRUEBA", size = size,
+                                     bold = TRUE)
+    layer <- .quipu_internal(".certificate_text_layer")(
+      element, "CERTIFICADO DE PRUEBA", width, round(width * .7))
+    pixels <- size * width / 1000
+    height <- magick::image_info(layer)$height
+    expect_lte(height, max(.quipu_internal(".certificate_text_line_height")(pixels),
+                           ceiling(pixels * 1.8)))
+  }
+})

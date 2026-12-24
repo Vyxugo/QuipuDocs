@@ -198,8 +198,10 @@
     target_width <- min(auto_limit, max(2L, round(.65 * width)))
   } else {
     natural_width <- .certificate_natural_text_width(paragraphs, measure, gap)
-    target_width <- min(auto_limit,
-      max(2L, as.integer(ceiling(natural_width + font_size * .2 + 4L))))
+    # Include the padding and the metric reserve subtracted below; otherwise
+    # large text would never fit on the line it was measured for.
+    target_width <- min(auto_limit, max(2L, as.integer(ceiling(natural_width +
+      font_size * .2 + max(2, font_size * .12) + 4L))))
   }
   padding <- min(max(2L, as.integer(ceiling(font_size * .1))),
                  max(0L, as.integer(floor((target_width - 2L) / 2))))

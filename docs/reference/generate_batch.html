@@ -33,6 +33,7 @@ Uses the Quipu v3 certificate model and the renamed DOCX/PDF APIs.
   output_dir = tempfile("quipu_output_"),
   formats = NULL,
   filename_pattern = NULL,
+  folder_pattern = NULL,
   elements = NULL,
   progress = NULL,
   compress = FALSE,
@@ -79,6 +80,12 @@ folder inside <code>base::tempdir()</code>; pass a path to keep the generated fi
 <tr><td><code id="filename_pattern">filename_pattern</code></td>
 <td>
 <p>Template for output names such as <code>"{{n}}_{{name}}"</code>.</p>
+</td></tr>
+<tr><td><code id="folder_pattern">folder_pattern</code></td>
+<td>
+<p>Optional template that places each output in a
+subfolder, such as <code>"{{course}}"</code>. Rows with an empty value go to a
+shared fallback folder. <code>NULL</code> or <code>""</code> keeps every file in one folder.</p>
 </td></tr>
 <tr><td><code id="elements">elements</code></td>
 <td>

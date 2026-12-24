@@ -15,7 +15,10 @@ mapping_controls <- reactive({
       h <- isolate(rv$heredar[[x]])
       sel <- if (identical(rv$tipo, "imagen"))
         QuipuDocs:::.studio_effective_source(x, isolate(rv$studio_sources), cols)
-      else if (!is.null(prev) && prev %in% ch) prev
+      # A manual field left empty takes its column once the data are loaded.
+      else if (!is.null(prev) && prev %in% ch &&
+               !(identical(prev, SOURCE_MANUAL) &&
+                   !nzchar(isolate(input[[paste0("man_", x)]]) %||% ""))) prev
       else if (!is.null(h) && isTRUE(h$sel %in% ch)) h$sel
       else (auto[[x]] %||% SOURCE_MANUAL)
       if (!sel %in% unname(ch)) sel <- SOURCE_MANUAL

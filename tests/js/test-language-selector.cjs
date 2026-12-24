@@ -9,7 +9,7 @@ const source = fs.readFileSync(path.join(rootPath,
   'inst/app/www/quipu-language.js'), 'utf8');
 const ui = fs.readFileSync(path.join(rootPath,
   'inst/app/ui.R'), 'utf8');
-assert.match(ui, /quipu-language\.js\?v=picker-1/);
+assert.match(ui, /quipu_asset\("quipu-language\.js"\)/);
 
 const listeners = new Map();
 const sent = [];
